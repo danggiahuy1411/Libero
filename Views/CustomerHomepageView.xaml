@@ -7,41 +7,144 @@
              xmlns:local="clr-namespace:Libero.Views"
              xmlns:controls="clr-namespace:Libero.Controls"
              mc:Ignorable="d" 
-             d:DesignHeight="720" d:DesignWidth="1280">
+             d:DesignHeight="720" d:DesignWidth="1280"
+             FontFamily="Segoe UI, Roboto">
     <Grid>
         <controls:SharedBackground/>
-        <Grid Margin="20">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-            <!-- Header -->
-            <TextBlock Text="Welcome to Libero Book Store"
-                       FontSize="36"
-                       FontWeight="Bold"
-                       Foreground="Blue"
-                       HorizontalAlignment="Center"
-                       Margin="0,0,0,20"/>
-            
-            <TextBlock Text="Customer Homepage"
-                       FontSize="24"
-                       Foreground="Gray"
-                       Grid.Row="1"
-                       HorizontalAlignment="Center"
-                       TextWrapping="Wrap"
-                       Margin="0,0,0,40"/>
-            
-            <!-- Content -->
-            <StackPanel Grid.Row="2" Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Top">
-                <Button Content="Sign Out"
-                        Width="200"
-                        Height="50"
-                        Background="#FF6F61"
-                        Foreground="Blue"
-                        FontSize="18"
-                        Command="{Binding SignOutCommand}"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="28" MaxWidth="1240">
+                <Border CornerRadius="16" Background="{DynamicResource HeroGradientBrush}" Padding="36,32" Effect="{DynamicResource CardShadowEffect}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,28,0">
+                            <TextBlock Text="Tìm cuốn sách bạn cần." FontFamily="Lora, Georgia" FontSize="30" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock Text="Tra cứu giáo trình, tài liệu và sách tham khảo trong một nơi." FontSize="14" Foreground="#EBFFFFFF" Margin="0,6,0,20"/>
+
+                            <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="28" Height="56" Padding="20,0,6,0" Margin="0,0,80,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <ComboBox Grid.Column="0" ItemsSource="{Binding SearchCategories}" SelectedItem="{Binding SelectedCategory}"
+                                              BorderThickness="0" Background="Transparent" Foreground="{DynamicResource TextPrimaryBrush}"
+                                              FontSize="15" FontWeight="SemiBold" VerticalContentAlignment="Center" Padding="0,0,6,0"
+                                              MinWidth="110" Cursor="Hand"
+                                              materialDesign:TextFieldAssist.UnderlineBrush="Transparent"
+                                              materialDesign:ComboBoxAssist.ShowSelectedItem="True"/>
+
+                                    <Border Grid.Column="1" Width="1" Height="24" Background="{DynamicResource LineBorderBrush}"
+                                            Margin="8,0,12,0" VerticalAlignment="Center"/>
+
+                                    <TextBox Grid.Column="2" Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}"
+                                             BorderThickness="0" Background="Transparent" Foreground="{DynamicResource TextPrimaryBrush}"
+                                             CaretBrush="{DynamicResource PrimaryBrush}" FontSize="15"
+                                             VerticalContentAlignment="Center"
+                                             materialDesign:HintAssist.Hint="Nhập tên sách, tác giả, ISBN..."
+                                             materialDesign:HintAssist.Foreground="{DynamicResource TextMutedBrush}"
+                                             materialDesign:TextFieldAssist.UnderlineBrush="Transparent">
+                                        <TextBox.InputBindings>
+                                            <KeyBinding Key="Enter" Command="{Binding SearchCommand}"/>
+                                        </TextBox.InputBindings>
+                                    </TextBox>
+
+                                    <Button Grid.Column="3" Command="{Binding SearchCommand}" Height="44" Padding="20,0" Margin="8,0,0,0" Cursor="Hand">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="BtnBorder" Background="{DynamicResource AccentGoldBrush}" CornerRadius="22" Padding="{TemplateBinding Padding}">
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <materialDesign:PackIcon Kind="Magnify" Width="18" Height="18" Foreground="#FF2F2722" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="Tìm kiếm" Foreground="#FF2F2722" FontWeight="SemiBold" FontSize="14" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="BtnBorder" Property="Opacity" Value="0.92"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsPressed" Value="True">
+                                                        <Setter TargetName="BtnBorder" Property="Opacity" Value="0.82"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                <TextBlock Text="Phổ biến:"
+                                           Foreground="#D9FFFFFF"
+                                           FontSize="13"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,10,0"/>
+
+                                <ItemsControl ItemsSource="{Binding PopularKeywords}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{Binding}"
+                                                    Command="{Binding DataContext.SelectPopularKeywordCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Margin="0,0,8,0"
+                                                    Cursor="Hand">
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="TagBorder"
+                                                                Background="{DynamicResource ChipBgBrush}"
+                                                                CornerRadius="16"
+                                                                Padding="14,4">
+                                                            <TextBlock x:Name="TagText"
+                                                                       Text="{TemplateBinding Content}"
+                                                                       Foreground="{DynamicResource ChipTextBrush}"
+                                                                       FontSize="13"
+                                                                       FontWeight="Medium"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="TagBorder" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                                                                <Setter TargetName="TagText" Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Cột phải: Khung tròn chứa Mascot -->
+                        <Border Grid.Column="1"
+                                Width="136"
+                                Height="136"
+                                CornerRadius="68"
+                                Background="#fff5e6"
+                                BorderBrush="#40FFFFFF"
+                                BorderThickness="3"
+                                VerticalAlignment="Center"
+                                ClipToBounds="True">
+                            <Image Source="pack://application:,,,/Libero;component/Assets/mini-logo.png"
+                                   Stretch="Uniform"
+                                   Margin="8,10,8,0"
+                                   VerticalAlignment="Bottom"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Các section danh sách sách bên dưới có thể đặt tiếp tại đây -->
             </StackPanel>
-        </Grid>
+        </ScrollViewer>
     </Grid>
 </UserControl>

@@ -21,7 +21,7 @@ public partial class ShellViewModel : BaseViewModel
     private BaseViewModel? currentPageViewModel;
 
     [ObservableProperty]
-    private string currentPageKey = "Homepage";
+    private string currentPageKey = "CustomerHomepage";
 
     [ObservableProperty]
     private ObservableCollection<NavItemModel> navigationItems = new();
@@ -61,19 +61,19 @@ public partial class ShellViewModel : BaseViewModel
         {
             "Customer" => new ObservableCollection<NavItemModel>
             {
-                new() { PageKey = "Homepage", Title = "Trang chủ", Icon = PackIconKind.ViewGridOutline },
+                new() { PageKey = "CustomerHomepage", Title = "Trang chủ", Icon = PackIconKind.ViewGridOutline },
                 new() { PageKey = "SearchBooks", Title = "Tra cứu sách", Icon = PackIconKind.BookSearchOutline },
                 new() { PageKey = "AccountSetting", Title = "Tài khoản", Icon = PackIconKind.AccountOutline, SectionHeader = "Cá nhân" }
             },
             "Staff" => new ObservableCollection<NavItemModel>
             {
-                new() { PageKey = "StaffDashboard", Title = "Tổng quan", Icon = PackIconKind.ViewDashboardOutline },
-                new() { PageKey = "BorrowReturn", Title = "Kho sách", Icon = PackIconKind.BookMultipleOutline },
+                new() { PageKey = "StaffHomepage", Title = "Tổng quan", Icon = PackIconKind.ViewDashboardOutline },
+                new() { PageKey = "BookWarehouse", Title = "Kho sách", Icon = PackIconKind.BookMultipleOutline },
                 new() { PageKey = "AccountSetting", Title = "Tài khoản", Icon = PackIconKind.AccountOutline, SectionHeader = "Cá nhân" }
             },
             "Admin" => new ObservableCollection<NavItemModel>
             {
-                new() { PageKey = "AdminDashboard", Title = "Thống kê", Icon = PackIconKind.ChartBoxOutline },
+                new() { PageKey = "AdminHomepage", Title = "Thống kê", Icon = PackIconKind.ChartBoxOutline },
                 new() { PageKey = "ManageUsers", Title = "Người dùng", Icon = PackIconKind.AccountGroupOutline },
                 new() { PageKey = "AccountSetting", Title = "Tài khoản", Icon = PackIconKind.AccountOutline, SectionHeader = "Cá nhân" }
             },
@@ -93,10 +93,10 @@ public partial class ShellViewModel : BaseViewModel
 
         CurrentPageViewModel = pageKey switch
         {
-            "Homepage" => _serviceProvider.GetRequiredService<CustomerHomepageViewModel>(),
+            "CustomerHomepage" => _serviceProvider.GetRequiredService<CustomerHomepageViewModel>(),
             "AccountSetting" => _serviceProvider.GetRequiredService<AccountSettingViewModel>(),
-            "StaffDashboard" => _serviceProvider.GetRequiredService<StaffHomepageViewModel>(),
-            "AdminDashboard" => _serviceProvider.GetRequiredService<AdminHomepageViewModel>(),
+            "StaffHomepage" => _serviceProvider.GetRequiredService<StaffHomepageViewModel>(),
+            "AdminHomepage" => _serviceProvider.GetRequiredService<AdminHomepageViewModel>(),
             _ => CurrentPageViewModel
         };
     }

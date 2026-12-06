@@ -6,21 +6,51 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Windows.Threading;
+using System.Collections.ObjectModel;
 
 namespace Libero.ViewModels;
 
 public partial class CustomerHomepageViewModel : BaseViewModel
 {
-    private readonly INavigationService _navigationService;
-    public CustomerHomepageViewModel(INavigationService navigationService)
+    public ObservableCollection<string> SearchCategories { get; } = new()
     {
-        _navigationService = navigationService;
+        "Tất cả",
+        "Tên sách",
+        "Tác giả",
+        "ISBN",
+        "Thể loại"
+    };
+
+    public ObservableCollection<string> PopularKeywords { get; } = new()
+    {
+        "Giải tích 1",
+        "Lập trình C#",
+        "Kinh tế vi mô",
+        "IELTS"
+    };
+
+    [ObservableProperty]
+    private string _selectedCategory;
+
+    [ObservableProperty]
+    private string _searchKeyword = string.Empty;
+
+    public CustomerHomepageViewModel()
+    {
+        // Mặc định chọn "Tất cả"
+        SelectedCategory = SearchCategories[0];
     }
 
     [RelayCommand]
-    private void SignOut()
+    private void Search()
     {
-        _navigationService.NavigateTo<LoginSignupViewModel>();
+        // Xử lý logic tìm kiếm với SelectedCategory và SearchKeyword
+    }
+
+    [RelayCommand]
+    private void SelectPopularKeyword(string keyword)
+    {
+        SearchKeyword = keyword;
+        Search();
     }
 }
-

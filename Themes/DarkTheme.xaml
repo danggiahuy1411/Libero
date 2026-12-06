@@ -46,8 +46,8 @@
 
     <!-- Gradients (Hero & Book Cover) -->
     <LinearGradientBrush x:Key="HeroGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#4A3428" Offset="0.0" />
-        <GradientStop Color="#76543F" Offset="1.0" />
+        <GradientStop Color="#7a4e33" Offset="0.0" />
+        <GradientStop Color="#b3794a" Offset="1.0" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="CoverGradientBrush" StartPoint="0,0" EndPoint="1,1">

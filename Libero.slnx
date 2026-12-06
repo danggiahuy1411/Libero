@@ -1,3 +1,5 @@
 <Solution>
+  <Project Path="Libero.API/Libero.API.csproj" />
   <Project Path="Libero.csproj" />
+  <Project Path="Libero.Shared/Libero.Shared.csproj" />
 </Solution>

@@ -1,0 +1,6 @@
+@Libero.API_HostAddress = http://localhost:5041
+
+GET {{Libero.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
