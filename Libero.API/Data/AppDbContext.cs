@@ -1,4 +1,4 @@
-﻿using Libero.Models;
+﻿using Libero.Shared.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Libero.API.Data
@@ -12,6 +12,7 @@ namespace Libero.API.Data
         public DbSet<Role> Roles { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<Category> Categories { get; set; }
+        public DbSet<Genre> Genres { get; set; }
         public DbSet<Book> Books { get; set; }
         public DbSet<InventoryLog> InventoryLogs { get; set; }
         public DbSet<Cart> Carts { get; set; }
@@ -42,7 +43,6 @@ namespace Libero.API.Data
                 .HasForeignKey(o => o.ProcessedByStaffId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // 3. Định dạng chính xác kiểu tiền tệ decimal(18, 2) tránh cảnh báo mất dữ liệu lẻ
             modelBuilder.Entity<Book>()
                 .Property(b => b.Price)
                 .HasPrecision(18, 2);
@@ -55,7 +55,6 @@ namespace Libero.API.Data
                 .Property(od => od.UnitPrice)
                 .HasPrecision(18, 2);
 
-            // 4. Ràng buộc Unique (Không cho trùng Username, Email, và mỗi User chỉ có 1 Cart)
             modelBuilder.Entity<User>()
                 .HasIndex(u => u.Username)
                 .IsUnique();
@@ -63,6 +62,24 @@ namespace Libero.API.Data
             modelBuilder.Entity<Cart>()
                 .HasIndex(c => c.UserId)
                 .IsUnique();
+
+            modelBuilder.Entity<Genre>()
+                .HasIndex(g => g.Name)
+                .IsUnique();
+
+            modelBuilder.Entity<Book>()
+                .HasMany(b => b.Genres)
+                .WithMany(g => g.Books)
+                .UsingEntity<Dictionary<string, object>>(
+                    "BookGenres",
+                    j => j.HasOne<Genre>().WithMany().HasForeignKey("GenreId").OnDelete(DeleteBehavior.Cascade),
+                    j => j.HasOne<Book>().WithMany().HasForeignKey("BookId").OnDelete(DeleteBehavior.Cascade),
+                    j =>
+                    {
+                        j.HasKey("BookId", "GenreId");
+                        j.ToTable("BookGenres");
+                    });
         }
+
     }
 }

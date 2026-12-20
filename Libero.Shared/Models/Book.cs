@@ -1,8 +1,9 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace Libero.Models
+namespace Libero.Shared.Models
 {
     [Table("Books")]
     public class Book
@@ -34,20 +35,20 @@ namespace Libero.Models
         [Required]
         public int StockQuantity { get; set; } = 0;
 
-        [MaxLength(500)]
+        [MaxLength(1000)]
         public string? ImageUrl { get; set; }
 
-        [MaxLength(255)]
         public string? Description { get; set; }
 
         [Required]
         public bool IsActive { get; set; } = true;
 
         [Required]
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public virtual Cart? Cart { get; set; }
         public virtual ICollection<CartItem> CartItems { get; set; } = new List<CartItem>();
         public virtual ICollection<InventoryLog> InventoryLogs { get; set; } = new List<InventoryLog>();
+        public virtual ICollection<Genre> Genres { get; set; } = new List<Genre>();
     }
 }

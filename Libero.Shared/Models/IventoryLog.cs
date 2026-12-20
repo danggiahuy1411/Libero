@@ -2,7 +2,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace Libero.Models
+namespace Libero.Shared.Models
 {
     [Table("InventoryLogs")]
     public class InventoryLog

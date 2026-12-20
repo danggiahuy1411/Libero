@@ -6,13 +6,20 @@
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:local="clr-namespace:Libero.Views"
              xmlns:controls="clr-namespace:Libero.Controls"
+             xmlns:conv="clr-namespace:Libero.Converters"
              mc:Ignorable="d" 
              d:DesignHeight="720" d:DesignWidth="1280"
              FontFamily="Segoe UI, Roboto">
+
+    <UserControl.Resources>
+        <conv:ImageUrlToThumbnailConverter x:Key="ThumbnailConverter"/>
+    </UserControl.Resources>
+
     <Grid>
         <controls:SharedBackground/>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="28" MaxWidth="1240">
+                <!-- HERO BANNER GIỮ NGUYÊN -->
                 <Border CornerRadius="16" Background="{DynamicResource HeroGradientBrush}" Padding="36,32" Effect="{DynamicResource CardShadowEffect}">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -47,7 +54,7 @@
                                              BorderThickness="0" Background="Transparent" Foreground="{DynamicResource TextPrimaryBrush}"
                                              CaretBrush="{DynamicResource PrimaryBrush}" FontSize="15"
                                              VerticalContentAlignment="Center"
-                                             materialDesign:HintAssist.Hint="Nhập tên sách, tác giả, ISBN..."
+                                             materialDesign:HintAssist.Hint="Nhập tên sách, tác giả, nhà xuất bản..."
                                              materialDesign:HintAssist.Foreground="{DynamicResource TextMutedBrush}"
                                              materialDesign:TextFieldAssist.UnderlineBrush="Transparent">
                                         <TextBox.InputBindings>
@@ -125,7 +132,6 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <!-- Cột phải: Khung tròn chứa Mascot -->
                         <Border Grid.Column="1"
                                 Width="136"
                                 Height="136"
@@ -143,7 +149,125 @@
                     </Grid>
                 </Border>
 
-                <!-- Các section danh sách sách bên dưới có thể đặt tiếp tại đây -->
+                <!-- SECTION LIST TOÀN BỘ SÁCH (FULL CHIỀU RỘNG 5 CỘT) -->
+                <StackPanel Margin="0,28,0,0">
+                    <DockPanel Margin="0,0,0,18">
+                        <TextBlock DockPanel.Dock="Left"
+                                   Text="Tất cả sách hiện có"
+                                   FontFamily="Lora, Georgia"
+                                   FontSize="22"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                        <TextBlock DockPanel.Dock="Right"
+                                   VerticalAlignment="Center"
+                                   Text="{Binding Books.Count, StringFormat=Hiển thị {0} cuốn}"
+                                   FontSize="13.5"
+                                   Foreground="{DynamicResource TextMutedBrush}"/>
+                    </DockPanel>
+
+                    <Border Margin="0,0,0,18"
+                            Padding="14"
+                            CornerRadius="10"
+                            Background="#22C62828"
+                            BorderBrush="#66C62828"
+                            BorderThickness="1">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ErrorMessage}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right"
+                                    Content="Thử lại"
+                                    Command="{Binding LoadBooksCommand}"
+                                    Margin="12,0,0,0"
+                                    Cursor="Hand"/>
+                            <TextBlock Text="{Binding ErrorMessage}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+
+                    <ItemsControl ItemsSource="{Binding Books}"
+              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Width="210"
+                    Margin="0,0,16,18"
+                    CornerRadius="12"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource LineBorderBrush}"
+                    BorderThickness="1"
+                    Effect="{DynamicResource CardShadowEffect}">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="250"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <!-- Ảnh bìa sách -->
+                                        <Border Grid.Row="0" CornerRadius="12,12,0,0" ClipToBounds="True" Background="#14808080">
+                                            <Image Source="{Binding ImageUrl, Converter={StaticResource ThumbnailConverter}}"
+                               Stretch="UniformToFill"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        </Border>
+
+                                        <!-- Tên sách & Tác giả -->
+                                        <StackPanel Grid.Row="1" Margin="12,10,12,6">
+                                            <TextBlock Text="{Binding Title}"
+                                   FontWeight="SemiBold"
+                                   FontSize="14"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   TextTrimming="CharacterEllipsis"
+                                   TextWrapping="Wrap"
+                                   Height="40"
+                                   ToolTip="{Binding Title}"/>
+                                            <TextBlock Text="{Binding Author}"
+                                   FontSize="12.5"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Margin="0,4,0,0"
+                                   TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+
+                                        <!-- Giá bán & Nút thêm giỏ -->
+                                        <DockPanel Grid.Row="2" Margin="12,4,10,12" LastChildFill="False">
+                                            <TextBlock DockPanel.Dock="Left"
+                                   VerticalAlignment="Center"
+                                   Text="{Binding Price, StringFormat={}{0:N0} đ}"
+                                   FontWeight="Bold"
+                                   FontSize="14.5"
+                                   Foreground="{DynamicResource PrimaryBrush}"/>
+
+                                            <Button DockPanel.Dock="Right"
+                                Style="{StaticResource MaterialDesignIconButton}"
+                                Width="32" Height="32"
+                                ToolTip="Thêm vào giỏ hàng"
+                                Command="{Binding DataContext.AddToCartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}">
+                                                <materialDesign:PackIcon Kind="CartPlus" Width="18" Height="18"
+                                                     Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            </Button>
+                                        </DockPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </Grid>

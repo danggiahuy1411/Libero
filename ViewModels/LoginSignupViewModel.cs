@@ -1,11 +1,13 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Libero.Shared.DTOs;
 using Libero.Services;
 using Libero.ViewModels;
 using MaterialDesignThemes.Wpf;
 using System;
 using System.ComponentModel.DataAnnotations;
-using System.Security.Principal;
+using System.Net;
+using System.Net.Http;
 using System.Windows.Threading;
 
 namespace Libero.ViewModels;
@@ -14,11 +16,16 @@ public partial class LoginSignupViewModel : BaseViewModel
 {
     private readonly INavigationService _navigationService;
     private readonly IUserSessionService _userSession;
+    private readonly IAccountApiService _accountApiService;
 
-    public LoginSignupViewModel(INavigationService navigationService, IUserSessionService userSession)
+    public LoginSignupViewModel(
+        INavigationService navigationService,
+        IUserSessionService userSession,
+        IAccountApiService accountApiService)
     {
         _navigationService = navigationService;
         _userSession = userSession;
+        _accountApiService = accountApiService;
 
         CheckOperatingStatus();
         _operatingTimer = new DispatcherTimer
@@ -42,11 +49,13 @@ public partial class LoginSignupViewModel : BaseViewModel
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Nhập Tên đăng nhập")]
+    [MaxLength(50, ErrorMessage = "Tên đăng nhập không được vượt quá 50 ký tự")]
     private string _regAccount = string.Empty;
 
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Nhập số điện thoại")]
+    [MaxLength(20, ErrorMessage = "Số điện thoại không được vượt quá 20 ký tự")]
     private string _regPhone = string.Empty;
 
     [ObservableProperty]
@@ -69,7 +78,7 @@ public partial class LoginSignupViewModel : BaseViewModel
     public SnackbarMessageQueue ToastQueue { get; } = new SnackbarMessageQueue(TimeSpan.FromSeconds(3));
 
     [RelayCommand]
-    private void Login()
+    private async Task Login()
     {
         ClearErrors(nameof(RegAccount));
         ClearErrors(nameof(RegPhone));
@@ -83,35 +92,74 @@ public partial class LoginSignupViewModel : BaseViewModel
             return;
         }
 
-        if (Account == "admin" && Password == "admin")
+        try
         {
-            _userSession.CurrentRole = "Admin";
-            _userSession.UserName = "Quản trị viên";
-            _userSession.UserInitials = "AD";
+            var response = await _accountApiService.LoginAsync(new LoginRequestDto
+            {
+                Account = Account.Trim(),
+                Password = Password
+            });
+
+            var role = response.RoleId switch
+            {
+                1 => "Customer",
+                2 => "Staff",
+                3 => "Admin",
+                _ => null
+            };
+
+            if (role is null)
+            {
+                ToastQueue.Enqueue("❌ Vai trò tài khoản không hợp lệ.");
+                return;
+            }
+
+            _userSession.CurrentRole = role;
+            _userSession.UserInitials = role switch
+            {
+                "Admin" => "AD",
+                "Staff" => "NV",
+                _ => GetInitials(response.FullName ?? response.Username)
+            };
+
+            _userSession.UserName = string.IsNullOrWhiteSpace(response.FullName)
+                ? response.Username
+                : response.FullName;
+
             _navigationService.NavigateTo<ShellViewModel>();
         }
-        else if (Account == "staff" && Password == "staff")
-        {
-            _userSession.CurrentRole = "Staff";
-            _userSession.UserName = "Nhân viên thư viện";
-            _userSession.UserInitials = "NV";
-            _navigationService.NavigateTo<ShellViewModel>();
-        }
-        else if (Account == "user" && Password == "user")
-        {
-            _userSession.CurrentRole = "Customer";
-            _userSession.UserName = "Lê Minh Anh";
-            _userSession.UserInitials = "AL";
-            _navigationService.NavigateTo<ShellViewModel>();
-        }
-        else
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
         {
             ToastQueue.Enqueue("❌ Tài khoản hoặc mật khẩu không đúng!");
         }
+        catch (HttpRequestException)
+        {
+            ToastQueue.Enqueue("❌ Không thể kết nối đến máy chủ. Vui lòng thử lại.");
+        }
+        catch (TaskCanceledException)
+        {
+            ToastQueue.Enqueue("⚠️ Yêu cầu đăng nhập hết thời gian chờ. Vui lòng thử lại.");
+        }
+    }
+
+    // Hàm phụ trợ lấy 2 chữ cái đầu làm Avatar Initials cho Customer
+    private static string GetInitials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "US";
+
+        var parts = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1)
+        {
+            return parts[0].Length >= 2
+                ? parts[0][..2].ToUpper()
+                : parts[0].ToUpper();
+        }
+
+        return $"{parts[0][0]}{parts[^1][0]}".ToUpper();
     }
 
     [RelayCommand]
-    private void Register()
+    private async Task Register()
     {
         ClearErrors(nameof(Account));
         ClearErrors(nameof(Password));
@@ -131,20 +179,48 @@ public partial class LoginSignupViewModel : BaseViewModel
         {
             return;
         }
+        var username = RegAccount.Trim();
+        try
+        {
+            await _accountApiService.RegisterAsync(new RegisterRequestDto
+            {
+                Username = username,
+                Phone = RegPhone.Trim(),
+                Password = RegPassword
+            });
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
+        {
+            ToastQueue.Enqueue(ex.Message);
+            return;
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
+        {
+            ToastQueue.Enqueue("Thông tin đăng ký không hợp lệ.");
+            return;
+        }
+        catch (HttpRequestException)
+        {
+            ToastQueue.Enqueue("Không thể kết nối hoặc lưu tài khoản. Vui lòng thử lại.");
+            return;
+        }
+        catch (TaskCanceledException)
+        {
+            ToastQueue.Enqueue("Yêu cầu đăng ký hết thời gian chờ. Vui lòng thử lại.");
+            return;
+        }
 
-        // 2. Điền sẵn tài khoản vừa đăng ký sang form Đăng nhập & xóa trắng form Đăng ký
-        Account = RegAccount;
+        // Điền sẵn tài khoản vừa đăng ký sang form Đăng nhập và xóa trắng form Đăng ký.
+        Account = username;
         Password = string.Empty;
         RegAccount = string.Empty;
         RegPhone = string.Empty;
         RegPassword = string.Empty;
         ConfirmPassword = string.Empty;
 
-        // Tự động chuyển tab sang Đăng nhập
         IsLoginTabSelected = true;
         IsRegisterTabSelected = false;
 
-        // 3. Hiển thị thông báo ngay trên trang hiện tại
         ToastQueue.Enqueue("🎉 Đăng ký tài khoản Libero thành công!");
     }
 

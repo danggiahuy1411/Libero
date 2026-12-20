@@ -24,6 +24,14 @@
             <DataTemplate DataType="{x:Type vm:CustomerHomepageViewModel}">
                 <views:CustomerHomepageView/>
             </DataTemplate>
+            
+            <DataTemplate DataType="{x:Type vm:CustomerBookListViewModel}">
+                <views:CustomerBookListView/>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type vm:CustomerCartViewModel}">
+                <views:CustomerCartView/>
+            </DataTemplate>
 
             <DataTemplate DataType="{x:Type vm:StaffHomepageViewModel}">
                 <views:StaffHomepageView/>

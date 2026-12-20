@@ -21,7 +21,7 @@ public partial class ShellViewModel : BaseViewModel
     private BaseViewModel? currentPageViewModel;
 
     [ObservableProperty]
-    private string currentPageKey = "CustomerHomepage";
+    private string currentPageKey = string.Empty;
 
     [ObservableProperty]
     private ObservableCollection<NavItemModel> navigationItems = new();
@@ -49,6 +49,14 @@ public partial class ShellViewModel : BaseViewModel
 
     public void SetRole(string role)
     {
+        var homePageKey = role switch
+        {
+            "Customer" => "CustomerHomepage",
+            "Staff" => "StaffHomepage",
+            "Admin" => "AdminHomepage",
+            _ => string.Empty
+        };
+
         UserRoleDisplay = role switch
         {
             "Customer" => "Khách hàng",
@@ -62,7 +70,8 @@ public partial class ShellViewModel : BaseViewModel
             "Customer" => new ObservableCollection<NavItemModel>
             {
                 new() { PageKey = "CustomerHomepage", Title = "Trang chủ", Icon = PackIconKind.ViewGridOutline },
-                new() { PageKey = "SearchBooks", Title = "Tra cứu sách", Icon = PackIconKind.BookSearchOutline },
+                new() { PageKey = "CustomerBookList", Title = "Tất cả sách", Icon = PackIconKind.BookMultipleOutline },
+                new() { PageKey = "CustomerCart", Title = "Giỏ hàng", Icon = PackIconKind.CartOutline },
                 new() { PageKey = "AccountSetting", Title = "Tài khoản", Icon = PackIconKind.AccountOutline, SectionHeader = "Cá nhân" }
             },
             "Staff" => new ObservableCollection<NavItemModel>
@@ -80,8 +89,8 @@ public partial class ShellViewModel : BaseViewModel
             _ => new ObservableCollection<NavItemModel>()
         };
 
-        if (NavigationItems.Count > 0)
-            Navigate(NavigationItems[0].PageKey);
+        if (!string.IsNullOrEmpty(homePageKey))
+            Navigate(homePageKey);
     }
 
     [RelayCommand]
@@ -94,7 +103,9 @@ public partial class ShellViewModel : BaseViewModel
         CurrentPageViewModel = pageKey switch
         {
             "CustomerHomepage" => _serviceProvider.GetRequiredService<CustomerHomepageViewModel>(),
+            "CustomerBookList" => _serviceProvider.GetRequiredService<CustomerBookListViewModel>(),
             "AccountSetting" => _serviceProvider.GetRequiredService<AccountSettingViewModel>(),
+            "CustomerCart" => _serviceProvider.GetRequiredService<CustomerCartViewModel>(),
             "StaffHomepage" => _serviceProvider.GetRequiredService<StaffHomepageViewModel>(),
             "AdminHomepage" => _serviceProvider.GetRequiredService<AdminHomepageViewModel>(),
             _ => CurrentPageViewModel

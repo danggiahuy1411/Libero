@@ -2,6 +2,7 @@
 using Libero.Services;
 using Libero.ViewModels;
 using Libero.Views;
+using System.Net.Http;
 using System.Windows;
 
 namespace Libero;
@@ -20,13 +21,22 @@ public partial class App : Application
     {
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IThemeService, ThemeService>();
+        services.AddSingleton<IUserSessionService, UserSessionService>();
+        services.AddSingleton(new HttpClient
+        {
+            BaseAddress = new Uri("http://localhost:5000/")
+        });
+        services.AddSingleton<IBookApiService, BookApiService>();
+        services.AddSingleton<IAccountApiService, AccountApiService>();
+
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();
-        services.AddSingleton<IUserSessionService, UserSessionService>();
 
         services.AddTransient<LoginSignupViewModel>();
         services.AddTransient<ShellViewModel>();
         services.AddTransient<CustomerHomepageViewModel>();
+        services.AddTransient<CustomerBookListViewModel>();
+        services.AddSingleton<CustomerCartViewModel>();
         services.AddTransient<StaffHomepageViewModel>();
         services.AddTransient<AdminHomepageViewModel>();
         services.AddTransient<AccountSettingViewModel>();

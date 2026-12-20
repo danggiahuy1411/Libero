@@ -22,7 +22,22 @@ namespace Libero.API.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Libero.Models.Book", b =>
+            modelBuilder.Entity("BookGenres", b =>
+                {
+                    b.Property<int>("BookId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("GenreId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("BookId", "GenreId");
+
+                    b.HasIndex("GenreId");
+
+                    b.ToTable("BookGenres", (string)null);
+                });
+
+            modelBuilder.Entity("Libero.Shared.Models.Book", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -45,12 +60,11 @@ namespace Libero.API.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)");
+                        .HasColumnType("text");
 
                     b.Property<string>("ImageUrl")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -80,7 +94,7 @@ namespace Libero.API.Migrations
                     b.ToTable("Books");
                 });
 
-            modelBuilder.Entity("Libero.Models.Cart", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Cart", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -102,7 +116,7 @@ namespace Libero.API.Migrations
                     b.ToTable("Carts");
                 });
 
-            modelBuilder.Entity("Libero.Models.CartItem", b =>
+            modelBuilder.Entity("Libero.Shared.Models.CartItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -128,7 +142,7 @@ namespace Libero.API.Migrations
                     b.ToTable("CartItems");
                 });
 
-            modelBuilder.Entity("Libero.Models.Category", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Category", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -150,7 +164,32 @@ namespace Libero.API.Migrations
                     b.ToTable("Categories");
                 });
 
-            modelBuilder.Entity("Libero.Models.InventoryLog", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Genre", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Slug")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Genres");
+                });
+
+            modelBuilder.Entity("Libero.Shared.Models.InventoryLog", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -183,7 +222,7 @@ namespace Libero.API.Migrations
                     b.ToTable("InventoryLogs");
                 });
 
-            modelBuilder.Entity("Libero.Models.Notification", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Notification", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -221,7 +260,7 @@ namespace Libero.API.Migrations
                     b.ToTable("Notifications");
                 });
 
-            modelBuilder.Entity("Libero.Models.Order", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Order", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -270,7 +309,7 @@ namespace Libero.API.Migrations
                     b.ToTable("Orders");
                 });
 
-            modelBuilder.Entity("Libero.Models.OrderDetail", b =>
+            modelBuilder.Entity("Libero.Shared.Models.OrderDetail", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -300,7 +339,7 @@ namespace Libero.API.Migrations
                     b.ToTable("OrderDetails");
                 });
 
-            modelBuilder.Entity("Libero.Models.Role", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Role", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -335,7 +374,7 @@ namespace Libero.API.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Libero.Models.User", b =>
+            modelBuilder.Entity("Libero.Shared.Models.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -385,13 +424,28 @@ namespace Libero.API.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("Libero.Models.Book", b =>
+            modelBuilder.Entity("BookGenres", b =>
                 {
-                    b.HasOne("Libero.Models.Cart", "Cart")
+                    b.HasOne("Libero.Shared.Models.Book", null)
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Libero.Shared.Models.Genre", null)
+                        .WithMany()
+                        .HasForeignKey("GenreId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Libero.Shared.Models.Book", b =>
+                {
+                    b.HasOne("Libero.Shared.Models.Cart", "Cart")
                         .WithMany()
                         .HasForeignKey("CartId");
 
-                    b.HasOne("Libero.Models.Category", "Category")
+                    b.HasOne("Libero.Shared.Models.Category", "Category")
                         .WithMany("Books")
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -402,26 +456,26 @@ namespace Libero.API.Migrations
                     b.Navigation("Category");
                 });
 
-            modelBuilder.Entity("Libero.Models.Cart", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Cart", b =>
                 {
-                    b.HasOne("Libero.Models.User", "User")
+                    b.HasOne("Libero.Shared.Models.User", "User")
                         .WithOne("Cart")
-                        .HasForeignKey("Libero.Models.Cart", "UserId")
+                        .HasForeignKey("Libero.Shared.Models.Cart", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Libero.Models.CartItem", b =>
+            modelBuilder.Entity("Libero.Shared.Models.CartItem", b =>
                 {
-                    b.HasOne("Libero.Models.Book", "Book")
+                    b.HasOne("Libero.Shared.Models.Book", "Book")
                         .WithMany("CartItems")
                         .HasForeignKey("BookId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Libero.Models.Cart", "Cart")
+                    b.HasOne("Libero.Shared.Models.Cart", "Cart")
                         .WithMany("CartItems")
                         .HasForeignKey("CartId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -432,15 +486,15 @@ namespace Libero.API.Migrations
                     b.Navigation("Cart");
                 });
 
-            modelBuilder.Entity("Libero.Models.InventoryLog", b =>
+            modelBuilder.Entity("Libero.Shared.Models.InventoryLog", b =>
                 {
-                    b.HasOne("Libero.Models.Book", "Book")
+                    b.HasOne("Libero.Shared.Models.Book", "Book")
                         .WithMany("InventoryLogs")
                         .HasForeignKey("BookID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Libero.Models.User", "Staff")
+                    b.HasOne("Libero.Shared.Models.User", "Staff")
                         .WithMany()
                         .HasForeignKey("staffID")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -451,9 +505,9 @@ namespace Libero.API.Migrations
                     b.Navigation("Staff");
                 });
 
-            modelBuilder.Entity("Libero.Models.Notification", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Notification", b =>
                 {
-                    b.HasOne("Libero.Models.User", "User")
+                    b.HasOne("Libero.Shared.Models.User", "User")
                         .WithMany("Notifications")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -462,15 +516,15 @@ namespace Libero.API.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Libero.Models.Order", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Order", b =>
                 {
-                    b.HasOne("Libero.Models.User", "Customer")
+                    b.HasOne("Libero.Shared.Models.User", "Customer")
                         .WithMany()
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Libero.Models.User", "ProcessedByStaff")
+                    b.HasOne("Libero.Shared.Models.User", "ProcessedByStaff")
                         .WithMany()
                         .HasForeignKey("ProcessedByStaffId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -480,15 +534,15 @@ namespace Libero.API.Migrations
                     b.Navigation("ProcessedByStaff");
                 });
 
-            modelBuilder.Entity("Libero.Models.OrderDetail", b =>
+            modelBuilder.Entity("Libero.Shared.Models.OrderDetail", b =>
                 {
-                    b.HasOne("Libero.Models.Book", "Book")
+                    b.HasOne("Libero.Shared.Models.Book", "Book")
                         .WithMany()
                         .HasForeignKey("BookId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Libero.Models.Order", "Order")
+                    b.HasOne("Libero.Shared.Models.Order", "Order")
                         .WithMany("OrderDetails")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -499,9 +553,9 @@ namespace Libero.API.Migrations
                     b.Navigation("Order");
                 });
 
-            modelBuilder.Entity("Libero.Models.User", b =>
+            modelBuilder.Entity("Libero.Shared.Models.User", b =>
                 {
-                    b.HasOne("Libero.Models.Role", "Role")
+                    b.HasOne("Libero.Shared.Models.Role", "Role")
                         .WithMany("Users")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -510,34 +564,34 @@ namespace Libero.API.Migrations
                     b.Navigation("Role");
                 });
 
-            modelBuilder.Entity("Libero.Models.Book", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Book", b =>
                 {
                     b.Navigation("CartItems");
 
                     b.Navigation("InventoryLogs");
                 });
 
-            modelBuilder.Entity("Libero.Models.Cart", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Cart", b =>
                 {
                     b.Navigation("CartItems");
                 });
 
-            modelBuilder.Entity("Libero.Models.Category", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Category", b =>
                 {
                     b.Navigation("Books");
                 });
 
-            modelBuilder.Entity("Libero.Models.Order", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Order", b =>
                 {
                     b.Navigation("OrderDetails");
                 });
 
-            modelBuilder.Entity("Libero.Models.Role", b =>
+            modelBuilder.Entity("Libero.Shared.Models.Role", b =>
                 {
                     b.Navigation("Users");
                 });
 
-            modelBuilder.Entity("Libero.Models.User", b =>
+            modelBuilder.Entity("Libero.Shared.Models.User", b =>
                 {
                     b.Navigation("Cart");
 

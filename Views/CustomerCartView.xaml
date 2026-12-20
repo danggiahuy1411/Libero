@@ -1,0 +1,152 @@
+﻿<UserControl x:Class="Libero.Views.CustomerCartView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:local="clr-namespace:Libero.Views"
+             xmlns:controls="clr-namespace:Libero.Controls"
+             xmlns:conv="clr-namespace:Libero.Converters"
+             mc:Ignorable="d" 
+             d:DesignHeight="720" d:DesignWidth="1280"
+             FontFamily="Segoe UI, Roboto">
+
+    <UserControl.Resources>
+        <conv:ImageUrlToThumbnailConverter x:Key="ThumbnailConverter"/>
+    </UserControl.Resources>
+
+    <Grid>
+        <controls:SharedBackground/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="28" MaxWidth="1240">
+                <StackPanel Margin="0,28,0,0">
+                    <DockPanel Margin="0,0,0,18">
+                        <TextBlock DockPanel.Dock="Left"
+                                   Text="Sách trong giỏ hàng"
+                                   FontFamily="Lora, Georgia"
+                                   FontSize="22"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                        <TextBlock DockPanel.Dock="Right"
+                                   VerticalAlignment="Center"
+                                   Text="{Binding CartItems.Count, StringFormat=Hiển thị {0} cuốn}"
+                                   FontSize="13.5"
+                                   Foreground="{DynamicResource TextMutedBrush}"/>
+                    </DockPanel>
+
+                    <ItemsControl ItemsSource="{Binding CartItems}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,0,12"
+                                        Padding="14"
+                                        CornerRadius="16"
+                                        Background="{DynamicResource SurfaceBrush}"
+                                        BorderBrush="{DynamicResource LineBorderBrush}"
+                                        BorderThickness="1"
+                                        Effect="{DynamicResource CardShadowEffect}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Grid.Column="0"
+                                                Width="72"
+                                                Height="96"
+                                                CornerRadius="10"
+                                                Margin="0,0,16,0"
+                                                Background="#14808080"
+                                                ClipToBounds="True">
+                                            <Image Source="{Binding Book.ImageUrl, Converter={StaticResource ThumbnailConverter}}"
+                                                   Stretch="UniformToFill"
+                                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        </Border>
+
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                                            <TextBlock Text="{Binding Book.Title}"
+                                                       FontSize="16"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       TextWrapping="Wrap"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       MaxHeight="44"
+                                                       ToolTip="{Binding Book.Title}"/>
+                                            <TextBlock FontSize="13"
+                                                       Foreground="{DynamicResource TextMutedBrush}"
+                                                       Margin="0,4,0,8">
+                                                <Run Text="Tác giả: "/>
+                                                <Run Text="{Binding Book.Author}"/>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Book.Price, StringFormat={}{0:N0} đ}"
+                                                       FontSize="15"
+                                                       FontWeight="Bold"
+                                                       Foreground="{DynamicResource AccentGoldBrush}"/>
+                                        </StackPanel>
+
+                                        <Border Grid.Column="2"
+                                                VerticalAlignment="Center"
+                                                Background="#10808080"
+                                                CornerRadius="18"
+                                                Padding="4"
+                                                Margin="0,0,20,0">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Width="28" Height="28" Padding="0" Cursor="Hand"
+                                                        Background="Transparent" BorderThickness="0"
+                                                        ToolTip="Giảm số lượng"
+                                                        Command="{Binding DataContext.DecreaseQuantityCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}">
+                                                    <materialDesign:PackIcon Kind="Minus" Width="16" Height="16"
+                                                                             Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                </Button>
+
+                                                <TextBlock Text="{Binding Quantity}"
+                                                           MinWidth="28"
+                                                           TextAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           FontSize="14"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                                                <Button Width="28" Height="28" Padding="0" Cursor="Hand"
+                                                        Background="Transparent" BorderThickness="0"
+                                                        ToolTip="Tăng số lượng"
+                                                        Command="{Binding DataContext.IncreaseQuantityCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}">
+                                                    <materialDesign:PackIcon Kind="Plus" Width="16" Height="16"
+                                                                             Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                </Button>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Button Grid.Column="3"
+                                                VerticalAlignment="Center"
+                                                Width="36" Height="36" Padding="0"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                Cursor="Hand"
+                                                ToolTip="Xóa khỏi giỏ hàng"
+                                                Command="{Binding DataContext.RemoveItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}">
+                                            <materialDesign:PackIcon Kind="TrashCanOutline"
+                                                                     Width="20" Height="20"
+                                                                     Foreground="#FFE05252"/>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

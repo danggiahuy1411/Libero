@@ -2,7 +2,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace Libero.Models
+namespace Libero.Shared.Models
 {
     [Table("Users")]
     public class User
