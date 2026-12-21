@@ -64,8 +64,10 @@ public partial class CustomerHomepageViewModel : BaseViewModel
         ErrorMessage = string.Empty;
         try
         {
-            _allBooks = await _bookService.GetAllBooksAsync();
-            // Mặc định list hết toàn bộ sách ra ngay
+            _allBooks = (await _bookService.GetAllBooksAsync())
+                .OrderByDescending(book => book.CreatedAt)
+                .Take(10)
+                .ToList();
             Books = new ObservableCollection<BookDto>(_allBooks);
         }
         catch (Exception ex)
