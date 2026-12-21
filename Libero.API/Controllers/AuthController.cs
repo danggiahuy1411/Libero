@@ -79,8 +79,59 @@ public class AuthController : ControllerBase
             UserId = user.Id,
             Username = user.Username,
             FullName = user.FullName,
+            Phone = user.Phone,
+            Email = user.Email,
+            Address = user.Address,
+            IdentityCard = user.IdentityCard,
             RoleId = user.RoleId,
             RoleName = user.Role?.RoleName ?? "Customer"
         });
+    }
+
+    [HttpPut("{userId:int}/profile")]
+    public async Task<IActionResult> UpdateProfile(int userId, UpdateProfileRequestDto request)
+    {
+        var user = await _context.Users.FindAsync(userId);
+        if (user is null)
+        {
+            return NotFound(new { message = "Không tìm thấy tài khoản." });
+        }
+
+        var verificationResult = _passwordHasher.VerifyHashedPassword(
+            user, user.PasswordHash, request.CurrentPassword);
+        if (verificationResult == PasswordVerificationResult.Failed)
+        {
+            return Unauthorized(new { message = "Mật khẩu hiện tại không đúng." });
+        }
+
+        user.FullName = request.FullName.Trim();
+        user.Email = request.Email.Trim();
+        user.Phone = request.Phone.Trim();
+        user.Address = request.Address.Trim();
+        user.IdentityCard = request.IdentityCard.Trim();
+
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [HttpPut("{userId:int}/password")]
+    public async Task<IActionResult> ChangePassword(int userId, ChangePasswordRequestDto request)
+    {
+        var user = await _context.Users.FindAsync(userId);
+        if (user is null)
+        {
+            return NotFound(new { message = "Không tìm thấy tài khoản." });
+        }
+
+        var verificationResult = _passwordHasher.VerifyHashedPassword(
+            user, user.PasswordHash, request.CurrentPassword);
+        if (verificationResult == PasswordVerificationResult.Failed)
+        {
+            return Unauthorized(new { message = "Mật khẩu hiện tại không đúng." });
+        }
+
+        user.PasswordHash = _passwordHasher.HashPassword(user, request.NewPassword);
+        await _context.SaveChangesAsync();
+        return NoContent();
     }
 }

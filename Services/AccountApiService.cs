@@ -42,4 +42,16 @@ public class AccountApiService : IAccountApiService
         var result = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         return result ?? throw new InvalidOperationException("Dữ liệu trả về rỗng.");
     }
+
+    public async Task UpdateProfileAsync(int userId, UpdateProfileRequestDto request)
+    {
+        using var response = await _httpClient.PutAsJsonAsync($"api/auth/{userId}/profile", request);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task ChangePasswordAsync(int userId, ChangePasswordRequestDto request)
+    {
+        using var response = await _httpClient.PutAsJsonAsync($"api/auth/{userId}/password", request);
+        response.EnsureSuccessStatusCode();
+    }
 }

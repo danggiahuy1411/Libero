@@ -1,37 +1,72 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Libero.ViewModels;
-using MaterialDesignThemes.Wpf;
 using Libero.Services;
+using Libero.Shared.DTOs;
+using MaterialDesignThemes.Wpf;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Windows.Threading;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
 
 namespace Libero.ViewModels;
 
 public partial class AccountSettingViewModel : BaseViewModel
 {
+    private readonly IUserSessionService _userSession;
+    private readonly IAccountApiService _accountApiService;
+
+    public AccountSettingViewModel(IUserSessionService userSession, IAccountApiService accountApiService)
+    {
+        _userSession = userSession;
+        _accountApiService = accountApiService;
+
+        FullName = userSession.UserName ?? string.Empty;
+        Email = userSession.Email ?? string.Empty;
+        PhoneNumber = userSession.PhoneNumber ?? string.Empty;
+        Address = userSession.Address ?? string.Empty;
+        IdentityCard = userSession.IdentityCard ?? string.Empty;
+    }
+
+    public SnackbarMessageQueue ToastQueue { get; } = new(TimeSpan.FromSeconds(3));
+
     // --- Phần Hồ sơ ---
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Vui lòng nhập họ tên")]
-    private string fullName = "Lê Minh Anh";
+    [MaxLength(100, ErrorMessage = "Họ tên không được vượt quá 100 ký tự")]
+    private string fullName = string.Empty;
 
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Vui lòng nhập email")]
     [EmailAddress(ErrorMessage = "Email không đúng định dạng")]
-    private string email = "anh.lm@student.uit.edu.vn";
+    [MaxLength(255, ErrorMessage = "Email không được vượt quá 255 ký tự")]
+    private string email = string.Empty;
 
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Vui lòng nhập số điện thoại")]
-    private string phoneNumber = "0901 234 567";
+    [MaxLength(20, ErrorMessage = "Số điện thoại không được vượt quá 20 ký tự")]
+    private string phoneNumber = string.Empty;
 
     [ObservableProperty]
     [NotifyDataErrorInfo]
-    [Required(ErrorMessage = "Vui lòng nhập Thẻ SV / CCCD")]
-    private string identityCard = "22520001";
+    [Required(ErrorMessage = "Vui lòng nhập địa chỉ")]
+    [MaxLength(255, ErrorMessage = "Địa chỉ không được vượt quá 255 ký tự")]
+    private string address = string.Empty;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [MaxLength(30, ErrorMessage = "Thẻ CCCD không được vượt quá 30 ký tự")]
+    private string identityCard = string.Empty;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [Required(ErrorMessage = "Nhập mật khẩu hiện tại để lưu hồ sơ")]
+    private string profilePassword = string.Empty;
 
     // --- Phần Đổi mật khẩu ---
     [ObservableProperty]
@@ -42,6 +77,7 @@ public partial class AccountSettingViewModel : BaseViewModel
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Nhập mật khẩu mới")]
+    [MinLength(6, ErrorMessage = "Mật khẩu mới phải có ít nhất 6 ký tự")]
     private string newPassword = string.Empty;
 
     [ObservableProperty]
@@ -49,40 +85,173 @@ public partial class AccountSettingViewModel : BaseViewModel
     [Required(ErrorMessage = "Nhập lại mật khẩu mới")]
     private string confirmNewPassword = string.Empty;
 
-    [RelayCommand]
-    private void SaveProfile()
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSubmit))]
+    private bool isBusy;
+
+    public bool CanSubmit => !IsBusy;
+
+    private static readonly string[] ProfileFields =
+    [
+        nameof(FullName),
+        nameof(Email),
+        nameof(PhoneNumber),
+        nameof(Address),
+        nameof(IdentityCard),
+        nameof(ProfilePassword)
+    ];
+
+    private static readonly string[] PasswordFields =
+    [
+        nameof(CurrentPassword),
+        nameof(NewPassword),
+        nameof(ConfirmNewPassword)
+    ];
+
+    private bool ValidateFields(IEnumerable<string> propertyNames)
     {
-        ClearErrors(nameof(CurrentPassword));
-        ClearErrors(nameof(NewPassword));
-        ClearErrors(nameof(ConfirmNewPassword));
+        foreach (var name in propertyNames)
+        {
+            var value = GetType().GetProperty(name)?.GetValue(this);
+            ValidateProperty(value, name);
+        }
 
-        ValidateProperty(FullName, nameof(FullName));
-        ValidateProperty(Email, nameof(Email));
-        ValidateProperty(PhoneNumber, nameof(PhoneNumber));
-        ValidateProperty(IdentityCard, nameof(IdentityCard));
-
-        if (HasErrors) return;
-
-        // Xử lý lưu thông tin hồ sơ xuống database/service...
+        return !GetErrors().Any(e => propertyNames.Contains(e.MemberNames.FirstOrDefault() ?? string.Empty));
     }
 
-    [RelayCommand]
-    private void ChangePassword()
+    private void ClearFields(IEnumerable<string> propertyNames)
     {
-        ClearErrors(nameof(FullName));
-        ClearErrors(nameof(Email));
-        ClearErrors(nameof(PhoneNumber));
-        ClearErrors(nameof(IdentityCard));
+        foreach (var name in propertyNames)
+            ClearErrors(name);
+    }
 
-        ValidateProperty(CurrentPassword, nameof(CurrentPassword));
-        ValidateProperty(NewPassword, nameof(NewPassword));
-        ValidateProperty(ConfirmNewPassword, nameof(ConfirmNewPassword));
+    [RelayCommand(CanExecute = nameof(CanSubmit))]
+    private async Task SaveProfile()
+    {
+        ClearFields(PasswordFields);
+        if (!ValidateFields(ProfileFields)) return;
 
-        if (HasErrors || NewPassword != ConfirmNewPassword) return;
+        var trimmedName = FullName.Trim();
+        var trimmedEmail = Email.Trim();
+        var trimmedPhone = PhoneNumber.Trim();
+        var trimmedAddress = Address.Trim();
+        var trimmedIdCard = IdentityCard.Trim();
 
-        // Xử lý đổi mật khẩu...
-        CurrentPassword = string.Empty;
-        NewPassword = string.Empty;
-        ConfirmNewPassword = string.Empty;
+        IsBusy = true;
+        try
+        {
+            await _accountApiService.UpdateProfileAsync(_userSession.UserId, new UpdateProfileRequestDto
+            {
+                CurrentPassword = ProfilePassword,
+                FullName = trimmedName,
+                Email = trimmedEmail,
+                Phone = trimmedPhone,
+                Address = trimmedAddress,
+                IdentityCard = trimmedIdCard
+            });
+
+            _userSession.UserName = trimmedName;
+            _userSession.UserInitials = _userSession.CurrentRole switch
+            {
+                "Admin" => "AD",
+                "Staff" => "NV",
+                _ => GetInitials(trimmedName)
+            };
+            _userSession.Email = trimmedEmail;
+            _userSession.PhoneNumber = trimmedPhone;
+            _userSession.Address = trimmedAddress;
+            _userSession.IdentityCard = trimmedIdCard;
+
+            ProfilePassword = string.Empty;
+            ClearErrors(nameof(ProfilePassword));
+            ToastQueue.Enqueue("Đã lưu thông tin hồ sơ.");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            ToastQueue.Enqueue("Mật khẩu hiện tại không đúng.");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            ToastQueue.Enqueue("Không tìm thấy tài khoản cần cập nhật.");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Conflict)
+        {
+            ToastQueue.Enqueue("Thông tin hồ sơ không hợp lệ hoặc đã bị trùng.");
+        }
+        catch (HttpRequestException)
+        {
+            ToastQueue.Enqueue("Không thể lưu hồ sơ. Vui lòng thử lại.");
+        }
+        catch (TaskCanceledException)
+        {
+            ToastQueue.Enqueue("Yêu cầu lưu hồ sơ hết thời gian chờ. Vui lòng thử lại.");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSubmit))]
+    private async Task ChangePassword()
+    {
+        ClearFields(ProfileFields);
+        if (!ValidateFields(PasswordFields)) return;
+
+        if (NewPassword != ConfirmNewPassword)
+        {
+            ToastQueue.Enqueue("Mật khẩu mới nhập lại chưa khớp.");
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            await _accountApiService.ChangePasswordAsync(_userSession.UserId, new ChangePasswordRequestDto
+            {
+                CurrentPassword = CurrentPassword,
+                NewPassword = NewPassword
+            });
+
+            CurrentPassword = string.Empty;
+            NewPassword = string.Empty;
+            ConfirmNewPassword = string.Empty;
+            ProfilePassword = string.Empty;
+
+            ClearFields(PasswordFields);
+            ToastQueue.Enqueue("Đã cập nhật mật khẩu.");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            ToastQueue.Enqueue("Mật khẩu hiện tại không đúng.");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            ToastQueue.Enqueue("Không tìm thấy tài khoản cần cập nhật.");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
+        {
+            ToastQueue.Enqueue("Mật khẩu mới không đáp ứng yêu cầu.");
+        }
+        catch (HttpRequestException)
+        {
+            ToastQueue.Enqueue("Không thể cập nhật mật khẩu. Vui lòng thử lại.");
+        }
+        catch (TaskCanceledException)
+        {
+            ToastQueue.Enqueue("Yêu cầu đổi mật khẩu hết thời gian chờ. Vui lòng thử lại.");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private static string GetInitials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "US";
+        if (parts.Length == 1) return parts[0][..Math.Min(2, parts[0].Length)].ToUpperInvariant();
+        return $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant();
     }
 }

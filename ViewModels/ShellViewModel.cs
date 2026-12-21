@@ -6,6 +6,7 @@ using MaterialDesignThemes.Wpf;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 
 namespace Libero.ViewModels;
 
@@ -13,6 +14,7 @@ public partial class ShellViewModel : BaseViewModel
 {
     private readonly INavigationService _navigationService;
     private readonly IServiceProvider _serviceProvider;
+    private readonly IUserSessionService _userSession;
 
     [ObservableProperty]
     private bool isNavCollapsed;
@@ -39,12 +41,26 @@ public partial class ShellViewModel : BaseViewModel
     {
         _navigationService = navigationService;
         _serviceProvider = serviceProvider;
+        _userSession = userSession;
 
         UserName = userSession.UserName;
         UserInitials = userSession.UserInitials;
+        PropertyChangedEventManager.AddHandler(userSession, OnUserSessionPropertyChanged, string.Empty);
 
         // Phải truyền userSession.CurrentRole vào đây thay vì chữ "Customer" cứng
         SetRole(userSession.CurrentRole);
+    }
+
+    private void OnUserSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IUserSessionService.UserName))
+        {
+            UserName = _userSession.UserName;
+        }
+        else if (e.PropertyName == nameof(IUserSessionService.UserInitials))
+        {
+            UserInitials = _userSession.UserInitials;
+        }
     }
 
     public void SetRole(string role)

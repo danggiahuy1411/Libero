@@ -114,6 +114,7 @@ public partial class LoginSignupViewModel : BaseViewModel
                 return;
             }
 
+            _userSession.UserId = response.UserId;
             _userSession.CurrentRole = role;
             _userSession.UserInitials = role switch
             {
@@ -125,6 +126,10 @@ public partial class LoginSignupViewModel : BaseViewModel
             _userSession.UserName = string.IsNullOrWhiteSpace(response.FullName)
                 ? response.Username
                 : response.FullName;
+            _userSession.Email = response.Email ?? string.Empty;
+            _userSession.PhoneNumber = response.Phone ?? string.Empty;
+            _userSession.Address = response.Address ?? string.Empty;
+            _userSession.IdentityCard = response.IdentityCard ?? string.Empty;
 
             _navigationService.NavigateTo<ShellViewModel>();
         }

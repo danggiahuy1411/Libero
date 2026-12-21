@@ -74,10 +74,20 @@
                                      Style="{StaticResource AppTextBoxStyle}"
                                      Text="{Binding PhoneNumber, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"/>
 
-                            <Label Content="Thẻ SV / CCCD" Style="{StaticResource FormLabelStyle}" Target="{Binding ElementName=txtIdCard}"/>
+                            <Label Content="Địa chỉ" Style="{StaticResource FormLabelStyle}" Target="{Binding ElementName=txtAddress}"/>
+                            <TextBox x:Name="txtAddress"
+                                    Style="{StaticResource AppTextBoxStyle}"
+                                    Text="{Binding Address, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"/>
+
+                            <Label Content="Thẻ CCCD" Style="{StaticResource FormLabelStyle}" Target="{Binding ElementName=txtIdCard}"/>
                             <TextBox x:Name="txtIdCard"
                                      Style="{StaticResource AppTextBoxStyle}"
                                      Text="{Binding IdentityCard, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"/>
+
+                            <Label Content="Mật khẩu hiện tại để xác nhận" Style="{StaticResource FormLabelStyle}" Target="{Binding ElementName=txtProfilePassword}"/>
+                            <PasswordBox x:Name="txtProfilePassword"
+                                         Style="{StaticResource AppPasswordBoxStyle}"
+                                         materialDesign:PasswordBoxAssist.Password="{Binding ProfilePassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"/>
 
                             <Button Content="Lưu thay đổi"
                                     Command="{Binding SaveProfileCommand}"
@@ -121,5 +131,9 @@
                 </Grid>
             </Grid>
         </ScrollViewer>
+
+        <materialDesign:Snackbar MessageQueue="{Binding ToastQueue}"
+                         VerticalAlignment="Bottom"
+                         Margin="24"/>
     </Grid>
 </UserControl>
