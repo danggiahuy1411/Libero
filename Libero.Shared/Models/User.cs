@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -39,6 +39,9 @@ namespace Libero.Shared.Models
 
         [MaxLength(255)]
         public string? Address { get; set; }
+
+        [ConcurrencyCheck]
+        public Guid AccessVersion { get; set; } = Guid.NewGuid();
 
         public bool IsActive { get; set; } = true;
 

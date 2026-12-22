@@ -10,6 +10,7 @@ namespace Libero.API.Data
 
         }
         public DbSet<Role> Roles { get; set; }
+        public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
         public DbSet<User> Users { get; set; }
         public DbSet<Category> Categories { get; set; }
         public DbSet<Genre> Genres { get; set; }
@@ -30,6 +31,10 @@ namespace Libero.API.Data
             modelBuilder.Entity<OrderEvent>().HasOne(e => e.Actor).WithMany()
                 .HasForeignKey(e => e.ActorId).OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<AdminActivity>().HasOne(a => a.Actor).WithMany()
+                .HasForeignKey(a => a.ActorId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<OrderEvent>().HasIndex(e => new { e.Status, e.CreatedAt });
+            modelBuilder.Entity<Order>().HasIndex(o => o.OrderDate);
             modelBuilder.Entity<Role>().HasData(
                 new Role { Id = 1, RoleName = "Customer" },
                 new Role { Id = 2, RoleName = "Staff" },

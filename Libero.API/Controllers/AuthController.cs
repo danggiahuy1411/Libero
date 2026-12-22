@@ -32,6 +32,8 @@ public class AuthController : ControllerBase
     {
         var username = request.Username.Trim();
         var phone = request.Phone.Trim();
+        await using var tx = await _context.Database.BeginTransactionAsync();
+        await _context.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(803, 1)");
 
         if (await _context.Users.AnyAsync(user => user.Username == username || user.Phone == phone || user.Username == phone || user.Phone == username))
         {
@@ -65,6 +67,7 @@ public class AuthController : ControllerBase
             return Conflict();
         }
 
+        await tx.CommitAsync();
         return StatusCode(StatusCodes.Status201Created);
     }
 
@@ -130,6 +133,8 @@ public class AuthController : ControllerBase
         }
 
         var phone = request.Phone.Trim();
+        await using var tx = await _context.Database.BeginTransactionAsync();
+        await _context.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(803, 1)");
         if (await _context.Users.AnyAsync(u => u.Id != userId && (u.Phone == phone || u.Username == phone)))
             return Conflict();
 
@@ -139,7 +144,9 @@ public class AuthController : ControllerBase
         user.Address = request.Address.Trim();
         user.IdentityCard = request.IdentityCard.Trim();
 
-        await _context.SaveChangesAsync();
+        try { await _context.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException) { return Conflict(); }
+        await tx.CommitAsync();
         return NoContent();
     }
 
@@ -161,7 +168,8 @@ public class AuthController : ControllerBase
         }
 
         user.PasswordHash = _passwordHasher.HashPassword(user, request.NewPassword);
-        await _context.SaveChangesAsync();
+        try { await _context.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException) { return Conflict(); }
         return NoContent();
     }
 }

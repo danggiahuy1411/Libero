@@ -200,6 +200,34 @@ try {
     $expectedStock = if ($expectedStatus -eq 'Cancelled') { 5 } else { 2 }
     Assert-Equal (Test-Api GET "orders/$raceId" 200 $a).status $expectedStatus
     Assert-Equal (Get-TestBook).stockQuantity $expectedStock
+    $admin = Get-SessionToken demo.admin
+    $newStaff = @{username='newemployee';fullName='Test Employee';phone='0902345678';password=$conf.DemoPassword}
+    Test-Api POST users/staff 403 $staff $newStaff
+    $employeeId = Test-Api POST users/staff 200 $admin $newStaff
+    Test-Api POST users/staff 409 $admin $newStaff
+    function Get-Employee { Test-Api GET users 200 $admin | Where-Object id -eq $employeeId }
+    $employee = Get-Employee
+    Assert-Equal $employee.roleName Staff
+    if ($employee.PSObject.Properties.Name -contains 'passwordHash') { throw 'Credential returned' }
+    $oldToken = Get-SessionToken newemployee
+    $path = "users/$employeeId/access"
+    $access = @{roleName='Staff';isActive=$false;accessVersion=$employee.accessVersion}
+    Test-Api PUT $path 403 $a $access
+    $me = Test-Api GET users 200 $admin | Where-Object username -eq demo.admin
+    Test-Api PUT "users/$($me.id)/access" 409 $admin $access
+    Test-Api PUT $path 204 $admin $access
+    Test-Api PUT $path 409 $admin $access
+    Test-Api POST auth/login 401 $null @{account='newemployee';password=$conf.DemoPassword}
+    $access.isActive = $true
+    $access.accessVersion = (Get-Employee).accessVersion
+    Test-Api PUT $path 204 $admin $access
+    Test-Api GET staff/books 401 $oldToken
+    $oldToken = Get-SessionToken newemployee
+    $access.roleName = 'Customer'
+    $access.accessVersion = (Get-Employee).accessVersion
+    Test-Api PUT $path 204 $admin $access
+    Test-Api GET staff/books 401 $oldToken
+    Test-Api GET staff/books 403 (Get-SessionToken newemployee)
     Write-Host 'Shopping integration tests passed'
 } finally {
     $client.Dispose()

@@ -12,12 +12,12 @@ namespace Libero.API;
 
 public sealed class Sessions(IMemoryCache cache)
 {
-    private sealed record Session(int UserId, string PasswordVersion);
+    private sealed record Session(int UserId, string PasswordVersion, Guid AccessVersion);
 
     public string Create(Libero.Shared.Models.User user)
     {
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        cache.Set(token, new Session(user.Id, user.PasswordHash), TimeSpan.FromHours(2));
+        cache.Set(token, new Session(user.Id, user.PasswordHash, user.AccessVersion), TimeSpan.FromHours(2));
         return token;
     }
 
@@ -28,9 +28,9 @@ public sealed class Sessions(IMemoryCache cache)
         if (cache.Get<Session>(token) is not { } session) return null;
         var user = await db.Users.AsNoTracking()
             .Where(u => u.Id == session.UserId && u.IsActive)
-            .Select(u => new { u.PasswordHash, u.Role.RoleName })
+            .Select(u => new { u.PasswordHash, u.Role.RoleName, u.AccessVersion })
             .SingleOrDefaultAsync(ct);
-        if (user == null || user.PasswordHash != session.PasswordVersion)
+        if (user == null || user.PasswordHash != session.PasswordVersion || user.AccessVersion != session.AccessVersion)
         {
             Revoke(token);
             return null;
