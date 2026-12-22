@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Libero.Shared.DTOs;
 using Libero.Services;
@@ -114,6 +114,7 @@ public partial class LoginSignupViewModel : BaseViewModel
                 return;
             }
 
+            _userSession.Token = response.AccessToken;
             _userSession.UserId = response.UserId;
             _userSession.CurrentRole = role;
             _userSession.UserInitials = role switch

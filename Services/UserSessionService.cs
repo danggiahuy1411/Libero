@@ -1,10 +1,12 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System.ComponentModel;
 
 namespace Libero.Services;
 
 public interface IUserSessionService : INotifyPropertyChanged
 {
+    string? Token { get; set; }
+    void Reset();
     int UserId { get; set; }
     string CurrentRole { get; set; }
     string UserName { get; set; }
@@ -17,17 +19,26 @@ public interface IUserSessionService : INotifyPropertyChanged
 
 public partial class UserSessionService : ObservableObject, IUserSessionService
 {
+    public string? Token { get; set; }
+
+    public void Reset()
+    {
+        Token = null;
+        UserId = 0;
+        CurrentRole = UserName = UserInitials = Email = PhoneNumber = Address = IdentityCard = string.Empty;
+    }
+
     [ObservableProperty]
     private int userId;
 
     [ObservableProperty]
-    private string currentRole = "Customer";
+    private string currentRole = string.Empty;
 
     [ObservableProperty]
-    private string userName = "Lê Minh Anh";
+    private string userName = string.Empty;
 
     [ObservableProperty]
-    private string userInitials = "AL";
+    private string userInitials = string.Empty;
 
     [ObservableProperty]
     private string email = string.Empty;

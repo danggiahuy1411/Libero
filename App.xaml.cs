@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Libero.Services;
 using Libero.ViewModels;
 using Libero.Views;
@@ -22,7 +22,7 @@ public partial class App : Application
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<IUserSessionService, UserSessionService>();
-        services.AddSingleton(new HttpClient
+        services.AddSingleton(sp => new HttpClient(new SessionHandler(sp.GetRequiredService<IUserSessionService>()))
         {
             BaseAddress = new Uri("http://localhost:5000/")
         });

@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Libero.Services;
 using Libero.ViewModels;
@@ -18,8 +18,5 @@ public partial class AdminHomepageViewModel : BaseViewModel
     }
 
     [RelayCommand]
-    private void SignOut()
-    {
-        _navigationService.NavigateTo<LoginSignupViewModel>();
-    }
+    private Task SignOut() => _navigationService.LogoutAsync();
 }

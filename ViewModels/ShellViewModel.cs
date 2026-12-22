@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Libero.Models;
 using Libero.Services;
@@ -63,7 +63,7 @@ public partial class ShellViewModel : BaseViewModel
         }
     }
 
-    public void SetRole(string role)
+    private void SetRole(string role)
     {
         var homePageKey = role switch
         {
@@ -134,15 +134,7 @@ public partial class ShellViewModel : BaseViewModel
         Navigate("AccountSetting");
     }
 
-    [RelayCommand]
-    private void SwitchRole(string role)
-    {
-        SetRole(role);
-    }
 
     [RelayCommand]
-    private void Logout()
-    {
-        _navigationService.NavigateTo<LoginSignupViewModel>();
-    }
+    private Task Logout() => _navigationService.LogoutAsync();
 }

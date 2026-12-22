@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Libero.Services;
 using Libero.Shared.DTOs;
@@ -18,10 +18,13 @@ public partial class AccountSettingViewModel : BaseViewModel
     private readonly IUserSessionService _userSession;
     private readonly IAccountApiService _accountApiService;
 
-    public AccountSettingViewModel(IUserSessionService userSession, IAccountApiService accountApiService)
+    private readonly INavigationService _navigation;
+
+    public AccountSettingViewModel(INavigationService navigation, IUserSessionService userSession, IAccountApiService accountApiService)
     {
         _userSession = userSession;
         _accountApiService = accountApiService;
+        _navigation = navigation;
 
         FullName = userSession.UserName ?? string.Empty;
         Email = userSession.Email ?? string.Empty;
@@ -219,7 +222,7 @@ public partial class AccountSettingViewModel : BaseViewModel
             ProfilePassword = string.Empty;
 
             ClearFields(PasswordFields);
-            ToastQueue.Enqueue("Đã cập nhật mật khẩu.");
+            await _navigation.LogoutAsync();
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
         {
