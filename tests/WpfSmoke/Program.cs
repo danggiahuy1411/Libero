@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -50,6 +51,27 @@ internal sealed class Program : HttpMessageHandler
             foreach (var child in Find<T>(VisualTreeHelper.GetChild(root, i))) yield return child;
     }
 
+    private static void VerifyExports(SalesReport report)
+    {
+        var output = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            Task.Run(() => ReportWriter.Write(report, output + ".xlsx", false)).GetAwaiter().GetResult();
+            using var excel = new ClosedXML.Excel.XLWorkbook(output + ".xlsx");
+            if (excel.Worksheets.Count != 5 || excel.Worksheet(1).Cell("B5").GetValue<decimal>() != report.Revenue)
+                throw new Exception("Excel totals mismatch");
+            Task.Run(() => ReportWriter.Write(report, output + ".pdf", true)).GetAwaiter().GetResult();
+            using var pdf = PdfSharp.Pdf.IO.PdfReader.Open(output + ".pdf", PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+            if (pdf.PageCount < 5) throw new Exception("Missing PDF pages");
+            Console.WriteLine($"PASS XLSX {excel.Worksheets.Count} sheets and PDF {pdf.PageCount} pages");
+        }
+        finally
+        {
+            File.Delete(output + ".xlsx");
+            File.Delete(output + ".pdf");
+        }
+    }
+
     [STAThread]
     public static int Main(string[] args)
     {
@@ -81,6 +103,36 @@ internal sealed class Program : HttpMessageHandler
                 }
                 throw new Exception($"Missing content or commands: {model.GetType().Name}");
             }
+            if (args.Contains("--admin-api"))
+            {
+                using var live = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:5189/") };
+                live.DefaultRequestHeaders.Authorization = new("Bearer",
+                    Environment.GetEnvironmentVariable("LIBERO_TEST_SESSION") ?? throw new Exception("Missing session"));
+                var api = new AdminService(live);
+                var users = new AdminUsersViewModel(api, new UserSessionService { UserId = 3 });
+                Render(users, 3, "Test Employee");
+                users.Query = "newemployee";
+                if (users.Rows.Single().RoleName != "Customer") throw new Exception("User search mismatch");
+                var setup = new AdminCatalogViewModel(api);
+                Render(setup, 5, "Sách tổng hợp");
+                setup.Filter = "Thể loại";
+                setup.Query = "Edited";
+                if (setup.Rows.Single().Name != "History" || setup.Book?.Title != "Edited")
+                    throw new Exception("Book classification mismatch");
+                var overview = new AdminHomepageViewModel(api);
+                Render(overview, 1, "Đã bán 3 cuốn");
+                var reports = new AdminReportsViewModel(api);
+                Render(reports, 7, "Đã bán 3 cuốn");
+                var report = reports.Report ?? throw new Exception("Missing report");
+                if (report.Revenue <= 0 || report.Revenue != overview.Report?.Revenue ||
+                    report.Completed != 1 || reports.Bars.Sum(b => b.Revenue) != report.Revenue)
+                    throw new Exception("Summary mismatch");
+                VerifyExports(report);
+                window.Close();
+                app.Shutdown();
+                return 0;
+            }
+
             if (args.Contains("--staff-api"))
             {
                 using var live = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:5189/") };
@@ -107,6 +159,12 @@ internal sealed class Program : HttpMessageHandler
                 return 0;
             }
 
+            var date = new DateOnly(2026, 1, 1);
+            var sample = new SalesReport(date, date.AddDays(30), DateTime.UtcNow, 12000, 0, 1, 1, 0, 3, 1, 1, 0,
+                Enumerable.Range(0, 31).Select(i => new SalesPoint(date.AddDays(i), i == 0 ? 12000 : 0, i == 0 ? 1 : 0)).ToList(),
+                [new ProductSales(1, "Tiếng Việt · Đường về nhà", 1, 12000)], [new StaffSales("employee", 1, 12000)],
+                [new StockSummary("Văn học", 1, 5, 1, 0, 60000)], []);
+            VerifyExports(sample);
             Render(new CustomerHomepageViewModel(books, shop), 2);
             Render(new CustomerBookListViewModel(books, shop), 2);
             var cart = new CustomerCartViewModel(shop, new UserSessionService { Token = "test" });

@@ -246,6 +246,9 @@ try {
     Test-Api PUT "$base/books/$newId/classification" 409 $admin $editBook
     $classified = (Test-Api GET $base 200 $admin).books | Where-Object id -eq $newId
     Assert-Equal $classified.genreIds.Count 2
+    $publicBook = Test-Api GET "books/$newId" 200 $a
+    Assert-Equal $publicBook.category Business
+    Assert-Equal $publicBook.genres.Count 2
     Test-Api DELETE "$base/categories/${category}?name=Business" 409 $admin
     Test-Api DELETE "$base/genres/${genre}?name=Essays" 409 $admin
     $editBook.revision = $classified.revision
@@ -268,6 +271,23 @@ try {
     $empty = Test-Api GET 'admin/reports?from=2000-02-01&to=2000-02-29' 200 $admin
     Assert-Equal $empty.trend.Count 29
     Assert-Equal $empty.revenue 0
+    if ($WithWpf) {
+        $env:LIBERO_TEST_SESSION = $admin
+        try {
+            dotnet run --project tests/WpfSmoke -- --admin-api
+            if ($LASTEXITCODE) { throw 'Admin WPF integration failed' }
+        } finally {
+            Remove-Item Env:LIBERO_TEST_SESSION
+        }
+    }
+    # Fixed UTC timestamps straddling midnight in Vietnam, on the isolated test database only.
+    $null = Invoke-TestSql 'UPDATE "OrderEvents" SET "CreatedAt" = ''2024-01-31 17:00:00+00'' WHERE "Status" = ''Completed'''
+    $feb = Test-Api GET 'admin/reports?from=2024-02-01&to=2024-02-01' 200 $admin
+    Assert-Equal $feb.revenue $purchase.totalPrice
+    $null = Invoke-TestSql 'UPDATE "OrderEvents" SET "CreatedAt" = ''2024-01-31 16:59:59+00'' WHERE "Status" = ''Completed'''
+    $jan = Test-Api GET 'admin/reports?from=2024-02-01&to=2024-02-01' 200 $admin
+    Assert-Equal $jan.revenue 0
+    Assert-Equal $jan.priorRevenue $purchase.totalPrice
     Write-Host 'Shopping integration tests passed'
 } finally {
     $client.Dispose()
