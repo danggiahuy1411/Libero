@@ -40,6 +40,8 @@ public class BooksController : ControllerBase
             {
                 Id = b.Id,
                 CategoryId = b.CategoryId,
+                Category = b.Category.CategoryName,
+                Genres = b.Genres.OrderBy(g => g.Name).Select(g => g.Name).ToArray(),
                 Title = b.Title,
                 Author = b.Author,
                 Publisher = b.Publisher ?? string.Empty,

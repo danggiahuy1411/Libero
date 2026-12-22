@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Libero.Services;
 using Libero.Shared.DTOs;
@@ -19,7 +19,9 @@ public partial class CustomerBookListViewModel : CatalogViewModel
         "Tất cả",
         "Tên sách",
         "Tác giả",
-        "Nhà xuất bản"
+        "Nhà xuất bản",
+        "Danh mục",
+        "Thể loại"
     };
 
     [ObservableProperty]
@@ -84,7 +86,11 @@ public partial class CustomerBookListViewModel : CatalogViewModel
             "Tên sách" => _allBooks.Where(b => b.Title.Contains(kw, StringComparison.OrdinalIgnoreCase)),
             "Tác giả" => _allBooks.Where(b => b.Author.Contains(kw, StringComparison.OrdinalIgnoreCase)),
             "Nhà xuất bản" => _allBooks.Where(b => b.Publisher.Contains(kw, StringComparison.OrdinalIgnoreCase)),
+            "Danh mục" => _allBooks.Where(b => b.Category.Contains(kw, StringComparison.OrdinalIgnoreCase)),
+            "Thể loại" => _allBooks.Where(b => b.GenreText.Contains(kw, StringComparison.OrdinalIgnoreCase)),
             _ => _allBooks.Where(b =>
+                b.Category.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                b.GenreText.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
                 b.Title.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
                 b.Author.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
                 b.Publisher.Contains(kw, StringComparison.OrdinalIgnoreCase))
