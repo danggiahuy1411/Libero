@@ -26,6 +26,7 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("credentials")]
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequestDto request)
     {
@@ -55,7 +56,14 @@ public class AuthController : ControllerBase
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
 
         _context.Users.Add(user);
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        {
+            return Conflict();
+        }
 
         return StatusCode(StatusCodes.Status201Created);
     }
@@ -68,6 +76,7 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("credentials")]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
     {
@@ -117,7 +126,7 @@ public class AuthController : ControllerBase
             user, user.PasswordHash, request.CurrentPassword);
         if (verificationResult == PasswordVerificationResult.Failed)
         {
-            return Unauthorized(new { message = "Mật khẩu hiện tại không đúng." });
+            return UnprocessableEntity(new { message = "Mật khẩu hiện tại không đúng." });
         }
 
         var phone = request.Phone.Trim();
@@ -148,7 +157,7 @@ public class AuthController : ControllerBase
             user, user.PasswordHash, request.CurrentPassword);
         if (verificationResult == PasswordVerificationResult.Failed)
         {
-            return Unauthorized(new { message = "Mật khẩu hiện tại không đúng." });
+            return UnprocessableEntity(new { message = "Mật khẩu hiện tại không đúng." });
         }
 
         user.PasswordHash = _passwordHasher.HashPassword(user, request.NewPassword);

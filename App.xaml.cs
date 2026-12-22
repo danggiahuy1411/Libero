@@ -22,7 +22,8 @@ public partial class App : Application
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<IUserSessionService, UserSessionService>();
-        services.AddSingleton(sp => new HttpClient(new SessionHandler(sp.GetRequiredService<IUserSessionService>()))
+        services.AddSingleton(sp => new HttpClient(new SessionHandler(
+            sp.GetRequiredService<IUserSessionService>(), sp.GetRequiredService<INavigationService>()))
         {
             BaseAddress = new Uri("http://localhost:5000/")
         });

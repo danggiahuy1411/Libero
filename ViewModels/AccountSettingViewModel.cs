@@ -80,7 +80,7 @@ public partial class AccountSettingViewModel : BaseViewModel
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Nhập mật khẩu mới")]
-    [MinLength(6, ErrorMessage = "Mật khẩu mới phải có ít nhất 6 ký tự")]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = "Mật khẩu mới cần từ 8 đến 128 ký tự")]
     private string newPassword = string.Empty;
 
     [ObservableProperty]
@@ -169,7 +169,7 @@ public partial class AccountSettingViewModel : BaseViewModel
             ClearErrors(nameof(ProfilePassword));
             ToastQueue.Enqueue("Đã lưu thông tin hồ sơ.");
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.UnprocessableEntity)
         {
             ToastQueue.Enqueue("Mật khẩu hiện tại không đúng.");
         }
@@ -224,7 +224,7 @@ public partial class AccountSettingViewModel : BaseViewModel
             ClearFields(PasswordFields);
             await _navigation.LogoutAsync();
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.UnprocessableEntity)
         {
             ToastQueue.Enqueue("Mật khẩu hiện tại không đúng.");
         }

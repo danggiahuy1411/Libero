@@ -9,6 +9,7 @@ public class RegisterRequestDto
     public string Username { get; set; } = string.Empty;
 
     [Required]
+    [StringLength(128, MinimumLength = 8)]
     public string Password { get; set; } = string.Empty;
 
     [Required]

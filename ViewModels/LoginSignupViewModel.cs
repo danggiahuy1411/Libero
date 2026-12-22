@@ -61,6 +61,7 @@ public partial class LoginSignupViewModel : BaseViewModel
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Nhập mật khẩu")]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = "Mật khẩu cần từ 8 đến 128 ký tự")]
     private string _regPassword = string.Empty;
 
     [ObservableProperty]
@@ -132,6 +133,8 @@ public partial class LoginSignupViewModel : BaseViewModel
             _userSession.Address = response.Address ?? string.Empty;
             _userSession.IdentityCard = response.IdentityCard ?? string.Empty;
 
+            _operatingTimer.Stop();
+            Password = string.Empty;
             _navigationService.NavigateTo<ShellViewModel>();
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)

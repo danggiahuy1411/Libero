@@ -37,7 +37,7 @@ public static class DataSeeder
 
     public static async Task SeedBooksFromJsonAsync(AppDbContext context, string jsonFilePath)
     {
-        var defaultCategory = await context.Categories.FirstOrDefaultAsync();
+        var defaultCategory = await context.Categories.OrderBy(c => c.Id).FirstOrDefaultAsync();
         if (defaultCategory == null)
         {
             defaultCategory = new Category
@@ -50,7 +50,6 @@ public static class DataSeeder
         }
 
         if (await context.Books.AnyAsync()) return;
-        
 
         var jsonString = await File.ReadAllTextAsync(jsonFilePath);
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
