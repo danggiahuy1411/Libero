@@ -17,6 +17,7 @@ namespace Libero.API.Data
         public DbSet<InventoryLog> InventoryLogs { get; set; }
         public DbSet<Cart> Carts { get; set; }
         public DbSet<CartItem> CartItems { get; set; }
+        public DbSet<OrderEvent> OrderEvents => Set<OrderEvent>();
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderDetail> OrderDetails { get; set; }
         public DbSet<Notification> Notifications { get; set; }
@@ -24,6 +25,10 @@ namespace Libero.API.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<Book>().ToTable(t => t.HasCheckConstraint("CK_Books_Stock", "\"StockQuantity\" >= 0"));
+            modelBuilder.Entity<OrderEvent>().HasOne(e => e.Actor).WithMany()
+                .HasForeignKey(e => e.ActorId).OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Role>().HasData(
                 new Role { Id = 1, RoleName = "Customer" },

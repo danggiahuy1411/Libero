@@ -27,19 +27,13 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
         return order == null ? NotFound() : order;
     }
 
-    // Always acquire stock locks in book ID order, even when carts were filled in a different order.
-    private Task<List<Book>> LockBooks(int[] ids, CancellationToken ct) =>
-        Db.Books.FromSqlInterpolated($"""
-            SELECT * FROM "Books" WHERE "Id" = ANY({ids}) ORDER BY "Id" FOR UPDATE
-            """).ToListAsync(ct);
-
     [HttpPost]
     public async Task<IActionResult> Checkout(CheckoutRequest request, CancellationToken ct)
     {
         await using var tx = await LockCustomer(ct);
         var lines = await MyItems.ToDictionaryAsync(i => i.BookId, ct);
         if (lines.Count == 0) return Conflict("Giỏ hàng trống.");
-        var books = await LockBooks(lines.Keys.ToArray(), ct);
+        var books = await Db.LockBooks(lines.Keys.ToArray(), ct);
         if (books.Count != lines.Count || books.Any(b => !b.IsActive || lines[b.Id].Quantity <= 0 ||
             lines[b.Id].Quantity > b.StockQuantity))
             return Conflict("Sách đã ngừng bán hoặc không đủ số lượng.");
@@ -61,7 +55,10 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
         };
         Db.Orders.Add(order);
         await Db.SaveChangesAsync(ct);
-        foreach (var book in books) MoveStock(book, -lines[book.Id].Quantity, order.Id);
+        Db.OrderEvents.Add(new OrderEvent { OrderId = order.Id, ActorId = CustomerId, Status = "Pending" });
+        foreach (var book in books)
+            if (!Db.Move(book, -lines[book.Id].Quantity, "Đặt hàng", order.Id))
+                return Conflict("Không đủ tồn kho.");
         Db.CartItems.RemoveRange(lines.Values);
         await Db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -77,22 +74,10 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
         var changed = await owned.Where(o => o.Status == "Pending")
             .ExecuteUpdateAsync(set => set.SetProperty(o => o.Status, "Cancelled"), ct);
         if (changed == 0) return Conflict("Chỉ hủy được đơn đang chờ xác nhận.");
-        var quantities = await Db.OrderDetails.Where(d => d.OrderId == id)
-            .GroupBy(d => d.BookId).ToDictionaryAsync(g => g.Key, g => g.Sum(d => d.Quantity), ct);
-        foreach (var book in await LockBooks(quantities.Keys.ToArray(), ct))
-            MoveStock(book, quantities[book.Id], id);
+        if (!await Db.Restore(id, null, ct)) return Conflict("Không thể hoàn kho.");
+        Db.OrderEvents.Add(new OrderEvent { OrderId = id, ActorId = CustomerId, Status = "Cancelled" });
         await Db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return NoContent();
-    }
-
-    private void MoveStock(Book book, int delta, int orderId)
-    {
-        book.StockQuantity = checked(book.StockQuantity + delta);
-        Db.InventoryLogs.Add(new InventoryLog
-        {
-            BookID = book.Id, OrderId = orderId, ChangeQuantity = delta,
-            Reason = delta < 0 ? "Đặt hàng" : "Hủy đơn", CreatedAt = DateTime.UtcNow
-        });
     }
 }

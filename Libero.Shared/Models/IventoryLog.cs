@@ -16,6 +16,7 @@ namespace Libero.Shared.Models
         [ForeignKey(nameof(BookID))]
         public virtual Book Book { get; set; } = null!;
 
+        public int? Remaining { get; set; }
         public int? OrderId { get; set; }
         public int? staffID { get; set; }
 
