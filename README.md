@@ -6,7 +6,7 @@ Libero là ứng dụng bán sách trên Windows. Khách hàng có thể tra c�
 
 | Thành phần | Công nghệ | Trách nhiệm |
 | --- | --- | --- |
-| Libero | WPF, .NET 10, MVVM, CommunityToolkit.Mvvm, Material Design | Hiển thị danh mục, giỏ hàng, đơn mua và hồ sơ theo vai trò |
+| Libero | WPF, .NET 10, MVVM, CommunityToolkit.Mvvm, Material Design | Hiển thị danh mục, giỏ hàng, đơn mua, kho sách và màn hình xử lý đơn theo vai trò |
 | Libero.API | ASP.NET Core 10, Entity Framework Core, Npgsql | Xác thực, kiểm tra quyền, xử lý đơn hàng và cập nhật tồn kho |
 | Libero.Shared | C# và .NET 10 | Định nghĩa dữ liệu và quy tắc kiểm tra thông tin dùng chung |
 | Cơ sở dữ liệu | PostgreSQL 16, Docker Compose | Lưu tài khoản, sách, giỏ hàng, đơn mua và nhật ký kho |
@@ -22,8 +22,8 @@ Khách đăng ký bằng tên đăng nhập, số điện thoại và mật kh�
 | Vai trò | Phạm vi hiện có |
 | --- | --- |
 | Khách hàng | Tra cứu sách, quản lý giỏ, đặt và hủy đơn của mình |
-| Nhân viên | Tra cứu sách và xem dữ liệu kho qua API |
-| Quản trị viên | Tra cứu sách, xem kho và danh sách người dùng qua API |
+| Nhân viên | Theo dõi tổng quan, quản lý sách, nhập xuất và kiểm kê kho, xử lý đơn hàng |
+| Quản trị viên | Truy cập các API nghiệp vụ của nhân viên và xem danh sách người dùng |
 
 API kiểm tra phiên và vai trò trên từng yêu cầu. Phiên có hiệu lực tối đa hai giờ và kết thúc khi người dùng đăng xuất hoặc API khởi động lại. Đổi mật khẩu làm mất hiệu lực các phiên cũ.
 
@@ -34,6 +34,35 @@ API kiểm tra phiên và vai trò trên từng yêu cầu. Phiên có hiệu l�
 3. **Xác nhận giao hàng.** Trong **Giỏ hàng**, khách kiểm tra người nhận, số điện thoại, địa chỉ, ghi chú và tổng tiền. Thông tin chỉnh tại đây chỉ áp dụng cho đơn hiện tại. Khách thanh toán khi nhận hàng (COD). Hệ thống nhân đơn giá với số lượng của từng đầu sách rồi cộng lại để tính tổng tiền. Hệ thống chưa tính phí vận chuyển riêng.
 4. **Đặt đơn.** API đối chiếu toàn bộ giỏ với giá và tồn kho hiện hành. Nếu có thay đổi ảnh hưởng đến đơn, khách cần cập nhật giỏ và xác nhận lại. Khi thành công, hệ thống lưu tên và giá sách lúc mua, tạo đơn chờ xác nhận, trừ tồn kho, ghi nhật ký và dọn giỏ trong cùng một giao dịch.
 5. **Theo dõi đơn.** Mục **Đơn mua** hiển thị đơn mới nhất trước. Mở **Chi tiết đơn hàng** để xem từng cuốn, thành tiền, địa chỉ và trạng thái. Khách chỉ được hủy đơn đang chờ xác nhận. Khi hủy, hệ thống hoàn số lượng từng sách vào kho một lần.
+
+### Vận hành tại nhà sách
+
+Nhân viên đăng nhập và mở **Tổng quan** để xem số đơn cần xác nhận, số đơn chờ giao, số đơn đang giao và tồn kho của các sách đang bán. Sách còn từ 1 đến 5 cuốn được xếp vào nhóm sắp hết. Sách đã hết hàng được thống kê riêng. Chọn **Tải lại** để cập nhật số liệu.
+
+**Kho sách** cho phép tìm theo mã, tên sách, tác giả hoặc danh mục. Khi thêm sách, nhân viên nhập thông tin, chọn danh mục và lưu. Sách mới có số lượng bằng 0. Bỏ chọn **Đang bán** và lưu để ẩn sách khỏi danh mục của khách nhưng vẫn giữ lịch sử. Có thể bật lại khi tiếp tục kinh doanh.
+
+Trong **Nhập, xuất hoặc kiểm kê**, chọn nghiệp vụ, nhập số lượng và lý do rồi kiểm tra số tồn trước và sau khi thay đổi.
+
+| Nghiệp vụ | Số lượng cần nhập | Kết quả |
+| --- | --- | --- |
+| Nhập kho | Số cuốn nhận thêm | Tăng tồn kho |
+| Xuất kho | Số cuốn đưa ra khỏi kho ngoài đơn bán | Giảm tồn kho, không cho phép âm |
+| Kiểm kê thực tế | Tổng số cuốn khả dụng đếm được | Điều chỉnh tồn kho về số thực tế |
+
+**Lịch sử kho** ghi nhận thời điểm, đầu sách, số lượng tăng giảm, tồn sau giao dịch, người thực hiện, lý do và mã đơn liên quan. Khi dữ liệu đã thay đổi trong lúc chỉnh sửa, nhân viên cần tải lại trước khi tiếp tục.
+
+### Xử lý đơn hàng
+
+Trong **Đơn hàng**, nhân viên tìm theo mã đơn, người nhận, tài khoản hoặc điện thoại, lọc theo trạng thái và kiểm tra địa chỉ, danh sách sách cùng số tiền cần thu.
+
+| Trạng thái | Thao tác của nhân viên | Trạng thái tiếp theo |
+| --- | --- | --- |
+| Chờ xác nhận | Kiểm tra thông tin và xác nhận đơn | Đã xác nhận |
+| Đã xác nhận | Bàn giao sách cho đơn vị vận chuyển | Đang giao |
+| Đang giao | Xác nhận đã giao và thu đủ tiền COD | Hoàn thành |
+| Chờ xác nhận hoặc đã xác nhận | Nhập lý do và xác nhận hủy | Đã hủy |
+
+Hệ thống đã trừ kho khi khách đặt hàng. Các bước xác nhận và giao hàng không trừ thêm. Hủy đơn trước khi giao sẽ hoàn kho một lần. Mỗi lần chuyển trạng thái đều lưu thời gian và tài khoản thực hiện. Khách có thể kiểm tra trạng thái mới trong **Đơn mua**.
 
 ## Hướng dẫn chạy trên Windows
 
@@ -56,7 +85,7 @@ Trong cửa sổ PowerShell thứ hai tại cùng thư mục, chạy
 dotnet run --project Libero.csproj
 ```
 
-Đăng ký tài khoản mới hoặc dùng `demo.customer`, `demo.staff`, `demo.admin`. Để trải nghiệm mua sách, chọn `demo.customer`. Xem mật khẩu demo ban đầu trên máy bằng lệnh
+Đăng ký tài khoản mới hoặc dùng `demo.customer`, `demo.staff`, `demo.admin`. Để trải nghiệm trọn quy trình, đặt đơn bằng `demo.customer`, sau đó đăng nhập `demo.staff` để xử lý đơn. Xem mật khẩu demo ban đầu trên máy bằng lệnh
 
 ```powershell
 (ConvertFrom-StringData (Get-Content .env -Raw)).DemoPassword
