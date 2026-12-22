@@ -36,6 +36,15 @@
                 <views:CustomerCartView/>
             </DataTemplate>
 
+            <DataTemplate DataType="{x:Type vm:WarehouseViewModel}">
+                <views:WarehouseView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:StockHistoryViewModel}">
+                <views:StockHistoryView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:StaffOrdersViewModel}">
+                <views:StaffOrdersView/>
+            </DataTemplate>
             <DataTemplate DataType="{x:Type vm:StaffHomepageViewModel}">
                 <views:StaffHomepageView/>
             </DataTemplate>

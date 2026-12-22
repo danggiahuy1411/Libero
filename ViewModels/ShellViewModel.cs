@@ -94,6 +94,8 @@ public partial class ShellViewModel : BaseViewModel
             "Staff" => new ObservableCollection<NavItemModel>
             {
                 new() { PageKey = "StaffHomepage", Title = "Tổng quan", Icon = PackIconKind.ViewDashboardOutline },
+                new() { PageKey = "StaffOrders", Title = "Đơn hàng", Icon = PackIconKind.Receipt },
+                new() { PageKey = "StockHistory", Title = "Lịch sử kho", Icon = PackIconKind.History },
                 new() { PageKey = "BookWarehouse", Title = "Kho sách", Icon = PackIconKind.BookMultipleOutline },
                 new() { PageKey = "AccountSetting", Title = "Tài khoản", Icon = PackIconKind.AccountOutline, SectionHeader = "Cá nhân" }
             },
@@ -124,6 +126,9 @@ public partial class ShellViewModel : BaseViewModel
             "AccountSetting" => _serviceProvider.GetRequiredService<AccountSettingViewModel>(),
             "CustomerOrders" => _serviceProvider.GetRequiredService<CustomerOrdersViewModel>(),
             "CustomerCart" => _serviceProvider.GetRequiredService<CustomerCartViewModel>(),
+            "BookWarehouse" => _serviceProvider.GetRequiredService<WarehouseViewModel>(),
+            "StockHistory" => _serviceProvider.GetRequiredService<StockHistoryViewModel>(),
+            "StaffOrders" => _serviceProvider.GetRequiredService<StaffOrdersViewModel>(),
             "StaffHomepage" => _serviceProvider.GetRequiredService<StaffHomepageViewModel>(),
             "AdminHomepage" => _serviceProvider.GetRequiredService<AdminHomepageViewModel>(),
             _ => CurrentPageViewModel

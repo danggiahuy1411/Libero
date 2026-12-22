@@ -1,0 +1,89 @@
+<UserControl x:Class="Libero.Views.WarehouseView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+    Foreground="{DynamicResource TextPrimaryBrush}" Background="{DynamicResource BackgroundBrush}">
+    <DockPanel Margin="24,20" IsEnabled="{Binding Ready}">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button DockPanel.Dock="Right" Content="Tải lại" Command="{Binding RefreshCommand}"/>
+            <TextBlock Text="Kho sách" FontFamily="Georgia" FontSize="23" FontWeight="Bold"/>
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <ComboBox DockPanel.Dock="Right" Width="165" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}"/>
+            <TextBox md:HintAssist.Hint="Tìm mã sách, tên, tác giả hoặc danh mục" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,0"/>
+        </DockPanel>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Grid MinWidth="660">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="3*"/>
+                </Grid.ColumnDefinitions>
+                <DockPanel Margin="0,0,14,0">
+                    <Button Content="+ Thêm sách" DockPanel.Dock="Top" Command="{Binding NewBookCommand}" Margin="0,0,0,10"/>
+                    <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                             HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="4,8">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Author}" TextTrimming="CharacterEllipsis" Margin="0,4"/>
+                                    <WrapPanel>
+                                        <TextBlock Text="{Binding Id, StringFormat=〔#{0}〕}" Margin="0,0,6,0"/>
+                                        <TextBlock Text="{Binding StockQuantity, StringFormat=Tồn · {0}}" Margin="0,0,10,0"/>
+                                        <TextBlock Text="{Binding Price, StringFormat={}{0:N0} đ}"/>
+                                    </WrapPanel>
+                                    <TextBlock Text="Ngừng bán" Foreground="{DynamicResource ErrorBrush}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+                <Border Grid.Column="1" CornerRadius="14" Background="{DynamicResource SurfaceBrush}" Padding="16">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Heading}" FontWeight="Bold" FontSize="18" Margin="0,0,0,12"/>
+                            <Expander Header="Nhập, xuất hoặc kiểm kê" IsEnabled="{Binding Existing}" HorizontalContentAlignment="Stretch">
+                                <StackPanel Margin="0,8">
+                                    <ComboBox ItemsSource="{Binding Operations}" SelectedItem="{Binding Operation}"/>
+                                    <TextBlock Text="Khi kiểm kê, nhập số cuốn thực tế còn trong kho." TextWrapping="Wrap" Margin="0,8"/>
+                                    <TextBox md:HintAssist.Hint="Số cuốn" Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" MaxLength="10"/>
+                                    <TextBox md:HintAssist.Hint="Lý do thay đổi" MaxLength="220" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" Margin="0,10"/>
+                                    <Button Content="Cập nhật tồn kho" Command="{Binding AdjustCommand}"/>
+                                </StackPanel>
+                            </Expander>
+                            <Separator Margin="0,14"/>
+                            <TextBlock Text="Thông tin sách" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock Text="Tên sách" Margin="0,10,0,0"/>
+                            <TextBox Text="{Binding Draft.Title, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" />
+                            <TextBlock Text="Tác giả" Margin="0,10,0,0"/>
+                            <TextBox Text="{Binding Draft.Author, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" />
+                            <TextBlock Text="Nhà xuất bản" Margin="0,10,0,0"/>
+                            <TextBox Text="{Binding Draft.Publisher, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" />
+                            <TextBlock Text="Đơn giá (đ)" Margin="0,10,0,0"/>
+                            <TextBox Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" MaxLength="16" />
+                            <TextBlock Text="Liên kết ảnh bìa (HTTPS)" Margin="0,10,0,0"/>
+                            <TextBox Text="{Binding Draft.ImageUrl, UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" />
+                            <TextBlock Text="Mô tả" Margin="0,10,0,0"/>
+                            <TextBox Text="{Binding Draft.Description, UpdateSourceTrigger=PropertyChanged}" MaxLength="20000" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="145" VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Text="Danh mục" Margin="0,10,0,0"/>
+                            <ComboBox ItemsSource="{Binding Categories}" SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding Draft.CategoryId}"/>
+                            <CheckBox Content="Đang bán" IsChecked="{Binding Draft.IsActive}" Margin="0,14"/>
+                            <Button Content="Lưu thông tin sách" Command="{Binding SaveCommand}" Margin="0,0,0,12"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

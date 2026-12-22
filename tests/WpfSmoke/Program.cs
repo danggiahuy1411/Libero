@@ -26,6 +26,14 @@ internal sealed class Program : HttpMessageHandler
         }
         object result = request.RequestUri!.AbsolutePath switch
         {
+            "/api/staff/overview" => new Overview(24, 99, 0, 5, 12, 1, 0),
+            "/api/staff/categories" => new[] { new CategoryChoice(1, "Fiction") },
+            "/api/staff/books" => new[] { new WarehouseBook(1, Book.Title, Book.Author, null, 1,
+                "Fiction", Book.Price, null, null, 4, true, Guid.NewGuid()) },
+            "/api/staff/movements" => new[] { new Movement(1, DateTime.UtcNow, 1, Book.Title, 4, 4, "staff", "Received", null) },
+            "/api/staff/orders" => new[] { new StaffOrder(new Purchase(10, DateTime.UtcNow, "Pending",
+                24000, "Customer", "0901234567", "HCM", null, "COD", [new OrderLine(1, Book.Title, 2, Book.Price)]),
+                "buyer", null, [new StatusEntry(DateTime.UtcNow, "buyer", "Pending", null)]) },
             "/api/books" => new[] { Book },
             "/api/cart" => new[] { new CartLine(Book, 2) },
             "/api/orders" => new[] { new Purchase(10, DateTime.UtcNow, "Pending", 24000, "Customer",
@@ -55,7 +63,7 @@ internal sealed class Program : HttpMessageHandler
             var books = new BookApiService(http);
             var window = new Window { Width = 1100, Height = 760, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
             window.Show();
-            void Render(object model, int commands)
+            void Render(object model, int commands, string? expected = null)
             {
                 window.Content = model;
                 for (int i = 0; i < 100; i++)
@@ -63,7 +71,7 @@ internal sealed class Program : HttpMessageHandler
                     window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
                     foreach (var expander in Find<Expander>(window).ToList()) expander.IsExpanded = true;
                     window.UpdateLayout();
-                    if (Find<TextBlock>(window).Any(t => t.Text == Book.Title) &&
+                    if (Find<TextBlock>(window).Any(t => t.Text == (expected ?? Book.Title)) &&
                         Find<Button>(window).Count(b => b.Command != null) >= commands)
                     {
                         Console.WriteLine($"PASS {model.GetType().Name}");
@@ -82,6 +90,21 @@ internal sealed class Program : HttpMessageHandler
             cart.DecreaseQuantityCommand.Execute(stale);
             if (handler.lastQuantity != Book.StockQuantity) throw new Exception("Stock adjustment");
             Render(new CustomerOrdersViewModel(shop), 2);
+            var staff = new StaffService(http);
+            Render(new StaffHomepageViewModel(staff), 1, "99");
+            var warehouse = new WarehouseViewModel(staff);
+            Render(warehouse, 4);
+            if (!warehouse.Existing || warehouse.Draft.CategoryId != 1) throw new Exception("Book selection");
+            warehouse.Filter = "Sắp hết";
+            if (warehouse.Rows.Count() != 1) throw new Exception("Low stock filter");
+            warehouse.NewBookCommand.Execute(null);
+            if (warehouse.Existing || warehouse.Draft.Title != "") throw new Exception("New book");
+            Render(new StockHistoryViewModel(staff), 1);
+            var orders = new StaffOrdersViewModel(staff);
+            Render(orders, 3);
+            if (orders.Selected?.Next != "Confirmed" || !orders.Selected.CanCancel) throw new Exception("Order controls");
+            orders.Filter = "Hoàn thành";
+            if (orders.Rows.Any() || orders.Selected != null) throw new Exception("Order status filter");
             var details = new BookDetailsWindow { DataContext = Book, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
             details.Show();
             details.UpdateLayout();

@@ -40,6 +40,10 @@ public partial class App : Application
         services.AddSingleton<ShoppingService>();
         services.AddTransient<CustomerCartViewModel>();
         services.AddTransient<CustomerOrdersViewModel>();
+        services.AddSingleton<StaffService>();
+        services.AddTransient<WarehouseViewModel>();
+        services.AddTransient<StockHistoryViewModel>();
+        services.AddTransient<StaffOrdersViewModel>();
         services.AddTransient<StaffHomepageViewModel>();
         services.AddTransient<AdminHomepageViewModel>();
         services.AddTransient<AccountSettingViewModel>();
