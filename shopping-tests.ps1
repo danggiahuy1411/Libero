@@ -89,6 +89,29 @@ try {
     Assert-Equal (Invoke-TestSql 'SELECT count(*) FROM "InventoryLogs" WHERE "OrderId" IS NOT NULL') 2
     Test-Api DELETE cart 204 $loser
     Test-Api POST orders 409 $loser $payload
+    # A second checkout of the same multi-line cart must not place a duplicate order.
+    $other = Test-Api GET books/2 200 $loser
+    Test-Api POST cart/2 204 $loser @{quantity=2}
+    Test-Api POST cart/1 204 $loser @{quantity=1}
+    $payload.items = @(
+        @{bookId=2;quantity=2;unitPrice=$other.price},
+        @{bookId=1;quantity=1;unitPrice=$book.price}
+    )
+    $payload.phone = 'bad'
+    Test-Api POST orders 400 $loser $payload
+    $payload.phone = '0901234567'
+    $one = Send-Api POST orders $loser $payload
+    $two = Send-Api POST orders $loser $payload
+    $codes = @([int]$one.Result.StatusCode,[int]$two.Result.StatusCode)
+    Assert-Equal (($codes | Sort-Object) -join ',') '201,409'
+    $purchase = Test-Api GET orders 200 $loser
+    Assert-Equal $purchase.items.Count 2
+    Assert-Equal $purchase.totalPrice ($book.price + 2 * $other.price)
+    Assert-Equal $purchase.paymentMethod COD
+    Assert-Equal (Test-Api GET books/2 200 $a).stockQuantity ($other.stockQuantity-2)
+    $null = Invoke-TestSql 'UPDATE "Orders" SET "Status" = ''Confirmed'' WHERE "Status" = ''Pending'''
+    Test-Api POST "orders/$($purchase.id)/cancel" 409 $loser
+    Assert-Equal (Test-Api GET books/2 200 $a).stockQuantity ($other.stockQuantity-2)
     Write-Host 'Shopping integration tests passed'
 } finally {
     $client.Dispose()
