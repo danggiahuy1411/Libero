@@ -51,7 +51,7 @@ internal sealed class Program : HttpMessageHandler
     }
 
     [STAThread]
-    public static int Main()
+    public static int Main(string[] args)
     {
         try
         {
@@ -66,7 +66,7 @@ internal sealed class Program : HttpMessageHandler
             void Render(object model, int commands, string? expected = null)
             {
                 window.Content = model;
-                for (int i = 0; i < 100; i++)
+                for (int i = 0; i < 300; i++)
                 {
                     window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
                     foreach (var expander in Find<Expander>(window).ToList()) expander.IsExpanded = true;
@@ -81,6 +81,32 @@ internal sealed class Program : HttpMessageHandler
                 }
                 throw new Exception($"Missing content or commands: {model.GetType().Name}");
             }
+            if (args.Contains("--staff-api"))
+            {
+                using var live = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:5189/") };
+                live.DefaultRequestHeaders.Authorization = new("Bearer",
+                    Environment.GetEnvironmentVariable("LIBERO_TEST_SESSION") ?? throw new Exception("Missing session"));
+                var api = new StaffService(live);
+                var dashboard = new StaffHomepageViewModel(api);
+                Render(dashboard, 1, "25");
+                if (dashboard.Summary?.Titles != 25) throw new Exception("Unexpected dashboard");
+                var inventory = new WarehouseViewModel(api);
+                Render(inventory, 4, "Edited");
+                if (inventory.Selected?.StockQuantity != 5 || inventory.Draft.Title != "Edited")
+                    throw new Exception("Stock data mismatch");
+                var ledger = new StockHistoryViewModel(api);
+                Render(ledger, 1, "Edited");
+                if (ledger.Rows.First().Remaining != 5) throw new Exception("Stock history mismatch");
+                var queue = new StaffOrdersViewModel(api);
+                Render(queue, 3, "Edited");
+                if (queue.Selected?.Order.Status != "Cancelled" || queue.Selected.CanAdvance ||
+                    queue.Selected.Data.History.Last().Reason != "Customer request")
+                    throw new Exception("Order history mismatch");
+                window.Close();
+                app.Shutdown();
+                return 0;
+            }
+
             Render(new CustomerHomepageViewModel(books, shop), 2);
             Render(new CustomerBookListViewModel(books, shop), 2);
             var cart = new CustomerCartViewModel(shop, new UserSessionService { Token = "test" });

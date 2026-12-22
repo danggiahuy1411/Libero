@@ -1,4 +1,5 @@
 #requires -Version 7.0
+param([switch]$WithWpf)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $db = 'shoptest_' + [guid]::NewGuid().ToString('N')
@@ -179,6 +180,26 @@ try {
     $edit.revision = (Get-TestBook).revision
     Test-Api PUT "staff/books/$newId" 200 $staff $edit | Out-Null
     Assert-Equal (Test-Api GET "books/$newId" 200 $a).stockQuantity 5
+    if ($WithWpf) {
+        $env:LIBERO_TEST_SESSION = $staff
+        try {
+            dotnet run --project tests/WpfSmoke -- --staff-api
+            if ($LASTEXITCODE) { throw 'Staff WPF integration failed' }
+        } finally {
+            Remove-Item Env:LIBERO_TEST_SESSION
+        }
+    }
+
+    # Race a customer cancellation against staff confirmation. One actor must win.
+    Test-Api POST "cart/$newId" 204 $a @{quantity=3}
+    $raceId = Test-Api POST orders 201 $a $payload
+    $customerRequest = Send-Api POST "orders/$raceId/cancel" $a
+    $staffRequest = Send-Api POST "staff/orders/$raceId/status" $staff @{from='Pending';to='Confirmed'}
+    Assert-Equal ((@([int]$customerRequest.Result.StatusCode,[int]$staffRequest.Result.StatusCode) | Sort-Object) -join ',') '204,409'
+    $expectedStatus = if ($customerRequest.Result.IsSuccessStatusCode) { 'Cancelled' } else { 'Confirmed' }
+    $expectedStock = if ($expectedStatus -eq 'Cancelled') { 5 } else { 2 }
+    Assert-Equal (Test-Api GET "orders/$raceId" 200 $a).status $expectedStatus
+    Assert-Equal (Get-TestBook).stockQuantity $expectedStock
     Write-Host 'Shopping integration tests passed'
 } finally {
     $client.Dispose()
