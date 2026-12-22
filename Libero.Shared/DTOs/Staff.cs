@@ -26,4 +26,4 @@ public record Movement(int Id, DateTime CreatedAt, int BookId, string Title, int
 public record Transition([Required] string From, [Required] string To, [MaxLength(200)] string? Reason);
 public record StatusEntry(DateTime CreatedAt, string Actor, string Status, string? Reason);
 public record StaffOrder(Purchase Order, string Customer, string? ProcessedBy, List<StatusEntry> History);
-public record Overview(int Titles, int Units, int OutOfStock, int LowStock, int Pending, int Confirmed, int Shipping);
+public record Overview(int Titles, long Units, int OutOfStock, int LowStock, int Pending, int Confirmed, int Shipping);

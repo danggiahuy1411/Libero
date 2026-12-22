@@ -109,9 +109,76 @@ try {
     Assert-Equal $purchase.totalPrice ($book.price + 2 * $other.price)
     Assert-Equal $purchase.paymentMethod COD
     Assert-Equal (Test-Api GET books/2 200 $a).stockQuantity ($other.stockQuantity-2)
-    $null = Invoke-TestSql 'UPDATE "Orders" SET "Status" = ''Confirmed'' WHERE "Status" = ''Pending'''
+    $staff = Get-SessionToken demo.staff
+    Test-Api GET staff/books 403 $a
+    Test-Api GET staff/orders 403 $b
+    Test-Api POST staff/books/1/stock 403 $a @{delta=1;reason='no'}
+    $orders = Test-Api GET staff/orders 200 $staff
+    Assert-Equal $orders[0].order.id $purchase.id
+    $change = "staff/orders/$($purchase.id)/status"
+    Test-Api POST $change 403 $a @{from='Pending';to='Confirmed'}
+    Test-Api POST $change 400 $staff @{from='Pending';to='Completed'}
+    Test-Api POST $change 204 $staff @{from='Pending';to='Confirmed'}
+    Test-Api POST $change 409 $staff @{from='Pending';to='Confirmed'}
     Test-Api POST "orders/$($purchase.id)/cancel" 409 $loser
+    Test-Api POST $change 204 $staff @{from='Confirmed';to='Shipping'}
+    Test-Api POST $change 400 $staff @{from='Shipping';to='Cancelled';reason='late'}
+    Test-Api POST $change 204 $staff @{from='Shipping';to='Completed'}
     Assert-Equal (Test-Api GET books/2 200 $a).stockQuantity ($other.stockQuantity-2)
+    $processed = (Test-Api GET staff/orders 200 $staff)[0]
+    Assert-Equal $processed.order.status Completed
+    Assert-Equal $processed.history.Count 4
+    Assert-Equal $processed.processedBy demo.staff
+    Assert-Equal (Test-Api GET orders 200 $loser).status Completed
+
+    $cat = @(Test-Api GET staff/categories 200 $staff)[0].id
+    $edit = @{title='New title';author='Author';price=45000;categoryId=$cat;isActive=$true}
+    $newId = Test-Api POST staff/books 200 $staff $edit
+    function Get-TestBook { Test-Api GET staff/books 200 $staff | Where-Object id -eq $newId }
+    $edit.revision = (Get-TestBook).revision
+    $edit.title = 'Edited'
+    Test-Api PUT "staff/books/$newId" 200 $staff $edit | Out-Null
+    Test-Api PUT "staff/books/$newId" 409 $staff $edit
+    Assert-Equal (Test-Api GET "books/$newId" 200 $a).title Edited
+    $stock = "staff/books/$newId/stock"
+    $adjust = @{delta=6;reason='Inbound';revision=(Get-TestBook).revision}
+    Test-Api POST $stock 204 $staff $adjust
+    Test-Api POST $stock 409 $staff $adjust
+    $adjust.revision = (Get-TestBook).revision
+    $adjust.delta = -7
+    Test-Api POST $stock 409 $staff $adjust
+    $adjust.delta = -1
+    $adjust.reason = 'Damaged'
+    Test-Api POST $stock 204 $staff $adjust
+    Assert-Equal (Get-TestBook).stockQuantity 5
+    $summary = Test-Api GET staff/overview 200 $staff
+    Assert-Equal $summary.titles 25
+    if ($summary.lowStock -lt 1) { throw 'Low stock missing' }
+    Test-Api POST "cart/$newId" 204 $a @{quantity=3}
+    $payload.items = @(@{bookId=$newId;quantity=3;unitPrice=45000})
+    $cancelId = Test-Api POST orders 201 $a $payload
+    $path = "staff/orders/$cancelId/status"
+    Test-Api POST $path 204 $staff @{from='Pending';to='Confirmed'}
+    Test-Api POST $path 400 $staff @{from='Confirmed';to='Cancelled'}
+    $cancel = @{from='Confirmed';to='Cancelled';reason='Customer request'}
+    $one = Send-Api POST $path $staff $cancel
+    $two = Send-Api POST $path $staff $cancel
+    Assert-Equal ((@([int]$one.Result.StatusCode,[int]$two.Result.StatusCode) | Sort-Object) -join ',') '204,409'
+    Assert-Equal (Get-TestBook).stockQuantity 5
+    $logs = Test-Api GET "staff/movements?bookId=$newId" 200 $staff
+    Assert-Equal $logs.Count 4
+    Assert-Equal $logs[0].remaining 5
+    Assert-Equal $logs[0].staff demo.staff
+    Assert-Equal $logs[0].orderId $cancelId
+    $edit.isActive = $false
+    $edit.revision = (Get-TestBook).revision
+    Test-Api PUT "staff/books/$newId" 200 $staff $edit | Out-Null
+    Test-Api GET "books/$newId" 404 $a
+    Test-Api POST "cart/$newId" 404 $a @{quantity=1}
+    $edit.isActive = $true
+    $edit.revision = (Get-TestBook).revision
+    Test-Api PUT "staff/books/$newId" 200 $staff $edit | Out-Null
+    Assert-Equal (Test-Api GET "books/$newId" 200 $a).stockQuantity 5
     Write-Host 'Shopping integration tests passed'
 } finally {
     $client.Dispose()
