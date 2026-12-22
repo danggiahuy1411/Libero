@@ -228,6 +228,46 @@ try {
     Test-Api PUT $path 204 $admin $access
     Test-Api GET staff/books 401 $oldToken
     Test-Api GET staff/books 403 (Get-SessionToken newemployee)
+    Test-Api GET admin/catalog 403 $staff
+    Test-Api GET admin/reports 403 $a
+    Test-Api GET admin/reports 403 $staff
+    Test-Api GET 'admin/reports?from=2024-01-01&to=2025-12-31' 400 $admin
+    $base = 'admin/catalog'
+    Test-Api POST "$base/categories" 204 $admin @{name='Business'}
+    Test-Api POST "$base/categories" 409 $admin @{name='business'}
+    Test-Api POST "$base/genres" 204 $admin @{name='Essay'}
+    Test-Api POST "$base/genres" 204 $admin @{name='History'}
+    $config = Test-Api GET $base 200 $admin
+    $category = ($config.categories | Where-Object name -eq Business).id
+    $genre = ($config.genres | Where-Object name -eq Essay).id
+    Test-Api PUT "$base/genres/$genre" 204 $admin @{name='Essays';previousName='Essay'}
+    $editBook = @{categoryId=$category;genreIds=@($config.genres.id);revision=(Get-TestBook).revision}
+    Test-Api PUT "$base/books/$newId/classification" 204 $admin $editBook
+    Test-Api PUT "$base/books/$newId/classification" 409 $admin $editBook
+    $classified = (Test-Api GET $base 200 $admin).books | Where-Object id -eq $newId
+    Assert-Equal $classified.genreIds.Count 2
+    Test-Api DELETE "$base/categories/${category}?name=Business" 409 $admin
+    Test-Api DELETE "$base/genres/${genre}?name=Essays" 409 $admin
+    $editBook.revision = $classified.revision
+    $editBook.genreIds = @()
+    $editBook.categoryId = $cat
+    Test-Api PUT "$base/books/$newId/classification" 204 $admin $editBook
+    Test-Api DELETE "$base/categories/${category}?name=Business" 204 $admin
+    Test-Api DELETE "$base/genres/${genre}?name=Essays" 204 $admin
+    $day = [DateTime]::UtcNow.AddHours(7).ToString('yyyy-MM-dd')
+    $report = Test-Api GET "admin/reports?from=$day&to=$day" 200 $admin
+    Assert-Equal $report.completed 1
+    Assert-Equal $report.revenue $purchase.totalPrice
+    Assert-Equal $report.trend[0].sales 1
+    Assert-Equal $report.products[0].units 2
+    Assert-Equal $report.byStaff[0].revenue $purchase.totalPrice
+    Assert-Equal $report.stock[0].titles 25
+    Assert-Equal $report.created 4
+    Assert-Equal $report.cancelled $(if ($expectedStatus -eq 'Cancelled') { 3 } else { 2 })
+    if (!$report.recent.Count) { throw 'Missing audit' }
+    $empty = Test-Api GET 'admin/reports?from=2000-02-01&to=2000-02-29' 200 $admin
+    Assert-Equal $empty.trend.Count 29
+    Assert-Equal $empty.revenue 0
     Write-Host 'Shopping integration tests passed'
 } finally {
     $client.Dispose()
