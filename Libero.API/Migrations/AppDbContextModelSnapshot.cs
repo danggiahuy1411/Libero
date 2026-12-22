@@ -137,7 +137,8 @@ namespace Libero.API.Migrations
 
                     b.HasIndex("BookId");
 
-                    b.HasIndex("CartId");
+                    b.HasIndex("CartId", "BookId")
+                        .IsUnique();
 
                     b.ToTable("CartItems");
                 });
@@ -206,16 +207,21 @@ namespace Libero.API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("OrderId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Reason")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
-                    b.Property<int>("staffID")
+                    b.Property<int?>("staffID")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
                     b.HasIndex("BookID");
+
+                    b.HasIndex("OrderId");
 
                     b.HasIndex("staffID");
 
@@ -278,6 +284,13 @@ namespace Libero.API.Migrations
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("COD");
+
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -285,6 +298,10 @@ namespace Libero.API.Migrations
 
                     b.Property<int?>("ProcessedByStaffId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("ReceiverName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("ShippingAddress")
                         .IsRequired()
@@ -319,6 +336,11 @@ namespace Libero.API.Migrations
 
                     b.Property<int>("BookId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("BookTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<int>("OrderId")
                         .HasColumnType("integer");
@@ -502,11 +524,13 @@ namespace Libero.API.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Libero.Shared.Models.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId");
+
                     b.HasOne("Libero.Shared.Models.User", "Staff")
                         .WithMany()
-                        .HasForeignKey("staffID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("staffID");
 
                     b.Navigation("Book");
 

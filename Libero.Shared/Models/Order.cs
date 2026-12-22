@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -19,6 +19,12 @@ namespace Libero.Shared.Models
 
         [ForeignKey(nameof(ProcessedByStaffId))]
         public virtual User? ProcessedByStaff { get; set; }
+
+        [MaxLength(100)]
+        public string? ReceiverName { get; set; }
+
+        [MaxLength(20)]
+        public string PaymentMethod { get; set; } = "COD";
 
         public DateTime OrderDate { get; set; } = DateTime.Now;
 

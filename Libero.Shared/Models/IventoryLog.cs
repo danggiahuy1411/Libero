@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -16,11 +16,11 @@ namespace Libero.Shared.Models
         [ForeignKey(nameof(BookID))]
         public virtual Book Book { get; set; } = null!;
 
-        [Required]
-        public  int staffID { get; set; }
+        public int? OrderId { get; set; }
+        public int? staffID { get; set; }
 
         [ForeignKey(nameof(staffID))]
-        public virtual User Staff { get; set; } = null!;
+        public virtual User? Staff { get; set; }
 
         [Required]
         public int ChangeQuantity { get; set; }

@@ -1,4 +1,4 @@
-﻿using Libero.Shared.Models;
+using Libero.Shared.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Libero.API.Data
@@ -58,6 +58,10 @@ namespace Libero.API.Data
             modelBuilder.Entity<User>()
                 .HasIndex(u => u.Username)
                 .IsUnique();
+
+            modelBuilder.Entity<CartItem>().HasIndex(i => new { i.CartId, i.BookId }).IsUnique();
+            modelBuilder.Entity<Order>().Property(o => o.PaymentMethod).HasDefaultValue("COD");
+            modelBuilder.Entity<InventoryLog>().HasOne<Order>().WithMany().HasForeignKey(i => i.OrderId);
 
             modelBuilder.Entity<Cart>()
                 .HasIndex(c => c.UserId)

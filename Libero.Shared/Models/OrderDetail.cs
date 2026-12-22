@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Libero.Shared.Models
@@ -25,6 +25,9 @@ namespace Libero.Shared.Models
         public int Quantity { get; set; }
 
         [Required]
+        [MaxLength(200)]
+        public string BookTitle { get; set; } = string.Empty;
+
         [Column(TypeName = "decimal(18, 2)")]
         public decimal UnitPrice { get; set; }
     }

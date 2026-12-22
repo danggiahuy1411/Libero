@@ -23,9 +23,16 @@ public class BooksController : ControllerBase
             .Select(b => new { b.Id, b.Title, b.StockQuantity, b.IsActive }).ToListAsync(ct));
 
     [HttpGet]
-    public async Task<ActionResult<List<BookDto>>> GetAllBooks()
+    public Task<List<BookDto>> GetAllBooks(CancellationToken ct) => Catalog.ToListAsync(ct);
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<BookDto>> GetBook(int id, CancellationToken ct)
     {
-        var books = await _context.Books
+        var book = await Catalog.SingleOrDefaultAsync(b => b.Id == id, ct);
+        return book == null ? NotFound() : book;
+    }
+
+    private IQueryable<BookDto> Catalog => _context.Books
             .AsNoTracking()
             .Where(b => b.IsActive)
             .OrderByDescending(b => b.CreatedAt)
@@ -42,9 +49,5 @@ public class BooksController : ControllerBase
                 Description = b.Description,
                 IsActive = b.IsActive,
                 CreatedAt = b.CreatedAt
-            })
-            .ToListAsync();
-
-        return Ok(books);
-    }
+            });
 }
