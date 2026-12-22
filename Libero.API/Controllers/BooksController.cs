@@ -35,7 +35,7 @@ public class BooksController : ControllerBase
                 CategoryId = b.CategoryId,
                 Title = b.Title,
                 Author = b.Author,
-                Publisher = b.Publisher,
+                Publisher = b.Publisher ?? string.Empty,
                 Price = b.Price,
                 StockQuantity = b.StockQuantity,
                 ImageUrl = b.ImageUrl,
