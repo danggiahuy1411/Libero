@@ -45,7 +45,11 @@ public partial class App : Application
         services.AddTransient<StockHistoryViewModel>();
         services.AddTransient<StaffOrdersViewModel>();
         services.AddTransient<StaffHomepageViewModel>();
+        services.AddSingleton<AdminService>();
         services.AddTransient<AdminHomepageViewModel>();
+        services.AddTransient<AdminUsersViewModel>();
+        services.AddTransient<AdminCatalogViewModel>();
+        services.AddTransient<AdminReportsViewModel>();
         services.AddTransient<AccountSettingViewModel>();
     }
 

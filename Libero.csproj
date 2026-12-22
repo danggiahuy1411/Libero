@@ -22,9 +22,11 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="ClosedXML" Version="0.105.1" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 		<PackageReference Include="MaterialDesignThemes" Version="5.4.0" />
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+		<PackageReference Include="PDFsharp-WPF" Version="6.2.2" />
 	</ItemGroup>
 
 	<ItemGroup>
