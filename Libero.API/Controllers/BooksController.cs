@@ -1,4 +1,4 @@
-﻿using Libero.API.Data;
+using Libero.API.Data;
 using Libero.Shared.DTOs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +15,12 @@ public class BooksController : ControllerBase
     {
         _context = context;
     }
+
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Staff,Admin")]
+    [HttpGet("inventory")]
+    public async Task<IActionResult> Inventory(CancellationToken ct) =>
+        Ok(await _context.Books.OrderBy(b => b.Id)
+            .Select(b => new { b.Id, b.Title, b.StockQuantity, b.IsActive }).ToListAsync(ct));
 
     [HttpGet]
     public async Task<ActionResult<List<BookDto>>> GetAllBooks()
