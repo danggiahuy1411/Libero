@@ -87,6 +87,7 @@ public partial class ShellViewModel : BaseViewModel
             {
                 new() { PageKey = "CustomerHomepage", Title = "Trang chủ", Icon = PackIconKind.ViewGridOutline },
                 new() { PageKey = "CustomerBookList", Title = "Tất cả sách", Icon = PackIconKind.BookMultipleOutline },
+                new() { PageKey = "CustomerOrders", Title = "Đơn mua", Icon = PackIconKind.Receipt },
                 new() { PageKey = "CustomerCart", Title = "Giỏ hàng", Icon = PackIconKind.CartOutline },
                 new() { PageKey = "AccountSetting", Title = "Tài khoản", Icon = PackIconKind.AccountOutline, SectionHeader = "Cá nhân" }
             },
@@ -121,6 +122,7 @@ public partial class ShellViewModel : BaseViewModel
             "CustomerHomepage" => _serviceProvider.GetRequiredService<CustomerHomepageViewModel>(),
             "CustomerBookList" => _serviceProvider.GetRequiredService<CustomerBookListViewModel>(),
             "AccountSetting" => _serviceProvider.GetRequiredService<AccountSettingViewModel>(),
+            "CustomerOrders" => _serviceProvider.GetRequiredService<CustomerOrdersViewModel>(),
             "CustomerCart" => _serviceProvider.GetRequiredService<CustomerCartViewModel>(),
             "StaffHomepage" => _serviceProvider.GetRequiredService<StaffHomepageViewModel>(),
             "AdminHomepage" => _serviceProvider.GetRequiredService<AdminHomepageViewModel>(),

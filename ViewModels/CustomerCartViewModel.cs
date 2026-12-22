@@ -1,189 +1,117 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Libero.Services;
 using Libero.Shared.DTOs;
-using Libero.Shared.Models;
-using System;
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.ComponentModel;
-using System.Linq;
+using System.ComponentModel.DataAnnotations;
+using System.Windows;
 
 namespace Libero.ViewModels;
 
-public partial class CartItemModel : ObservableObject
-{
-    [ObservableProperty]
-    private BookDto _book;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Subtotal))]
-    private int _quantity;
-
-    public decimal Subtotal => Book.Price * Quantity;
-
-    public CartItemModel(BookDto book, int quantity = 1)
-    {
-        _book = book;
-        _quantity = Math.Max(1, quantity);
-    }
-
-    partial void OnQuantityChanged(int value)
-    {
-        if (value < 1)
-        {
-            Quantity = 1;
-        }
-    }
-}
-
 public partial class CustomerCartViewModel : BaseViewModel
 {
+    private readonly ShoppingService _shop;
+    private readonly IUserSessionService _session;
+    private readonly string? _token;
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TotalQuantity))]
-    [NotifyPropertyChangedFor(nameof(TotalPrice))]
-    [NotifyPropertyChangedFor(nameof(IsEmpty))]
-    private ObservableCollection<CartItemModel> _cartItems = [];
+    [NotifyPropertyChangedFor(nameof(TotalPrice), nameof(TotalQuantity), nameof(CanCheckout))]
+    private List<CartLine> cartItems = [];
 
-    public int TotalQuantity => CartItems.Sum(x => x.Quantity);
+    [ObservableProperty] private bool ready;
+    [ObservableProperty] private string message = "";
+    [ObservableProperty] private string receiverName;
+    [ObservableProperty] private string phone;
+    [ObservableProperty] private string address;
+    [ObservableProperty] private string note = "";
 
-    public decimal TotalPrice => CartItems.Sum(x => x.Subtotal);
+    public decimal TotalPrice => CartItems.Sum(i => i.Subtotal);
+    public int TotalQuantity => CartItems.Sum(i => i.Quantity);
+    public bool CanCheckout => CartItems.Count > 0 &&
+        CartItems.All(i => i.Book.IsActive && i.Quantity <= i.Book.StockQuantity);
 
-    public bool IsEmpty => CartItems.Count == 0;
-
-    public CustomerCartViewModel()
+    public CustomerCartViewModel(ShoppingService shop, IUserSessionService session)
     {
-        CartItems.CollectionChanged += OnCartItemsCollectionChanged;
+        _shop = shop;
+        _session = session;
+        _token = session.Token;
+        receiverName = session.UserName;
+        phone = session.PhoneNumber;
+        address = session.Address;
+        _ = Reload();
     }
 
-    public void AddBook(BookDto book, int quantity = 1)
+    private async Task Run(Func<Task> action)
     {
-        if (book is null || quantity <= 0)
-        {
-            return;
-        }
+        if (!Ready || _token != _session.Token) return;
+        Ready = false;
+        Message = "";
+        try { await action(); }
+        catch (Exception ex) { Message = ShoppingService.Error(ex); }
+        finally { Ready = true; }
+    }
 
-        var existing = CartItems.FirstOrDefault(x => x.Book.Id == book.Id);
-        if (existing is not null)
+    private async Task Reload()
+    {
+        try
         {
-            existing.Quantity += quantity;
-            RecalculateSummary();
-            return;
+            if (_token != _session.Token) return;
+            CartItems = await _shop.Cart();
+            Message = CartItems.Count == 0 ? "Giỏ hàng đang trống." :
+                CanCheckout ? "" : "Có sách ngừng bán hoặc không đủ tồn kho. Hãy giảm số lượng hoặc xóa sách.";
         }
+        catch (Exception ex)
+        {
+            CartItems = [];
+            Message = ShoppingService.Error(ex);
+        }
+        finally { Ready = true; }
+    }
 
-        CartItems.Add(new CartItemModel(book, quantity));
+    private Task Update(Func<Task> change) => Run(async () =>
+    {
+        await change();
+        await Reload();
+    });
+
+    [RelayCommand] private Task Refresh() => Run(Reload);
+    [RelayCommand] private Task IncreaseQuantity(CartLine line) => Update(() => _shop.Set(line.Book.Id, line.Quantity + 1));
+    [RelayCommand] private Task DecreaseQuantity(CartLine line) => Update(() => _shop.Set(line.Book.Id, line.Quantity - 1));
+    [RelayCommand] private Task RemoveItem(CartLine line) => Update(() => _shop.Remove(line.Book.Id));
+
+    [RelayCommand]
+    private async Task ClearCart()
+    {
+        if (CartItems.Count > 0 && MessageBox.Show("Xóa tất cả sách khỏi giỏ?", "Giỏ hàng",
+            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            await Update(_shop.Clear);
     }
 
     [RelayCommand]
-    private void IncreaseQuantity(CartItemModel? item)
+    private Task Checkout() => Run(async () =>
     {
-        if (item is null)
+        if (!CanCheckout) return;
+        var request = new CheckoutRequest
         {
+            ReceiverName = ReceiverName.Trim(),
+            ShippingAddress = Address.Trim(),
+            Phone = Phone.Trim().Replace(" ", ""),
+            Note = Note.Trim(),
+            Items = CartItems.Select(i => new QuoteLine(i.Book.Id, i.Quantity, i.Book.Price)).ToList()
+        };
+        if (!Validator.TryValidateObject(request, new ValidationContext(request), new List<ValidationResult>(), true))
+        {
+            Message = "Nhập người nhận, địa chỉ và số điện thoại từ 9 đến 15 chữ số.";
             return;
         }
 
-        item.Quantity++;
-        RecalculateSummary();
-    }
-
-    [RelayCommand]
-    private void DecreaseQuantity(CartItemModel? item)
-    {
-        if (item is null)
-        {
-            return;
-        }
-
-        if (item.Quantity > 1)
-        {
-            item.Quantity--;
-            RecalculateSummary();
-            return;
-        }
-
-        CartItems.Remove(item);
-    }
-
-    [RelayCommand]
-    private void RemoveItem(CartItemModel? item)
-    {
-        if (item is null)
-        {
-            return;
-        }
-
-        CartItems.Remove(item);
-    }
-
-    [RelayCommand]
-    private void ClearCart()
-    {
-        CartItems.Clear();
-    }
-
-    [RelayCommand]
-    private void Checkout()
-    {
-        if (IsEmpty)
-        {
-            return;
-        }
-    }
-
-    partial void OnCartItemsChanging(ObservableCollection<CartItemModel>? oldValue, ObservableCollection<CartItemModel> newValue)
-    {
-        if (oldValue is not null)
-        {
-            oldValue.CollectionChanged -= OnCartItemsCollectionChanged;
-            foreach (var item in oldValue)
-            {
-                item.PropertyChanged -= OnItemPropertyChanged;
-            }
-        }
-    }
-
-    partial void OnCartItemsChanged(ObservableCollection<CartItemModel> value)
-    {
-        value.CollectionChanged += OnCartItemsCollectionChanged;
-        foreach (var item in value)
-        {
-            item.PropertyChanged += OnItemPropertyChanged;
-        }
-        RecalculateSummary();
-    }
-
-    private void OnCartItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        if (e.OldItems is not null)
-        {
-            foreach (CartItemModel item in e.OldItems)
-            {
-                item.PropertyChanged -= OnItemPropertyChanged;
-            }
-        }
-
-        if (e.NewItems is not null)
-        {
-            foreach (CartItemModel item in e.NewItems)
-            {
-                item.PropertyChanged += OnItemPropertyChanged;
-            }
-        }
-
-        RecalculateSummary();
-    }
-
-    private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(CartItemModel.Quantity) or nameof(CartItemModel.Subtotal))
-        {
-            RecalculateSummary();
-        }
-    }
-
-    private void RecalculateSummary()
-    {
-        OnPropertyChanged(nameof(TotalQuantity));
-        OnPropertyChanged(nameof(TotalPrice));
-        OnPropertyChanged(nameof(IsEmpty));
-    }
+        var summary = $"{request.ReceiverName} · {request.Phone}\n{request.ShippingAddress}\n\n" +
+            $"{TotalQuantity} cuốn · Thanh toán khi nhận hàng: {TotalPrice:N0} đ";
+        if (MessageBox.Show(summary, "Xác nhận đặt hàng", MessageBoxButton.OKCancel,
+            MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        var id = await _shop.Checkout(request);
+        CartItems = [];
+        Note = "";
+        Message = $"Đã đặt đơn #{id}. Xem trạng thái trong mục Đơn mua.";
+        if (_session.Token == _token) MessageBox.Show(Message, "Đặt hàng thành công");
+    });
 }

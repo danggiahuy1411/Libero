@@ -1,0 +1,68 @@
+<UserControl x:Class="Libero.Views.CustomerOrdersView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Foreground="{DynamicResource TextPrimaryBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" IsEnabled="{Binding Ready}">
+        <StackPanel Margin="28" MaxWidth="1000">
+            <DockPanel Margin="0,16">
+                <Button DockPanel.Dock="Right" Content="Cập nhật" Command="{Binding RefreshCommand}"/>
+                <TextBlock Text="Đơn mua" FontFamily="Georgia" FontWeight="Bold" FontSize="24"/>
+            </DockPanel>
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap"/>
+            <ItemsControl ItemsSource="{Binding Orders}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Padding="20" CornerRadius="16" Margin="0,0,0,16"
+                                BorderBrush="{DynamicResource LineBorderBrush}" BorderThickness="1"
+                                Background="{DynamicResource SurfaceBrush}">
+                            <StackPanel>
+                                <WrapPanel>
+                                    <TextBlock FontWeight="Bold" FontSize="16" Text="{Binding Heading}" Margin="0,0,24,0"/>
+                                    <TextBlock FontWeight="SemiBold" FontSize="16" Text="{Binding State}"/>
+                                </WrapPanel>
+                                <TextBlock Text="{Binding Order.TotalPrice, StringFormat=Tổng tiền · {0:N0} đ}" FontSize="18" Margin="0,10"/>
+                                <Expander Header="Chi tiết đơn hàng" HorizontalContentAlignment="Stretch">
+                                    <StackPanel Margin="6,12">
+                                        <ItemsControl ItemsSource="{Binding Order.Items}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,6">
+                                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                                        <WrapPanel>
+                                                            <TextBlock Text="{Binding Quantity, StringFormat={}{0} × }"/>
+                                                            <TextBlock Text="{Binding UnitPrice, StringFormat={}{0:N0} đ}"/>
+                                                            <TextBlock Text="{Binding Subtotal, StringFormat= · {0:N0} đ}" Margin="8,0"/>
+                                                        </WrapPanel>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Separator Margin="0,12"/>
+                                        <TextBlock Text="{Binding Order.ReceiverName}" FontWeight="Bold"/>
+                                        <TextBlock Text="{Binding Order.Phone}"/>
+                                        <TextBlock Text="{Binding Order.ShippingAddress}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Order.Note}" FontStyle="Italic" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Order.PaymentMethod, StringFormat=Thanh toán · {0}}" Margin="0,8"/>
+                                        <Button Content="Hủy đơn" HorizontalAlignment="Right"
+                                                Command="{Binding DataContext.CancelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding CanCancel}" Value="False">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

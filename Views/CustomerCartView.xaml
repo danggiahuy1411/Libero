@@ -15,7 +15,7 @@
         <conv:ImageUrlToThumbnailConverter x:Key="ThumbnailConverter"/>
     </UserControl.Resources>
 
-    <Grid>
+    <Grid IsEnabled="{Binding Ready}">
         <controls:SharedBackground/>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="28" MaxWidth="1240">
@@ -30,7 +30,7 @@
 
                         <TextBlock DockPanel.Dock="Right"
                                    VerticalAlignment="Center"
-                                   Text="{Binding CartItems.Count, StringFormat=Hiển thị {0} cuốn}"
+                                   Text="{Binding CartItems.Count, StringFormat={}{0} đầu sách}"
                                    FontSize="13.5"
                                    Foreground="{DynamicResource TextMutedBrush}"/>
                     </DockPanel>
@@ -90,6 +90,8 @@
                                                        FontSize="15"
                                                        FontWeight="Bold"
                                                        Foreground="{DynamicResource AccentGoldBrush}"/>
+                                        <TextBlock Text="{Binding Book.StockQuantity, StringFormat=Trong kho · {0}}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                            <TextBlock Text="{Binding Subtotal, StringFormat=Thành tiền · {0:N0} đ}" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                         </StackPanel>
 
                                         <Border Grid.Column="2"
@@ -145,6 +147,30 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <WrapPanel Margin="0,12">
+                        <Button Content="Cập nhật giỏ" Command="{Binding RefreshCommand}" Margin="0,0,12,0"/>
+                        <Button Content="Xóa tất cả" Command="{Binding ClearCartCommand}"/>
+                    </WrapPanel>
+                    <Border Padding="22" CornerRadius="16" Background="{DynamicResource SurfaceBrush}"
+                            BorderBrush="{DynamicResource LineBorderBrush}" BorderThickness="1">
+                        <StackPanel TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
+                            <TextBlock Text="Thông tin giao hàng" FontSize="21" FontFamily="Georgia" FontWeight="Bold"/>
+                            <TextBlock Text="Người nhận" Margin="0,20,0,0"/>
+                            <TextBox MaxLength="100" Text="{Binding ReceiverName, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="Điện thoại" Margin="0,12,0,0"/>
+                            <TextBox MaxLength="20" Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="Địa chỉ nhận sách" Margin="0,12,0,0"/>
+                            <TextBox MaxLength="255" TextWrapping="Wrap" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="Ghi chú (không bắt buộc)" Margin="0,12,0,0"/>
+                            <TextBox MaxLength="500" TextWrapping="Wrap" Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}"/>
+                            <Separator Margin="0,18"/>
+                            <TextBlock Text="{Binding TotalQuantity, StringFormat=Số lượng · {0} cuốn}"/>
+                            <TextBlock Text="{Binding TotalPrice, StringFormat=Tổng tiền · {0:N0} đ}" FontSize="20" FontWeight="Bold" Margin="0,6"/>
+                            <TextBlock Text="Thanh toán khi nhận hàng (COD)" Margin="0,0,0,14"/>
+                            <TextBlock Text="{Binding Message}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <Button Command="{Binding CheckoutCommand}" IsEnabled="{Binding CanCheckout}" Content="Đặt hàng" HorizontalAlignment="Right"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
