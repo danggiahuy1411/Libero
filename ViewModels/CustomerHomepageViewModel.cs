@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Libero.Services;
 using Libero.Shared.DTOs;
@@ -24,10 +24,7 @@ public partial class CustomerHomepageViewModel : CatalogViewModel
         "Nhà xuất bản"
     };
 
-    public ObservableCollection<string> PopularKeywords { get; } = new()
-    {
-
-    };
+    public ObservableCollection<string> PopularKeywords { get; } = [];
 
     [ObservableProperty]
     private string _selectedCategory;

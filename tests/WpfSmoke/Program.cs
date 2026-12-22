@@ -15,8 +15,15 @@ internal sealed class Program : HttpMessageHandler
 {
     private static readonly BookDto Book = new() { Id = 1, Author = "Author", Title = "Test book", Price = 12000, StockQuantity = 4, IsActive = true };
 
+    private int? lastQuantity;
+
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
+        if (request.Method == HttpMethod.Put && request.RequestUri!.AbsolutePath == "/api/cart/1")
+        {
+            lastQuantity = request.Content!.ReadFromJsonAsync<QuantityRequest>().Result!.Quantity;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+        }
         object result = request.RequestUri!.AbsolutePath switch
         {
             "/api/books" => new[] { Book },
@@ -42,7 +49,8 @@ internal sealed class Program : HttpMessageHandler
         {
             var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.InitializeComponent();
-            using var http = new HttpClient(new Program()) { BaseAddress = new Uri("http://localhost/") };
+            using var handler = new Program();
+            using var http = new HttpClient(handler) { BaseAddress = new Uri("http://localhost/") };
             var shop = new ShoppingService(http);
             var books = new BookApiService(http);
             var window = new Window { Width = 1100, Height = 760, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
@@ -70,6 +78,9 @@ internal sealed class Program : HttpMessageHandler
             var cart = new CustomerCartViewModel(shop, new UserSessionService { Token = "test" });
             Render(cart, 6);
             if (cart.TotalPrice != 24000 || !cart.CanCheckout) throw new Exception("Cart totals");
+            var stale = new CartLine(Book, 7);
+            cart.DecreaseQuantityCommand.Execute(stale);
+            if (handler.lastQuantity != Book.StockQuantity) throw new Exception("Stock adjustment");
             Render(new CustomerOrdersViewModel(shop), 2);
             var details = new BookDetailsWindow { DataContext = Book, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
             details.Show();

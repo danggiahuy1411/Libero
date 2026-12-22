@@ -75,7 +75,13 @@ public partial class CustomerCartViewModel : BaseViewModel
 
     [RelayCommand] private Task Refresh() => Run(Reload);
     [RelayCommand] private Task IncreaseQuantity(CartLine line) => Update(() => _shop.Set(line.Book.Id, line.Quantity + 1));
-    [RelayCommand] private Task DecreaseQuantity(CartLine line) => Update(() => _shop.Set(line.Book.Id, line.Quantity - 1));
+    [RelayCommand]
+    private Task DecreaseQuantity(CartLine line)
+    {
+        // If stock fell while the book was in the cart, jump to the largest valid quantity.
+        var next = line.Book.IsActive ? Math.Clamp(line.Book.StockQuantity, 0, line.Quantity - 1) : 0;
+        return Update(() => _shop.Set(line.Book.Id, next));
+    }
     [RelayCommand] private Task RemoveItem(CartLine line) => Update(() => _shop.Remove(line.Book.Id));
 
     [RelayCommand]
