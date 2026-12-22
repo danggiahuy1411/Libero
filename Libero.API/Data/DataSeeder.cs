@@ -1,4 +1,5 @@
-﻿using Libero.Shared.Models;
+using Libero.Shared.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
@@ -6,6 +7,20 @@ namespace Libero.API.Data;
 
 public static class DataSeeder
 {
+    public static async Task SeedUsersAsync(AppDbContext db, IPasswordHasher<User> hasher, string password)
+    {
+        if (password.Length < 16) throw new InvalidOperationException("DemoPassword too short");
+        foreach (var role in await db.Roles.ToListAsync())
+        {
+            var name = "demo." + role.RoleName.ToLowerInvariant();
+            if (await db.Users.AnyAsync(u => u.Username == name)) continue;
+            var user = new User { Username = name, FullName = name, RoleId = role.Id, CreatedAt = DateTime.UtcNow };
+            user.PasswordHash = hasher.HashPassword(user, password);
+            db.Users.Add(user);
+        }
+        await db.SaveChangesAsync();
+    }
+
     private sealed class BookSeedItem
     {
         public int CategoryId { get; set; }
@@ -27,15 +42,15 @@ public static class DataSeeder
         {
             defaultCategory = new Category
             {
-                CategoryName = "Manga / Light Novel",
-                Description = "Truyện tranh và Light Novel bản quyền"
+                CategoryName = "Sách tổng hợp",
+                Description = "Danh mục mẫu"
             };
             context.Categories.Add(defaultCategory);
             await context.SaveChangesAsync();
         }
 
         if (await context.Books.AnyAsync()) return;
-        if (!File.Exists(jsonFilePath)) return;
+        
 
         var jsonString = await File.ReadAllTextAsync(jsonFilePath);
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };

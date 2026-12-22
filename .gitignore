@@ -365,3 +365,5 @@ FodyWeavers.xsd
 # Test xaml
 test.xaml
 test.xaml.cs
+.env
+*.local.log

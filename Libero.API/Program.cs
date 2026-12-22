@@ -21,8 +21,12 @@ using (var scope = app.Services.CreateScope())
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await dbContext.Database.MigrateAsync();
 
-    var jsonPath = Path.Combine(AppContext.BaseDirectory, "Data", "SeedData", "ipm_books_db_ready_3.json");
-    await DataSeeder.SeedBooksFromJsonAsync(dbContext, jsonPath);
+    if (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("SeedDemo"))
+    {
+        await DataSeeder.SeedBooksFromJsonAsync(dbContext, Path.Combine(AppContext.BaseDirectory, "Data", "books.json"));
+        await DataSeeder.SeedUsersAsync(dbContext, scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>(),
+            builder.Configuration["DemoPassword"] ?? throw new InvalidOperationException("Missing DemoPassword"));
+    }
 }
 
 if (app.Environment.IsDevelopment())
