@@ -82,6 +82,7 @@ public sealed class WarehouseController(AppDbContext db) : ControllerBase
         int staffId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         if (!db.Move(book, change.Delta, change.Reason.Trim(), staffId: staffId))
             return Conflict("Số lượng tồn sau điều chỉnh không hợp lệ.");
+        await db.WarnLowStock(ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return NoContent();

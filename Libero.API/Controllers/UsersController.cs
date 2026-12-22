@@ -73,6 +73,9 @@ public sealed class UsersController(AppDbContext db, IPasswordHasher<User> hashe
         user.RoleId = await Db.Roles.Where(r => r.RoleName == data.RoleName).Select(r => r.Id).SingleAsync(ct);
         user.IsActive = data.IsActive;
         user.AccessVersion = Guid.NewGuid();
+        Db.Notify(id, "account", "Quyền truy cập đã thay đổi", $"Vai trò hiện tại của bạn là {data.RoleName}.");
+        await Db.NotifyRole("Admin", "account", "Thay đổi quyền truy cập",
+            $"Đã cập nhật quyền của {user.Username}.", ct);
         await Db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return NoContent();

@@ -288,6 +288,18 @@ try {
     $jan = Test-Api GET 'admin/reports?from=2024-02-01&to=2024-02-01' 200 $admin
     Assert-Equal $jan.revenue 0
     Assert-Equal $jan.priorRevenue $purchase.totalPrice
+    Test-Api GET notifications 401
+    $inbox = Test-Api GET notifications 200 $a
+    if ($inbox.unread -lt 1) { throw 'Missing order notification' }
+    $noticeId = $inbox.items[0].id
+    Test-Api PUT "notifications/$noticeId/read" 404 $b
+    Test-Api PUT "notifications/$noticeId/read" 204 $a
+    Assert-Equal (Test-Api GET notifications 200 $a).unread ($inbox.unread - 1)
+    Test-Api PUT "notifications/read-through/$noticeId" 204 $a
+    Assert-Equal (Test-Api GET notifications 200 $a).unread 0
+    if (!(Test-Api GET notifications 200 $staff).items.Where({$_.type -eq 'order'})) { throw 'No staff notice' }
+    if (!(Test-Api GET notifications 200 $admin).items.Where({$_.type -eq 'stock'})) { throw 'No stock warning' }
+    if (!(Test-Api GET notifications 200 $admin).items.Where({$_.type -eq 'account'})) { throw 'No access notice' }
     Write-Host 'Shopping integration tests passed'
 } finally {
     $client.Dispose()

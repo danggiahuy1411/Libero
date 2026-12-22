@@ -47,6 +47,15 @@ public sealed class StaffOrdersController(AppDbContext db) : ControllerBase
 
         if (request.To == "Cancelled" && !await db.Restore(id, staffId, ct))
             return Conflict("Không thể hoàn kho.");
+        var recipient = await db.Orders.Where(o => o.Id == id).Select(o => o.CustomerId).SingleAsync(ct);
+        var message = request.To switch
+        {
+            "Confirmed" => "Nhà sách đã xác nhận đơn hàng.",
+            "Shipping" => "Sách đang được giao đến bạn.",
+            "Completed" => "Giao hàng thành công và đã thu tiền COD.",
+            _ => $"Đơn đã hủy. Lý do: {request.Reason?.Trim()}"
+        };
+        db.Notify(recipient, "order", $"Cập nhật đơn #{id}", message);
         db.OrderEvents.Add(new OrderEvent
         {
             OrderId = id, ActorId = staffId, Status = request.To, Reason = request.Reason?.Trim()

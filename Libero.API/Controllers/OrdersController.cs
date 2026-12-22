@@ -59,6 +59,9 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
         foreach (var book in books)
             if (!Db.Move(book, -lines[book.Id].Quantity, "Đặt hàng", order.Id))
                 return Conflict("Không đủ tồn kho.");
+        Db.Notify(CustomerId, "order", $"Đã đặt đơn #{order.Id}", "Đơn mua đang chờ nhà sách xác nhận.");
+        await Db.NotifyRole("Staff", "order", $"Đơn mới #{order.Id}", "Mở Đơn hàng để kiểm tra và xác nhận.", ct);
+        await Db.WarnLowStock(ct);
         Db.CartItems.RemoveRange(lines.Values);
         await Db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -75,6 +78,8 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
             .ExecuteUpdateAsync(set => set.SetProperty(o => o.Status, "Cancelled"), ct);
         if (changed == 0) return Conflict("Chỉ hủy được đơn đang chờ xác nhận.");
         if (!await Db.Restore(id, null, ct)) return Conflict("Không thể hoàn kho.");
+        Db.Notify(CustomerId, "order", $"Đã hủy đơn #{id}", "Nhà sách đã ghi nhận yêu cầu hủy của bạn.");
+        await Db.NotifyRole("Staff", "order", $"Khách đã hủy đơn #{id}", "Sách đã được hoàn vào kho.", ct);
         Db.OrderEvents.Add(new OrderEvent { OrderId = id, ActorId = CustomerId, Status = "Cancelled" });
         await Db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
