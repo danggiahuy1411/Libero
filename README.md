@@ -6,9 +6,10 @@ Libero là ứng dụng bán sách trên Windows. Khách hàng có thể tra c�
 
 | Thành phần | Công nghệ | Trách nhiệm |
 | --- | --- | --- |
-| Libero | WPF, .NET 10, MVVM, CommunityToolkit.Mvvm, Material Design | Hiển thị danh mục, giỏ hàng, đơn mua, kho sách và màn hình xử lý đơn theo vai trò |
+| Libero | WPF, .NET 10, MVVM, CommunityToolkit.Mvvm, Material Design | Hiển thị danh mục, giỏ hàng, đơn mua, kho sách và các màn hình quản trị theo vai trò |
 | Libero.API | ASP.NET Core 10, Entity Framework Core, Npgsql | Xác thực, kiểm tra quyền, xử lý đơn hàng và cập nhật tồn kho |
 | Libero.Shared | C# và .NET 10 | Định nghĩa dữ liệu và quy tắc kiểm tra thông tin dùng chung |
+| Báo cáo | ClosedXML, PDFsharp WPF | Xuất bảng tính Excel và tài liệu PDF từ cùng một bộ số liệu |
 | Cơ sở dữ liệu | PostgreSQL 16, Docker Compose | Lưu tài khoản, sách, giỏ hàng, đơn mua và nhật ký kho |
 
 Ứng dụng WPF gửi yêu cầu HTTP đến API. API là thành phần duy nhất truy cập PostgreSQL. Giỏ hàng lưu theo tài khoản nên khách có thể đăng xuất và tiếp tục mua trong lần đăng nhập sau.
@@ -23,13 +24,13 @@ Khách đăng ký bằng tên đăng nhập, số điện thoại và mật kh�
 | --- | --- |
 | Khách hàng | Tra cứu sách, quản lý giỏ, đặt và hủy đơn của mình |
 | Nhân viên | Theo dõi tổng quan, quản lý sách, nhập xuất và kiểm kê kho, xử lý đơn hàng |
-| Quản trị viên | Truy cập các API nghiệp vụ của nhân viên và xem danh sách người dùng |
+| Quản trị viên | Quản lý tài khoản, phân loại sách, xem tổng quan và xuất báo cáo kinh doanh |
 
 API kiểm tra phiên và vai trò trên từng yêu cầu. Phiên có hiệu lực tối đa hai giờ và kết thúc khi người dùng đăng xuất hoặc API khởi động lại. Đổi mật khẩu làm mất hiệu lực các phiên cũ.
 
 ### Từ chọn sách đến nhận hàng
 
-1. **Chọn sách.** Trang chủ giới thiệu 10 sách mới nhất. Khách tìm theo tên sách, tác giả hoặc nhà xuất bản và mở **Xem chi tiết** để kiểm tra giá, mô tả và số lượng còn bán.
+1. **Chọn sách.** Trang chủ giới thiệu 10 sách mới nhất. Khách tìm theo tên sách, tác giả, nhà xuất bản, danh mục hoặc thể loại và mở **Xem chi tiết** để kiểm tra giá, mô tả và số lượng còn bán.
 2. **Chuẩn bị giỏ hàng.** Thêm lại cùng một sách sẽ tăng số lượng. Khách có thể tăng, giảm, bỏ từng đầu sách hoặc xóa cả giỏ. Sách trong giỏ chưa được giữ chỗ.
 3. **Xác nhận giao hàng.** Trong **Giỏ hàng**, khách kiểm tra người nhận, số điện thoại, địa chỉ, ghi chú và tổng tiền. Thông tin chỉnh tại đây chỉ áp dụng cho đơn hiện tại. Khách thanh toán khi nhận hàng (COD). Hệ thống nhân đơn giá với số lượng của từng đầu sách rồi cộng lại để tính tổng tiền. Hệ thống chưa tính phí vận chuyển riêng.
 4. **Đặt đơn.** API đối chiếu toàn bộ giỏ với giá và tồn kho hiện hành. Nếu có thay đổi ảnh hưởng đến đơn, khách cần cập nhật giỏ và xác nhận lại. Khi thành công, hệ thống lưu tên và giá sách lúc mua, tạo đơn chờ xác nhận, trừ tồn kho, ghi nhật ký và dọn giỏ trong cùng một giao dịch.
@@ -63,6 +64,28 @@ Trong **Đơn hàng**, nhân viên tìm theo mã đơn, người nhận, tài kh
 | Chờ xác nhận hoặc đã xác nhận | Nhập lý do và xác nhận hủy | Đã hủy |
 
 Hệ thống đã trừ kho khi khách đặt hàng. Các bước xác nhận và giao hàng không trừ thêm. Hủy đơn trước khi giao sẽ hoàn kho một lần. Mỗi lần chuyển trạng thái đều lưu thời gian và tài khoản thực hiện. Khách có thể kiểm tra trạng thái mới trong **Đơn mua**.
+
+### Quản trị cửa hàng
+
+Đăng nhập bằng tài khoản quản trị viên để sử dụng bốn màn hình.
+
+- **Tổng quan** hiển thị doanh thu từ đầu tháng, số đơn mới, đơn đã thu tiền, đơn hủy, xu hướng bán hàng, 5 sách bán chạy, tài khoản và hoạt động quản trị gần đây.
+- **Người dùng** hỗ trợ tìm kiếm, lọc theo vai trò hoặc trạng thái khóa và tạo tài khoản nhân viên. Chọn người dùng để đổi vai trò hoặc bật, tắt quyền đăng nhập. Thay đổi quyền sẽ vô hiệu hóa các phiên đang mở. Quản trị viên không thể tự khóa hoặc tự đổi vai trò.
+- **Phân loại sách** cho phép thêm, đổi tên và xóa danh mục hoặc thể loại chưa được sử dụng. Mỗi sách thuộc một danh mục và có thể gắn nhiều thể loại. Cần giữ lại ít nhất một danh mục.
+- **Báo cáo** cho phép chọn khoảng 1–366 ngày hoặc chọn nhanh 7 ngày, 30 ngày, tháng này và năm nay. Nhấn **Áp dụng** sau khi đổi ngày. Chọn **Excel** hoặc **PDF** để lưu số liệu của kỳ đang hiển thị.
+
+### Cách đọc báo cáo
+
+Các kỳ tính theo giờ Việt Nam (UTC+7), bao gồm ngày đầu và ngày cuối. Kỳ so sánh là khoảng liền trước có cùng số ngày.
+
+| Chỉ tiêu | Cách tính |
+| --- | --- |
+| Doanh thu COD | Tổng giá trị đơn theo thời điểm xác nhận đã giao và thu tiền |
+| Đơn mới, hoàn thành và hủy | Mỗi chỉ tiêu dùng thời điểm phát sinh sự kiện tương ứng. Một đơn tạo tháng trước và hoàn thành tháng này chỉ đóng góp vào doanh thu và số đơn hoàn thành tháng này |
+| Sách bán chạy | Xếp theo số cuốn trong đơn hoàn thành, sau đó theo doanh thu. Giá lấy từ chi tiết đơn lúc mua |
+| Thu COD theo nhân viên | Ghi nhận cho người xác nhận đã thu tiền |
+| Tồn kho | Số cuốn đang bán tại lúc tải báo cáo, phân theo danh mục. Giá trị theo giá bán hiện tại chỉ để tham khảo |
+| Tài khoản | Số tài khoản hiện tại theo vai trò, bao gồm cả các tài khoản bị khóa |
 
 ## Hướng dẫn chạy trên Windows
 
