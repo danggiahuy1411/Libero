@@ -25,7 +25,6 @@ public class NavigationService : INavigationService
         var session = _serviceProvider.GetRequiredService<IUserSessionService>();
         var token = session.Token;
         session.Reset();
-        _serviceProvider.GetRequiredService<CustomerCartViewModel>().ClearCartCommand.Execute(null);
         NavigateTo<LoginSignupViewModel>();
         if (token == null) return;
 

@@ -37,7 +37,8 @@ public partial class App : Application
         services.AddTransient<ShellViewModel>();
         services.AddTransient<CustomerHomepageViewModel>();
         services.AddTransient<CustomerBookListViewModel>();
-        services.AddSingleton<CustomerCartViewModel>();
+        services.AddSingleton<ShoppingService>();
+        services.AddTransient<CustomerCartViewModel>();
         services.AddTransient<StaffHomepageViewModel>();
         services.AddTransient<AdminHomepageViewModel>();
         services.AddTransient<AccountSettingViewModel>();

@@ -10,10 +10,9 @@ using System.Threading.Tasks;
 
 namespace Libero.ViewModels;
 
-public partial class CustomerBookListViewModel : BaseViewModel
+public partial class CustomerBookListViewModel : CatalogViewModel
 {
     private readonly IBookApiService _bookService;
-    private readonly CustomerCartViewModel _cartViewModel;
     private List<BookDto> _allBooks = [];
 
     public ObservableCollection<string> SearchCategories { get; } = new() {
@@ -38,10 +37,9 @@ public partial class CustomerBookListViewModel : BaseViewModel
     [ObservableProperty]
     private string _errorMessage = string.Empty;
 
-    public CustomerBookListViewModel(IBookApiService bookService, CustomerCartViewModel cartViewModel)
+    public CustomerBookListViewModel(IBookApiService bookService, ShoppingService shopping) : base(shopping)
     {
         _bookService = bookService;
-        _cartViewModel = cartViewModel;
         SelectedCategory = SearchCategories[0];
         _ = LoadBooksAsync();
     }
@@ -93,16 +91,5 @@ public partial class CustomerBookListViewModel : BaseViewModel
         };
 
         Books = new ObservableCollection<BookDto>(filtered);
-    }
-
-    [RelayCommand]
-    private void AddToCart(BookDto? book)
-    {
-        if (book is null)
-        {
-            return;
-        }
-
-        _cartViewModel.AddBook(book);
     }
 }

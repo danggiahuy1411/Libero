@@ -177,9 +177,28 @@
 
                                         <!-- Ảnh bìa sách -->
                                         <Border Grid.Row="0" CornerRadius="12,12,0,0" ClipToBounds="True" Background="#14808080">
-                                            <Image Source="{Binding ImageUrl, Converter={StaticResource ThumbnailConverter}}"
+                                            <Grid>
+                                                <TextBlock Text="{Binding Title}" FontFamily="Georgia" FontSize="21" Margin="18"
+                                                           TextWrapping="Wrap" VerticalAlignment="Center" TextAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <Image Source="{Binding ImageUrl, Converter={StaticResource ThumbnailConverter}}"
                                Stretch="UniformToFill"
                                RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                <Button Height="Auto" Padding="0" BorderThickness="0" Background="Transparent"
+                                                        ToolTip="Xem chi tiết sách" Cursor="Hand"
+                                                        Command="{Binding DataContext.DetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Grid Background="Transparent">
+                                                                <Border VerticalAlignment="Bottom" Background="#CC38291E" Padding="8">
+                                                                    <TextBlock Text="Xem chi tiết" Foreground="White" HorizontalAlignment="Center"/>
+                                                                </Border>
+                                                            </Grid>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                            </Grid>
                                         </Border>
 
                                         <!-- Tên sách & Tác giả -->

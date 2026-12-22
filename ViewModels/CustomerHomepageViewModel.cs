@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace Libero.ViewModels;
 
-public partial class CustomerHomepageViewModel : BaseViewModel
+public partial class CustomerHomepageViewModel : CatalogViewModel
 {
     private readonly IBookApiService _bookService;
     private List<BookDto> _allBooks = [];
@@ -26,10 +26,7 @@ public partial class CustomerHomepageViewModel : BaseViewModel
 
     public ObservableCollection<string> PopularKeywords { get; } = new()
     {
-        "Khẽ Hát Lời Yêu",
-        "Vầng Trăng Đêm Mưa",
-        "Rồi Hoa Sẽ Nở",
-        "Eku Takeshima"
+
     };
 
     [ObservableProperty]
@@ -47,7 +44,7 @@ public partial class CustomerHomepageViewModel : BaseViewModel
     [ObservableProperty]
     private string _errorMessage = string.Empty;
 
-    public CustomerHomepageViewModel(IBookApiService bookService)
+    public CustomerHomepageViewModel(IBookApiService bookService, ShoppingService shopping) : base(shopping)
     {
         _bookService = bookService;
         SelectedCategory = SearchCategories[0];
@@ -66,9 +63,10 @@ public partial class CustomerHomepageViewModel : BaseViewModel
         {
             _allBooks = (await _bookService.GetAllBooksAsync())
                 .OrderByDescending(book => book.CreatedAt)
-                .Take(10)
                 .ToList();
-            Books = new ObservableCollection<BookDto>(_allBooks);
+            PopularKeywords.Clear();
+            foreach (var author in _allBooks.Select(b => b.Author).Distinct().Take(3)) PopularKeywords.Add(author);
+            Search();
         }
         catch (Exception ex)
         {
@@ -90,7 +88,7 @@ public partial class CustomerHomepageViewModel : BaseViewModel
         if (string.IsNullOrWhiteSpace(SearchKeyword))
         {
             // Xóa từ khóa -> trả lại toàn bộ danh sách sách
-            Books = new ObservableCollection<BookDto>(_allBooks);
+            Books = new ObservableCollection<BookDto>(_allBooks.Take(10));
             return;
         }
 
@@ -114,11 +112,5 @@ public partial class CustomerHomepageViewModel : BaseViewModel
     {
         SelectedCategory = SearchCategories[0];
         SearchKeyword = keyword;
-    }
-
-    [RelayCommand]
-    private void AddToCart(BookDto book)
-    {
-        // TODO: Gọi CartService / API thêm sách vào giỏ hàng
     }
 }
