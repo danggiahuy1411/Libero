@@ -1,7 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Libero.Services;
-using Libero.Shared.DTOs;
 using System.Net;
 using System.Net.Http;
 
@@ -38,4 +36,3 @@ public abstract partial class RemotePage : BaseViewModel
     protected static bool Matches(string query, params string?[] values) =>
         values.Any(s => s?.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase) == true);
 }
-
