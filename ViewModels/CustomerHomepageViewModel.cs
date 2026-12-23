@@ -14,6 +14,7 @@ namespace Libero.ViewModels;
 public partial class CustomerHomepageViewModel : BaseViewModel
 {
     private readonly IBookApiService _bookService;
+    private readonly CustomerCartViewModel _cartViewModel;
     private List<BookDto> _allBooks = [];
 
     public ObservableCollection<string> SearchCategories { get; } = new()
@@ -47,9 +48,10 @@ public partial class CustomerHomepageViewModel : BaseViewModel
     [ObservableProperty]
     private string _errorMessage = string.Empty;
 
-    public CustomerHomepageViewModel(IBookApiService bookService)
+    public CustomerHomepageViewModel(IBookApiService bookService, CustomerCartViewModel cartViewModel)
     {
         _bookService = bookService;
+        _cartViewModel = cartViewModel;
         SelectedCategory = SearchCategories[0];
 
         // Tự động load toàn bộ sách ngay khi khởi tạo ViewModel
@@ -117,8 +119,20 @@ public partial class CustomerHomepageViewModel : BaseViewModel
     }
 
     [RelayCommand]
-    private void AddToCart(BookDto book)
+    private async Task AddToCart(BookDto? book)
     {
-        // TODO: Gọi CartService / API thêm sách vào giỏ hàng
+        if (book is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _cartViewModel.AddBookAsync(book);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Không thể lưu sách vào giỏ hàng. Chi tiết: {ex.Message}";
+        }
     }
 }

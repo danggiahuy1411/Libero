@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Libero.Services;
 using Libero.Shared.DTOs;
 using Libero.Shared.Models;
 using System;
@@ -7,6 +8,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Libero.ViewModels;
 
@@ -38,11 +40,17 @@ public partial class CartItemModel : ObservableObject
 
 public partial class CustomerCartViewModel : BaseViewModel
 {
+    private readonly ICartApiService _cartService;
+    private readonly IUserSessionService _userSession;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TotalQuantity))]
     [NotifyPropertyChangedFor(nameof(TotalPrice))]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     private ObservableCollection<CartItemModel> _cartItems = [];
+
+    [ObservableProperty]
+    private string _errorMessage = string.Empty;
 
     public int TotalQuantity => CartItems.Sum(x => x.Quantity);
 
@@ -50,73 +58,143 @@ public partial class CustomerCartViewModel : BaseViewModel
 
     public bool IsEmpty => CartItems.Count == 0;
 
-    public CustomerCartViewModel()
+    public CustomerCartViewModel(ICartApiService cartService, IUserSessionService userSession)
     {
+        _cartService = cartService;
+        _userSession = userSession;
         CartItems.CollectionChanged += OnCartItemsCollectionChanged;
     }
 
-    public void AddBook(BookDto book, int quantity = 1)
+    public async Task LoadCartAsync()
+    {
+        ErrorMessage = string.Empty;
+        try
+        {
+            var items = await _cartService.GetCartItemsAsync(GetUserId());
+            CartItems = new ObservableCollection<CartItemModel>(
+                items.Select(item => new CartItemModel(item.Book, item.Quantity)));
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Không thể tải giỏ hàng từ cơ sở dữ liệu. Chi tiết: {ex.Message}";
+        }
+    }
+
+    public async Task AddBookAsync(BookDto book, int quantity = 1)
     {
         if (book is null || quantity <= 0)
         {
             return;
         }
 
+        ErrorMessage = string.Empty;
+        await _cartService.AddItemAsync(GetUserId(), book.Id, quantity);
+
         var existing = CartItems.FirstOrDefault(x => x.Book.Id == book.Id);
         if (existing is not null)
         {
             existing.Quantity += quantity;
-            RecalculateSummary();
-            return;
         }
-
-        CartItems.Add(new CartItemModel(book, quantity));
+        else
+        {
+            CartItems.Add(new CartItemModel(book, quantity));
+        }
     }
 
     [RelayCommand]
-    private void IncreaseQuantity(CartItemModel? item)
+    private async Task IncreaseQuantity(CartItemModel? item)
     {
         if (item is null)
         {
+            return;
+        }
+
+        ErrorMessage = string.Empty;
+        try
+        {
+            await _cartService.UpdateItemAsync(GetUserId(), item.Book.Id, item.Quantity + 1);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Không thể cập nhật số lượng trong cơ sở dữ liệu. Chi tiết: {ex.Message}";
             return;
         }
 
         item.Quantity++;
-        RecalculateSummary();
     }
 
     [RelayCommand]
-    private void DecreaseQuantity(CartItemModel? item)
+    private async Task DecreaseQuantity(CartItemModel? item)
     {
         if (item is null)
         {
+            return;
+        }
+
+        ErrorMessage = string.Empty;
+        try
+        {
+            if (item.Quantity > 1)
+            {
+                await _cartService.UpdateItemAsync(GetUserId(), item.Book.Id, item.Quantity - 1);
+            }
+            else
+            {
+                await _cartService.RemoveItemAsync(GetUserId(), item.Book.Id);
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Không thể cập nhật giỏ hàng trong cơ sở dữ liệu. Chi tiết: {ex.Message}";
             return;
         }
 
         if (item.Quantity > 1)
         {
             item.Quantity--;
-            RecalculateSummary();
-            return;
         }
-
-        CartItems.Remove(item);
+        else
+        {
+            CartItems.Remove(item);
+        }
     }
 
     [RelayCommand]
-    private void RemoveItem(CartItemModel? item)
+    private async Task RemoveItem(CartItemModel? item)
     {
         if (item is null)
         {
             return;
         }
 
+        ErrorMessage = string.Empty;
+        try
+        {
+            await _cartService.RemoveItemAsync(GetUserId(), item.Book.Id);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Không thể xóa sách khỏi giỏ hàng trong cơ sở dữ liệu. Chi tiết: {ex.Message}";
+            return;
+        }
+
         CartItems.Remove(item);
     }
 
     [RelayCommand]
-    private void ClearCart()
+    private async Task ClearCart()
     {
+        ErrorMessage = string.Empty;
+        try
+        {
+            await _cartService.ClearCartAsync(GetUserId());
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Không thể xóa giỏ hàng trong cơ sở dữ liệu. Chi tiết: {ex.Message}";
+            return;
+        }
+
         CartItems.Clear();
     }
 
@@ -185,5 +263,15 @@ public partial class CustomerCartViewModel : BaseViewModel
         OnPropertyChanged(nameof(TotalQuantity));
         OnPropertyChanged(nameof(TotalPrice));
         OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    private int GetUserId()
+    {
+        if (_userSession.UserId <= 0)
+        {
+            throw new InvalidOperationException("Vui lòng đăng nhập trước khi sử dụng giỏ hàng.");
+        }
+
+        return _userSession.UserId;
     }
 }

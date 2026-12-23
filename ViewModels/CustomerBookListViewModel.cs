@@ -96,13 +96,20 @@ public partial class CustomerBookListViewModel : BaseViewModel
     }
 
     [RelayCommand]
-    private void AddToCart(BookDto? book)
+    private async Task AddToCart(BookDto? book)
     {
         if (book is null)
         {
             return;
         }
 
-        _cartViewModel.AddBook(book);
+        try
+        {
+            await _cartViewModel.AddBookAsync(book);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Không thể lưu sách vào giỏ hàng. Chi tiết: {ex.Message}";
+        }
     }
 }
