@@ -35,7 +35,7 @@ public class BooksController : ControllerBase
     private IQueryable<BookDto> Catalog => _context.Books
             .AsNoTracking()
             .Where(b => b.IsActive)
-            .OrderByDescending(b => b.CreatedAt)
+            .OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id)
             .Select(b => new BookDto
             {
                 Id = b.Id,

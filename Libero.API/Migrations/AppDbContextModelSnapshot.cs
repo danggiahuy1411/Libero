@@ -297,7 +297,10 @@ namespace Libero.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId")
+                        .HasFilter("NOT \"IsRead\"");
+
+                    b.HasIndex("UserId", "Id");
 
                     b.ToTable("Notifications");
                 });
@@ -355,11 +358,11 @@ namespace Libero.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CustomerId");
-
                     b.HasIndex("OrderDate");
 
                     b.HasIndex("ProcessedByStaffId");
+
+                    b.HasIndex("CustomerId", "Id");
 
                     b.ToTable("Orders");
                 });

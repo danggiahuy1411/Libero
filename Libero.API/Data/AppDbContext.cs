@@ -35,6 +35,9 @@ namespace Libero.API.Data
                 .HasForeignKey(a => a.ActorId).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<OrderEvent>().HasIndex(e => new { e.Status, e.CreatedAt });
             modelBuilder.Entity<Order>().HasIndex(o => o.OrderDate);
+            modelBuilder.Entity<Order>().HasIndex(o => new { o.CustomerId, o.Id });
+            modelBuilder.Entity<Notification>().HasIndex(n => new { n.UserId, n.Id });
+            modelBuilder.Entity<Notification>().HasIndex(n => n.UserId).HasFilter("NOT \"IsRead\"");
             modelBuilder.Entity<Role>().HasData(
                 new Role { Id = 1, RoleName = "Customer" },
                 new Role { Id = 2, RoleName = "Staff" },
