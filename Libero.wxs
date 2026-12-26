@@ -1,0 +1,20 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Libero" Manufacturer="Libero" Version="$(var.Version)" Language="1033"
+           UpgradeCode="B9878F19-B2C1-4D82-B7A6-28F70846919D" Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Libero is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="medium" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Libero" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="Shortcut" Guid="9D33A509-069F-4C9B-A953-268A15E50500">
+        <Shortcut Id="Launch" Name="Libero" Target="[INSTALLFOLDER]Libero.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\Libero" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Client" Title="Libero">
+      <ComponentRef Id="Shortcut" />
+      <Files Include="$(var.Source)\**" Directory="INSTALLFOLDER" />
+    </Feature>
+  </Package>
+</Wix>
