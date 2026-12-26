@@ -41,8 +41,12 @@ builder.Services.AddOpenApi();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Configure DefaultConnection or run dev.ps1 for local development.");
+// Leave PostgreSQL capacity for health checks, backups and administrative connections.
+var database = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+if (!database.ShouldSerialize("Maximum Pool Size"))
+    database.MaxPoolSize = 60;
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(connectionString));
+    options.UseNpgsql(database.ConnectionString));
 
 var app = builder.Build();
 

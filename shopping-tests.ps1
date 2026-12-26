@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([switch]$WithWpf, [switch]$AuthOnly)
+param([switch]$WithWpf, [switch]$AuthOnly, [switch]$LoadTest)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $db = 'shoptest_' + [guid]::NewGuid().ToString('N')
@@ -34,7 +34,8 @@ if ($LASTEXITCODE) { throw 'Docker unavailable' }
 docker compose exec -T db createdb -U libero $db
 if ($LASTEXITCODE) { throw 'Database setup failed' }
 try {
-    $start = [Diagnostics.ProcessStartInfo]::new((Resolve-Path Libero.API/bin/Debug/net10.0/Libero.API.exe).Path)
+    $configuration = if ($LoadTest) { 'Release' } else { 'Debug' }
+    $start = [Diagnostics.ProcessStartInfo]::new((Resolve-Path Libero.API/bin/$configuration/net10.0/Libero.API.exe).Path)
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $true
     $start.Environment['ASPNETCORE_ENVIRONMENT'] = 'Development'
@@ -51,6 +52,10 @@ try {
     }
     if ($api.HasExited -or $i -eq 60) { throw 'Test API unavailable' }
     Assert-Equal (Test-Api GET /health 200).status ready
+    if ($LoadTest) {
+        & "$PSScriptRoot/tests/load.ps1"
+        return
+    }
     if ($AuthOnly) {
         & "$PSScriptRoot/smoke.ps1" -TestDatabase $db
         return
