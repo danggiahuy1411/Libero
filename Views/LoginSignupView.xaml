@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="Libero.Views.LoginSignupView"
+<UserControl x:Class="Libero.Views.LoginSignupView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
@@ -90,7 +90,7 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Giờ mở cửa thư viện" FontFamily="Arial" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource SidebarTextBrush}" Margin="10,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Giờ mở cửa nhà sách" FontFamily="Arial" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource SidebarTextBrush}" Margin="10,0" VerticalAlignment="Center"/>
 
                                     <TextBlock Text="{Binding StatusText}" FontSize="15" FontWeight="SemiBold" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="5">
                                         <TextBlock.Style>
@@ -161,14 +161,14 @@
                                 <TextBox x:Name="txtAccount"
                                          Style="{StaticResource AuthTextBoxStyle}"
                                          Text="{Binding Account, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"
-                                         materialDesign:HintAssist.Hint="Nguyễn Văn A"
+                                         materialDesign:HintAssist.Hint="Tên đăng nhập hoặc số điện thoại"
                                          materialDesign:TextFieldAssist.LeadingIcon="AccountOutline"/>
 
                                 <Label Content="_Mật khẩu" Style="{StaticResource FormLabelStyle}" Target="{Binding ElementName=txtPassword}"/>
                                 <PasswordBox x:Name="txtPassword"
                                              Style="{StaticResource AuthPasswordBoxStyle}"
                                              materialDesign:PasswordBoxAssist.Password="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"
-                                             materialDesign:HintAssist.Hint="Password"/>
+                                             materialDesign:HintAssist.Hint="Mật khẩu"/>
                             </StackPanel>
 
                             <Button Content="Đăng nhập"
@@ -183,7 +183,7 @@
                                 <TextBox x:Name="txtRegAccount"
                                          Style="{StaticResource AuthTextBoxStyle}"
                                          Text="{Binding RegAccount, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"
-                                         materialDesign:HintAssist.Hint="Nguyễn Văn A"
+                                         materialDesign:HintAssist.Hint="Tên đăng nhập hoặc số điện thoại"
                                          materialDesign:TextFieldAssist.LeadingIcon="AccountOutline"/>
 
                                 <Label Content="_Số điện thoại" Style="{StaticResource FormLabelStyle}" Target="{Binding ElementName=txtRegPhone}"/>
@@ -197,13 +197,13 @@
                                 <PasswordBox x:Name="txtRegPassword"
                                              Style="{StaticResource AuthPasswordBoxStyle}"
                                              materialDesign:PasswordBoxAssist.Password="{Binding RegPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"
-                                             materialDesign:HintAssist.Hint="Password"/>
+                                             materialDesign:HintAssist.Hint="Mật khẩu"/>
 
                                 <Label Content="_Nhập lại mật khẩu" Style="{StaticResource FormLabelStyle}" Target="{Binding ElementName=txtConfirmPassword}"/>
                                 <PasswordBox x:Name="txtConfirmPassword"
                                              Style="{StaticResource AuthPasswordBoxStyle}"
                                              materialDesign:PasswordBoxAssist.Password="{Binding ConfirmPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"
-                                             materialDesign:HintAssist.Hint="Password"/>
+                                             materialDesign:HintAssist.Hint="Mật khẩu"/>
                             </StackPanel>
 
                             <Button Content="Tạo tài khoản"

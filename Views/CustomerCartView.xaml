@@ -16,13 +16,13 @@
     </UserControl.Resources>
 
     <Grid IsEnabled="{Binding Ready}">
-        <controls:SharedBackground/>
+
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="28" MaxWidth="1240">
-                <StackPanel Margin="0,28,0,0">
+                <StackPanel Margin="0,0,0,0">
                     <DockPanel Margin="0,0,0,18">
                         <TextBlock DockPanel.Dock="Left"
-                                   Text="Sách trong giỏ hàng"
+                                   Text="Giỏ hàng" Margin="0,0,16,0"
                                    FontFamily="Lora, Georgia"
                                    FontSize="22"
                                    FontWeight="Bold"

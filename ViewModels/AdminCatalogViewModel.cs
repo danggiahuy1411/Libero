@@ -93,7 +93,7 @@ public partial class AdminCatalogViewModel : RemotePage
     {
         if (Selected is not { } item) { Message = "Chọn mục cần xóa."; return; }
         if (item.BookCount != 0) { Message = "Hãy chuyển các sách sang mục khác trước khi xóa."; return; }
-        if (MessageBox.Show($"Xóa “{item.Name}”?", "Xác nhận", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        if (!Feedback.Confirm($"Xóa “{item.Name}”?", "Xác nhận")) return;
         await api.DeleteTerm(Kind, item);
         await Load();
         Message = $"Đã xóa {item.Name}.";

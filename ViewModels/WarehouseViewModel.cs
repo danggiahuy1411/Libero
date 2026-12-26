@@ -97,7 +97,7 @@ public partial class WarehouseViewModel : StaffPage
             return;
         }
         if (Selected?.IsActive == true && !Draft.IsActive &&
-            MessageBox.Show($"Ngừng bán “{Selected.Title}”?", "Kho sách", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+            !Feedback.Confirm($"Ngừng bán “{Selected.Title}”?", "Kho sách"))
             return;
         var id = await Api.Save(Selected?.Id, Draft);
         Query = "";
@@ -125,8 +125,8 @@ public partial class WarehouseViewModel : StaffPage
             Message = "Số lượng phải thay đổi và tồn kho không được âm.";
             return;
         }
-        if (MessageBox.Show($"{book.Title}\nTồn kho: {book.StockQuantity} → {next} cuốn\n{Reason}",
-            Operation, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (!Feedback.Confirm($"{book.Title}\nTồn kho: {book.StockQuantity} → {next} cuốn\n{Reason}",
+            Operation)) return;
         await Api.Adjust(book.Id, new StockChange(delta, $"{Operation} · {Reason.Trim()}", book.Revision));
         await Reload(book.Id);
         Message = $"Đã cập nhật sách #{book.Id}. Tồn kho còn {next} cuốn.";

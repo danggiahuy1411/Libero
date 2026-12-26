@@ -17,7 +17,8 @@ public partial class CustomerCartViewModel : BaseViewModel
     [NotifyPropertyChangedFor(nameof(TotalPrice), nameof(TotalQuantity), nameof(CanCheckout))]
     private List<CartLine> cartItems = [];
 
-    [ObservableProperty] private bool ready;
+    public override bool Busy => !Ready;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Busy))] private bool ready;
     [ObservableProperty] private string message = "";
     [ObservableProperty] private string receiverName;
     [ObservableProperty] private string phone;
@@ -87,8 +88,7 @@ public partial class CustomerCartViewModel : BaseViewModel
     [RelayCommand]
     private async Task ClearCart()
     {
-        if (CartItems.Count > 0 && MessageBox.Show("Xóa tất cả sách khỏi giỏ?", "Giỏ hàng",
-            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+        if (CartItems.Count > 0 && Feedback.Confirm("Xóa tất cả sách khỏi giỏ?", "Giỏ hàng"))
             await Update(_shop.Clear);
     }
 
@@ -112,12 +112,11 @@ public partial class CustomerCartViewModel : BaseViewModel
 
         var summary = $"{request.ReceiverName} · {request.Phone}\n{request.ShippingAddress}\n\n" +
             $"{TotalQuantity} cuốn · Thanh toán khi nhận hàng: {TotalPrice:N0} đ";
-        if (MessageBox.Show(summary, "Xác nhận đặt hàng", MessageBoxButton.OKCancel,
-            MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (!Feedback.Confirm(summary, "Xác nhận đặt hàng")) return;
         var id = await _shop.Checkout(request);
         CartItems = [];
         Note = "";
         Message = $"Đã đặt đơn #{id}. Xem trạng thái trong mục Đơn mua.";
-        if (_session.Token == _token) MessageBox.Show(Message, "Đặt hàng thành công");
+        if (_session.Token == _token) Feedback.Show(Message);
     });
 }

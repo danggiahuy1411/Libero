@@ -245,7 +245,7 @@ public partial class LoginSignupViewModel : BaseViewModel
     [NotifyPropertyChangedFor(nameof(StatusText))]
     private bool _isOperating;
 
-    public string StatusText => IsOperating ? "Active" : "Inactive";
+    public string StatusText => IsOperating ? "Đang mở" : "Đã đóng";
 
     partial void OnOpenHoursChanged(string value) => CheckOperatingStatus();
     partial void OnCloseHoursChanged(string value) => CheckOperatingStatus();

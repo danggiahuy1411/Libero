@@ -1,0 +1,79 @@
+using System.IO;
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Libero;
+using Libero.Services;
+using Libero.ViewModels;
+using Libero.Views;
+using Microsoft.Extensions.DependencyInjection;
+
+internal static class Preview
+{
+    public static void Run(HttpClient http)
+    {
+        var services = new ServiceCollection();
+        App.ConfigureServices(services);
+        services.AddSingleton(http);
+        services.AddSingleton<IThemeService>(new ThemeService(false));
+        using var provider = services.BuildServiceProvider();
+        var session = provider.GetRequiredService<IUserSessionService>();
+        var nav = provider.GetRequiredService<INavigationService>();
+        var main = provider.GetRequiredService<MainViewModel>();
+        var window = provider.GetRequiredService<MainWindow>();
+        window.DataContext = main;
+        window.Opacity = 0;
+        window.ShowInTaskbar = false;
+        window.ShowActivated = false;
+        window.Show();
+        var dir = Directory.CreateDirectory("obj/previews");
+        void Capture(string key)
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                window.UpdateLayout();
+                Thread.Sleep(30);
+            }
+            var root = (FrameworkElement)window.Content;
+            var image = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            image.Render(root);
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(image));
+            using var file = File.Create(Path.Combine(dir.FullName, key + ".png"));
+            png.Save(file);
+            Console.WriteLine("Rendered " + key);
+        }
+        foreach (var mode in new[] { "light", "dark" })
+        {
+            if (mode == "dark") main.ToggleThemeCommand.Execute(null);
+            window.Width = mode == "dark" ? 840 : 1280;
+            window.Height = mode == "dark" ? 620 : 820;
+            if (mode == "dark") nav.NavigateTo<LoginSignupViewModel>();
+            Capture(mode + "-login");
+            foreach (var role in new[] { "Customer", "Staff", "Admin" })
+            {
+                session.UserId = 10;
+                session.UserName = "Nguyễn Thanh Hương";
+                session.UserInitials = "TH";
+                session.CurrentRole = role;
+                session.Token = "preview";
+                nav.NavigateTo<ShellViewModel>();
+                var shell = (ShellViewModel)nav.CurrentViewModel!;
+                foreach (var page in shell.NavigationItems)
+                {
+                    shell.NavigateCommand.Execute(page.PageKey);
+                    Capture(mode + "-" + page.PageKey);
+                }
+                if (role == "Admin")
+                {
+                    shell.Mail.IsOpen = true;
+                    Capture(mode + "-inbox");
+                }
+            }
+        }
+        window.Close();
+    }
+}

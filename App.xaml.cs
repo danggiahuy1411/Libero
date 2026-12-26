@@ -17,7 +17,7 @@ public partial class App : Application
         _serviceProvider = services.BuildServiceProvider();
     }
 
-    private void ConfigureServices(ServiceCollection services)
+    public static void ConfigureServices(ServiceCollection services)
     {
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IThemeService, ThemeService>();
@@ -40,6 +40,7 @@ public partial class App : Application
         services.AddSingleton<ShoppingService>();
         services.AddTransient<CustomerCartViewModel>();
         services.AddTransient<CustomerOrdersViewModel>();
+        services.AddTransient<InboxViewModel>();
         services.AddSingleton<StaffService>();
         services.AddTransient<WarehouseViewModel>();
         services.AddTransient<StockHistoryViewModel>();

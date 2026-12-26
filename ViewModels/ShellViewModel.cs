@@ -12,6 +12,10 @@ namespace Libero.ViewModels;
 
 public partial class ShellViewModel : BaseViewModel
 {
+    public InboxViewModel Mail { get; }
+    public string PageTitle => NavigationItems.FirstOrDefault(i => i.PageKey == CurrentPageKey)?.Title ?? "Libero";
+    partial void OnCurrentPageKeyChanged(string value) => OnPropertyChanged(nameof(PageTitle));
+
     private readonly INavigationService _navigationService;
     private readonly IServiceProvider _serviceProvider;
     private readonly IUserSessionService _userSession;
@@ -41,6 +45,7 @@ public partial class ShellViewModel : BaseViewModel
     {
         _navigationService = navigationService;
         _serviceProvider = serviceProvider;
+        Mail = serviceProvider.GetRequiredService<InboxViewModel>();
         _userSession = userSession;
 
         UserName = userSession.UserName;
@@ -119,6 +124,8 @@ public partial class ShellViewModel : BaseViewModel
     {
         if (string.IsNullOrWhiteSpace(pageKey)) return;
 
+        if (!NavigationItems.Any(n => n.PageKey == pageKey)) return;
+        Mail.IsOpen = false;
         CurrentPageKey = pageKey;
 
         CurrentPageViewModel = pageKey switch

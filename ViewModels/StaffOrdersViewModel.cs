@@ -76,9 +76,8 @@ public partial class StaffOrdersViewModel : StaffPage
         }
         var next = cancel ? "Cancelled" : row.Next!;
         var caption = cancel ? "Hủy đơn và hoàn kho" : row.Action;
-        if (MessageBox.Show($"Đơn #{row.Order.Id} · {row.Recipient}\n{row.Order.TotalPrice:N0} đ\n" +
-            (cancel ? Reason : caption), caption, MessageBoxButton.OKCancel,
-            MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (!Feedback.Confirm($"Đơn #{row.Order.Id} · {row.Recipient}\n{row.Order.TotalPrice:N0} đ\n" +
+            (cancel ? Reason : caption), caption)) return;
         await Api.Process(row.Order.Id, new Transition(row.Order.Status, next, cancel ? Reason.Trim() : null));
         await Load();
         Message = $"Đơn #{row.Order.Id} · {StaffOrderRow.Label(next)}";

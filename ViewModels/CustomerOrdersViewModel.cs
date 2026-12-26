@@ -26,7 +26,8 @@ public partial class CustomerOrdersViewModel : BaseViewModel
     private readonly ShoppingService _shop;
     [ObservableProperty] private List<OrderCard> orders = [];
     [ObservableProperty] private string message = "";
-    [ObservableProperty] private bool ready = true;
+    public override bool Busy => !Ready;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Busy))] private bool ready = true;
 
     public CustomerOrdersViewModel(ShoppingService shop)
     {
@@ -39,8 +40,7 @@ public partial class CustomerOrdersViewModel : BaseViewModel
     [RelayCommand]
     private async Task Cancel(OrderCard card)
     {
-        if (card.CanCancel && MessageBox.Show($"Hủy đơn #{card.Order.Id}?", "Xác nhận hủy đơn",
-            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+        if (card.CanCancel && Feedback.Confirm($"Hủy đơn #{card.Order.Id}?", "Xác nhận hủy đơn"))
             await Load(card.Order.Id);
     }
 

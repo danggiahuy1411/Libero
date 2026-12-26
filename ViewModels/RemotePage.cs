@@ -7,7 +7,8 @@ namespace Libero.ViewModels;
 
 public abstract partial class RemotePage : BaseViewModel
 {
-    [ObservableProperty] private bool ready = true;
+    public override bool Busy => !Ready;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Busy))] private bool ready = true;
     [ObservableProperty] private string message = "";
     protected abstract Task Load();
 

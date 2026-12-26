@@ -14,7 +14,7 @@
             <TextBox md:HintAssist.Hint="Tìm mã sách, tên, tác giả hoặc danh mục" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,0"/>
         </DockPanel>
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-            <Grid MinWidth="660">
+            <Grid MinWidth="615">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="2*"/>
                     <ColumnDefinition Width="3*"/>

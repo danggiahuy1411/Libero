@@ -85,8 +85,8 @@ public partial class AdminUsersViewModel : RemotePage
         if (Selected is not { } user || !Editable) return;
         if (Role == user.RoleName && Active == user.IsActive) { Message = "Chưa có thay đổi."; return; }
         var state = Active ? "Hoạt động" : "Khóa tài khoản";
-        if (MessageBox.Show($"{user.Username} · {Role} · {state}\nCác phiên hiện tại sẽ hết hiệu lực.",
-            "Xác nhận thay đổi quyền", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
+        if (!Feedback.Confirm($"{user.Username} · {Role} · {state}\nCác phiên hiện tại sẽ hết hiệu lực.",
+            "Xác nhận thay đổi quyền")) return;
         await api.Access(user.Id, new ChangeAccess(Role, Active, user.AccessVersion));
         await Load();
         Message = $"Đã cập nhật quyền cho {user.Username}.";

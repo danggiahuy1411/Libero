@@ -16,6 +16,8 @@ internal sealed class Program : HttpMessageHandler
 {
     private static readonly BookDto Book = new() { Id = 1, Author = "Author", Title = "Test book", Price = 12000, StockQuantity = 4, IsActive = true };
 
+    public BookDto[]? Inventory { get; set; }
+    public SalesReport? Report { get; set; }
     private int? lastQuantity;
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
@@ -35,7 +37,14 @@ internal sealed class Program : HttpMessageHandler
             "/api/staff/orders" => new[] { new StaffOrder(new Purchase(10, DateTime.UtcNow, "Pending",
                 24000, "Customer", "0901234567", "HCM", null, "COD", [new OrderLine(1, Book.Title, 2, Book.Price)]),
                 "buyer", null, [new StatusEntry(DateTime.UtcNow, "buyer", "Pending", null)]) },
-            "/api/books" => new[] { Book },
+            "/api/books" => Inventory ?? new[] { Book },
+            "/api/notifications" => new Inbox(1, [new Notice(1, "Cập nhật đơn #10",
+                "Nhà sách đã xác nhận đơn hàng.", "order", false, DateTime.UtcNow)]),
+            "/api/admin/reports" => Report!,
+            "/api/admin/catalog" => new CatalogSetup([new Taxon(1, "Sách tổng hợp", 24)],
+                [new Taxon(1, "Văn học", 1)], [new ClassifiedBook(1, Book.Title, 1, [1], Guid.NewGuid())]),
+            "/api/users" => new[] { new AdminUser(1, "demo.staff", "Nguyễn Hà My", "0901234567",
+                "staff@example.org", DateTime.UtcNow, "Staff", true, Guid.NewGuid()) },
             "/api/cart" => new[] { new CartLine(Book, 2) },
             "/api/orders" => new[] { new Purchase(10, DateTime.UtcNow, "Pending", 24000, "Customer",
                 "0901234567", "HCM", null, "COD", [new OrderLine(1, Book.Title, 2, Book.Price)]) },
@@ -164,6 +173,20 @@ internal sealed class Program : HttpMessageHandler
                 Enumerable.Range(0, 31).Select(i => new SalesPoint(date.AddDays(i), i == 0 ? 12000 : 0, i == 0 ? 1 : 0)).ToList(),
                 [new ProductSales(1, "Tiếng Việt · Đường về nhà", 1, 12000)], [new StaffSales("employee", 1, 12000)],
                 [new StockSummary("Văn học", 1, 5, 1, 0, 60000)], []);
+            if (args.Contains("--preview"))
+            {
+                handler.Report = sample with
+                {
+                    Trend = sample.Trend.Select((p, i) => p with { Revenue = 50000 * (i * 7 % 13), Sales = i % 4 }).ToList()
+                };
+                handler.Inventory = System.Text.Json.JsonSerializer.Deserialize<BookDto[]>(File.ReadAllText("Libero.API/Data/books.json"))!;
+                int id = 0;
+                foreach (var b in handler.Inventory) { b.Id = ++id; b.Category = "Sách tổng hợp"; b.IsActive = true; }
+                Preview.Run(http);
+                window.Close();
+                app.Shutdown();
+                return 0;
+            }
             VerifyExports(sample);
             Render(new CustomerHomepageViewModel(books, shop), 2);
             Render(new CustomerBookListViewModel(books, shop), 2);

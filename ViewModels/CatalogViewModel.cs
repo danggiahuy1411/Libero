@@ -17,7 +17,7 @@ public abstract partial class CatalogViewModel(ShoppingService shopping) : BaseV
             var dialog = new BookDetailsWindow { Owner = Application.Current.MainWindow, DataContext = details };
             if (dialog.ShowDialog() == true) await AddToCart(details);
         }
-        catch (Exception ex) { MessageBox.Show(ShoppingService.Error(ex), "Libero"); }
+        catch (Exception ex) { Feedback.Show(ShoppingService.Error(ex)); }
     }
 
     [RelayCommand]
@@ -26,8 +26,8 @@ public abstract partial class CatalogViewModel(ShoppingService shopping) : BaseV
         try
         {
             await shopping.Add(book.Id);
-            MessageBox.Show($"Đã thêm “{book.Title}” vào giỏ hàng.", "Libero");
+            Feedback.Show($"Đã thêm “{book.Title}” vào giỏ hàng.");
         }
-        catch (Exception ex) { MessageBox.Show(ShoppingService.Error(ex), "Giỏ hàng"); }
+        catch (Exception ex) { Feedback.Show(ShoppingService.Error(ex)); }
     }
 }
