@@ -203,3 +203,56 @@ docker compose @stack exec -T backup pg_restore -e -d $check "/backups/$latest"
 if ($LASTEXITCODE) { throw 'Phục hồi thất bại' }
 docker compose @stack exec -T backup psql -d $check -c 'SELECT count(*) FROM "Orders"'
 ```
+
+## Phát hành và triển khai qua HTTPS
+
+### Ký bộ cài trên Windows
+
+Cài Windows SDK có SignTool. Sau khi tạo MSI, dùng chứng thư Code Signing còn hạn có khóa riêng trong Current User → Personal. Cấu hình biến môi trường `LIBERO_SIGNER` bằng thumbprint của chứng thư và `LIBERO_TIMESTAMP_URL` bằng URL HTTPS của dịch vụ đóng dấu thời gian RFC 3161 do nhà cung cấp chỉ định.
+
+```powershell
+./sign-msi.ps1 -Thumbprint $env:LIBERO_SIGNER -TimestampUrl $env:LIBERO_TIMESTAMP_URL
+./installer-tests.ps1 -Variant signed
+```
+
+Phát hành tệp `out/Libero-1.0.0-x64-signed.msi` kèm mã SHA-256 sau khi xác minh chữ ký và dấu thời gian. Lệnh `./sign-msi.ps1 -TestOnly` tạo bản `-TEST.msi` bằng chứng thư tạm, không có dấu thời gian và không được Windows tin cậy. Chỉ dùng bản này để kiểm thử.
+
+### Chuẩn bị máy chủ
+
+Dùng máy Linux chạy Docker Compose hỗ trợ `!reset` và `!override`. Trỏ DNS của tên miền tới máy chủ, mở cổng TCP 80 và 443 cho Caddy. Mạng nội bộ `172.29.83.0/24` phải còn trống. Lấy mã nguồn nhánh `huong`. Tạo `.env.release` với hai mật khẩu ngẫu nhiên riêng như ở phần khởi tạo nhà sách. Bổ sung ba dòng sau với thông tin thật.
+
+```dotenv
+LIBERO_DOMAIN=books.example.org
+LIBERO_MAIL_FROM=system@example.org
+LIBERO_MAIL_TO=ops@example.org
+```
+
+Tạo thư mục riêng `secrets` cạnh `.env.release`. Chỉ người vận hành được đọc cấu hình. Không đưa thông tin đăng nhập vào Git.
+
+- `secrets/rclone.conf` là cấu hình do `rclone config` tạo. Tạo kết nối tới kho ngoài máy chủ, chẳng hạn S3 hoặc WebDAV qua HTTPS. Sau đó tạo remote tên `vault`, loại `crypt`, trỏ đến một thư mục riêng trên kết nối đó. Giữ bản cấu hình cùng mật khẩu mã hóa trong két mật khẩu độc lập để có thể khôi phục khi mất máy chủ. Tệp dùng cú pháp INI, lưu với xuống dòng LF.
+- `secrets/smtp.conf` là cấu hình curl cho SMTP có TLS. Dùng tài khoản được phép gửi từ địa chỉ đã khai báo. Thay các giá trị minh họa dưới đây.
+
+```text
+url = "smtps://smtp.example.org:465"
+user = "system@example.org:APP_PASSWORD"
+```
+
+Chạy lệnh sau tại thư mục dự án trên máy chủ.
+
+```sh
+sh ops/deploy.sh
+```
+
+Caddy quản lý chứng thư HTTPS trong volume `certificates`. API chỉ phục vụ trong mạng Docker. Máy khách đặt `LIBERO_API_URL` theo tên miền HTTPS. Sau lần đăng nhập đầu tiên, đổi mật khẩu Admin, bỏ dòng `LIBERO_INITIAL_ADMIN_PASSWORD` và chạy lại `sh ops/deploy.sh`. Khi vận hành cấu hình công khai, luôn dùng cả hai tệp Compose để tránh chuyển nhầm về cấu hình nội bộ.
+
+```sh
+docker compose --env-file .env.release -f compose.release.yaml -f compose.public.yaml logs --tail 30 gateway offsite alerts
+```
+
+### Sao lưu ngoài máy và email
+
+Dịch vụ `offsite` quét các bản sao mỗi 5 phút. Sau khi tải lên, dịch vụ đọc lại dữ liệu qua remote mã hóa và đối chiếu trước khi ghi nhận thành công. Xóa bản cũ trên máy chủ không xóa bản đã gửi đi. Cấu hình thời hạn lưu, phiên bản và quyền xóa tại nhà cung cấp lưu trữ. Nếu đổi kho, cần tạo lại các biên nhận trong volume `receipts` cho đích mới.
+
+Trên máy khôi phục có rclone và cấu hình dự phòng, liệt kê bằng `rclone --config secrets/rclone.conf lsf vault:libero`, sau đó dùng `rclone --config secrets/rclone.conf copyto vault:libero/TEN_TEP.dump restored.dump`. Nạp `restored.dump` vào database trống bằng `pg_restore -e` và đối chiếu trước khi chuyển sang sử dụng.
+
+Dịch vụ `alerts` gửi email khi trạng thái thay đổi, bao gồm mất API, lỗi cơ sở dữ liệu, bản sao quá hạn, lỗi đồng bộ, mất HTTPS và phục hồi. Nếu gửi lỗi, dịch vụ thử lại sau 30 giây. Khi toàn bộ máy chủ hoặc đường truyền ngừng hoạt động, cần thêm bộ giám sát độc lập bên ngoài để phát hiện sự cố.
