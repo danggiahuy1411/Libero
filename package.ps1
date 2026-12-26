@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([switch]$FrameworkDependent, [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version='1.2.0')
+param([switch]$FrameworkDependent, [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version='1.3.0')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $kind = if ($FrameworkDependent) { 'desktop-runtime' } else { 'standalone' }

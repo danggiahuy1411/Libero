@@ -39,7 +39,7 @@ API kiểm tra phiên và vai trò trên từng yêu cầu. Phiên có hiệu l�
 
 ### Ưu đãi, thanh toán và hậu mãi
 
-Mở **Dịch vụ** trên thanh công cụ để xem điểm, danh sách ưu đãi và trạng thái từng yêu cầu. Admin tạo hoặc cập nhật mã gồm 3–20 chữ in hoa và số, mức giảm 1–90%, giá trị tiền sách tối thiểu và ngày cuối theo giờ Việt Nam. Mỗi tài khoản dùng một lần cho mỗi mã, đơn hủy được dùng lại. Tiền giảm làm tròn xuống đến đồng.
+Mở **Dịch vụ** trên thanh công cụ để xem điểm, danh sách ưu đãi và trạng thái từng yêu cầu. Admin tạo hoặc cập nhật mã gồm 3–20 chữ in hoa và số, mức giảm 1–90%, giá trị tiền sách tối thiểu và ngày cuối theo giờ Việt Nam. Chọn phạm vi toàn cửa hàng, một mã sách hoặc một mã danh mục. Mức tối thiểu và tỷ lệ giảm chỉ tính trên các sách thuộc phạm vi. Mỗi tài khoản dùng một lần cho mỗi mã, đơn hủy được dùng lại. Tiền giảm làm tròn xuống đến đồng.
 
 | Hạng | Điểm tích lũy | Phí giao nhanh |
 | --- | --- | --- |
@@ -50,8 +50,22 @@ Mở **Dịch vụ** trên thanh công cụ để xem điểm, danh sách ưu đ
 Mỗi 10.000 đ trên tổng tiền sách sau giảm của các đơn đã giao được 1 điểm, loại đơn đã hoàn tiền. Điểm dùng để xếp hạng. Giao tiêu chuẩn miễn phí. Giao nhanh miễn phí từ 500.000 đ tiền sách trước ưu đãi.
 
 - **VNPAY** mở trang thanh toán trong trình duyệt. Có thể mở lại từ **Dịch vụ** trong 15 phút. Nhà sách chờ thông báo có chữ ký từ cổng trước khi xác nhận. Đơn chưa thu quá hạn được hủy tự động và hoàn kho. Nếu tiền đến sau hủy, Admin cần đối soát và hoàn lại.
-- **Đổi trả** áp dụng cho cả đơn trong 7 ngày sau khi giao. Khách gửi lý do và chuyển sách về nhà sách. Nhân viên từ chối kèm lý do hoặc xác nhận đã nhận đủ. Chỉ nhập lại kho bán nếu toàn bộ sách còn tốt. Khi đổi, kho xuất đúng đầu sách và số lượng cũ. Nếu trả, Admin hoàn đủ tổng đã thanh toán qua kênh bên ngoài rồi chọn **Đã hoàn tiền** và ghi mã chứng từ. Nút này chỉ ghi sổ.
+- **Đổi trả** trong 7 ngày kể từ khi giao thành công. Khách nhập lý do, chọn số cuốn trên từng dòng và để 0 cho sách giữ lại. Mỗi đơn gửi một yêu cầu. Nhân viên kiểm tra sách, chọn tình trạng chung cho lô nhận hoặc từ chối kèm lý do. Chỉ sách tốt được nhập lại kho bán. Khi đổi, hệ thống xuất đúng số lượng từng đầu sách đã chọn.
+- **Hoàn tiền** theo tiền sách sau ưu đãi, tính theo tỷ lệ số cuốn trả từng dòng và làm tròn xuống đến đồng. Trả cả đơn được hoàn cả phí giao. Admin chuyển tiền qua kênh bên ngoài, nhập mã chứng từ rồi chọn **Đã hoàn tiền** để ghi sổ. Báo cáo, số bán và điểm phản ánh khoản hoàn sau khi ghi sổ.
+- **Phiếu bán hàng** có trong **Dịch vụ → Chi tiết sách · PDF · In** sau khi giao thành công. Khách chỉ xem được đơn của mình. Nhân viên có thể tra theo mã đơn. Phiếu thể hiện từng đầu sách, giảm giá, phí giao và số tiền thực thu sau hoàn. Đây là chứng từ nội bộ, không thay thế hóa đơn thuế.
 - **Đánh giá** cho phép Admin ẩn hoặc hiện lại nhận xét. Nội dung bị ẩn được loại khỏi danh sách công khai và điểm trung bình.
+
+### Vận hành nhà sách
+
+Nhân viên và Admin mở **Dịch vụ → Vận hành**.
+
+1. Admin mở **Nhà cung cấp**, nhập tên, thông tin liên hệ và bật giao dịch. Tắt giao dịch để ngừng nhập hàng mà vẫn giữ các phiếu cũ.
+2. Trong **Nhập kho**, chọn nhà cung cấp và số phiếu, tìm sách bằng mã hoặc tên rồi thêm số lượng và đơn giá. Nếu sách còn tồn và chưa có giá vốn, nhập giá vốn đầu kỳ mỗi cuốn. Kiểm tra từng dòng và tổng tiền trước khi xác nhận. Hệ thống ghi toàn bộ phiếu cùng biến động kho trong một giao dịch. Mỗi nhà cung cấp dùng một số phiếu duy nhất cho mỗi lần nhập.
+3. Tra lại **Phiếu nhập** để xem thời điểm, người thực hiện, số lượng, đơn giá và giá vốn trước và sau nhập. Giá vốn bình quân bằng tổng giá trị tồn trước nhập cộng tiền nhập, chia cho số cuốn sau nhập. Điều chỉnh kho thông thường không thay thế phiếu mua hàng.
+4. Admin chọn **Lãi gộp** và khoảng ngày giao theo giờ Việt Nam. Hệ thống lưu giá vốn từng dòng khi đặt hàng, trừ giá vốn sách bán khỏi tiền sách sau giảm và hoàn. Sách hỏng không nhập lại kho. Khi đổi sách, hệ thống tính thêm vốn sách xuất thay thế. Các dòng thiếu vốn được báo riêng. Chỉ tiêu này chưa trừ chi phí vận hành, vận chuyển hay thuế.
+5. **Nhật ký** chỉ dành cho Admin, ghi các yêu cầu thay đổi dữ liệu của Staff và Admin theo thời điểm, mã người dùng, vai trò, tuyến API, mã đối tượng trên tuyến nếu có và kết quả HTTP. Hệ thống không lưu nội dung yêu cầu hay mật khẩu trong nhật ký này.
+
+Danh mục từ 240 đầu sách được tìm kiếm, lọc và phân trang tại máy chủ. PostgreSQL dùng phần mở rộng `unaccent` để tìm tiếng Việt không dấu. Docker PostgreSQL của dự án có sẵn phần mở rộng này. Nếu dùng PostgreSQL quản lý riêng, cần cho phép tạo `unaccent` hoặc cài sẵn trong database trước lần khởi chạy API.
 
 ### Điều hướng và thông báo
 
@@ -121,7 +135,7 @@ Các kỳ tính theo giờ Việt Nam (UTC+7), bao gồm ngày đầu và ngày 
 
 | Chỉ tiêu | Cách tính |
 | --- | --- |
-| Doanh thu | Tổng thực thu khi giao thành công gồm phí giao, loại đơn đã hoàn tiền khỏi kỳ bán ban đầu. Giá trị theo từng sách tính theo giá niêm yết tại thời điểm mua, trước ưu đãi và phí giao |
+| Doanh thu | Tổng thực thu khi giao thành công gồm phí giao, loại đơn đã hoàn tiền khỏi kỳ bán ban đầu. Doanh thu từng sách đã trừ ưu đãi và khoản hoàn từng phần, không gồm phí giao |
 | Đơn mới, hoàn thành và hủy | Mỗi chỉ tiêu dùng thời điểm phát sinh sự kiện tương ứng. Một đơn tạo tháng trước và hoàn thành tháng này chỉ đóng góp vào doanh thu và số đơn hoàn thành tháng này |
 | Sách bán chạy | Xếp theo số cuốn trong đơn hoàn thành, sau đó theo doanh thu. Giá lấy từ chi tiết đơn lúc mua |
 | Doanh thu theo nhân viên | Ghi nhận cho người xác nhận giao thành công |
@@ -182,9 +196,9 @@ Admin tạo danh mục và cấp quyền Staff cho tài khoản đã đăng ký.
 
 ### Cài ứng dụng cho người dùng
 
-Chạy `Libero-1.2.0-x64.msi` bằng tài khoản có quyền cài đặt. Windows Installer đặt ứng dụng trong Program Files và tạo lối tắt Libero trong Start. Gỡ ứng dụng từ Settings → Apps. MSI chỉ cài máy khách. Có thể tạo MSI trên Windows bằng cách chạy `./package.ps1` rồi `./installer.ps1 -Version 1.2.0`. Khi phát hành bản nâng cấp, truyền cùng một giá trị `-Version` cho các bước đóng gói, tạo MSI, kiểm tra và ký. Cập nhật API trước khi cài ứng dụng khách để hiển thị đầy đủ hành trình đơn hàng và xử lý đơn hoàn. Kiểm tra SHA-256 của bộ cài với tệp `.msi.sha256` đi kèm.
+Chạy `Libero-1.3.0-x64.msi` bằng tài khoản có quyền cài đặt. Windows Installer đặt ứng dụng trong Program Files và tạo lối tắt Libero trong Start. Gỡ ứng dụng từ Settings → Apps. MSI chỉ cài máy khách. Có thể tạo MSI trên Windows bằng cách chạy `./package.ps1` rồi `./installer.ps1 -Version 1.3.0`. Khi phát hành bản nâng cấp, truyền cùng một giá trị `-Version` cho các bước đóng gói, tạo MSI, kiểm tra và ký. Cập nhật API trước khi cài ứng dụng khách để hiển thị đầy đủ hành trình đơn hàng và xử lý đơn hoàn. Kiểm tra SHA-256 của bộ cài với tệp `.msi.sha256` đi kèm.
 
-Nếu dùng bản di động, giải nén toàn bộ `Libero-1.2.0-win-x64-standalone.zip` rồi mở `Libero.exe`. Gói đã chứa .NET Desktop Runtime. Để tạo lại gói và mã SHA-256 trong thư mục `out`, chạy `./package.ps1` trên Windows có .NET 10 SDK.
+Nếu dùng bản di động, giải nén toàn bộ `Libero-1.3.0-win-x64-standalone.zip` rồi mở `Libero.exe`. Gói đã chứa .NET Desktop Runtime. Để tạo lại gói và mã SHA-256 trong thư mục `out`, chạy `./package.ps1` trên Windows có .NET 10 SDK.
 
 Mặc định ứng dụng gọi API cùng máy tại `http://localhost:5000`. Để dùng từ máy khác, cấu hình reverse proxy HTTPS trên máy chủ chuyển tiếp tới `127.0.0.1:5000`. Giữ cổng HTTP ở phạm vi máy chủ. Trên máy khách, thay địa chỉ ví dụ bằng tên miền thực rồi mở ứng dụng từ cùng cửa sổ PowerShell.
 
@@ -248,7 +262,7 @@ Cài Windows SDK có SignTool. Sau khi tạo MSI, dùng chứng thư Code Signin
 ./installer-tests.ps1 -Variant signed
 ```
 
-Phát hành tệp `out/Libero-1.2.0-x64-signed.msi` kèm mã SHA-256 sau khi xác minh chữ ký và dấu thời gian. Lệnh `./sign-msi.ps1 -TestOnly` tạo bản `-TEST.msi` bằng chứng thư tạm, không có dấu thời gian và không được Windows tin cậy. Chỉ dùng bản này để kiểm thử.
+Phát hành tệp `out/Libero-1.3.0-x64-signed.msi` kèm mã SHA-256 sau khi xác minh chữ ký và dấu thời gian. Lệnh `./sign-msi.ps1 -TestOnly` tạo bản `-TEST.msi` bằng chứng thư tạm, không có dấu thời gian và không được Windows tin cậy. Chỉ dùng bản này để kiểm thử.
 
 ### Chuẩn bị máy chủ
 
