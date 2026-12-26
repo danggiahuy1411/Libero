@@ -26,6 +26,8 @@ namespace Libero.Shared.Models
         [MaxLength(20)]
         public string PaymentMethod { get; set; } = "COD";
 
+        public decimal RefundAmount { get; set; }
+        public bool Damaged { get; set; }
         public bool Express { get; set; }
         public decimal ShippingFee { get; set; }
         public decimal Discount { get; set; }

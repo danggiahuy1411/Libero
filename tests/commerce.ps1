@@ -77,3 +77,4 @@ $check = (Test-Api GET commerce/orders 200 $admin)[0]
 if ($check.evidence -notlike '*987654*') { throw 'Missing reconciliation reference' }
 Assert-Equal (Test-Api GET books/1 200 $a).stockQuantity $before
 Write-Host 'PASS commerce'
+& "$PSScriptRoot/operations.ps1"

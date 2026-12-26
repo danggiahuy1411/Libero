@@ -23,7 +23,12 @@ public class BooksController : ControllerBase
             .Select(b => new { b.Id, b.Title, b.StockQuantity, b.IsActive }).ToListAsync(ct));
 
     [HttpGet]
-    public Task<List<BookDto>> GetAllBooks(CancellationToken ct) => Catalog.ToListAsync(ct);
+    public Task<List<BookDto>> GetAllBooks(CancellationToken ct, int? before = null, int? limit = null)
+    {
+        if (limit == null) return Catalog.ToListAsync(ct);
+        return Catalog.Where(b => before == null || b.Id < before).OrderByDescending(b => b.Id)
+            .Take(Math.Clamp(limit.Value,1,250)).ToListAsync(ct);
+    }
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<BookDto>> GetBook(int id, CancellationToken ct)
@@ -42,7 +47,7 @@ public class BooksController : ControllerBase
                 Id = b.Id,
                 IsFavorite = _context.Favorites.Any(f => f.UserId == Viewer && f.BookId == b.Id),
                 Sold = _context.OrderDetails.Where(d => d.BookId == b.Id && d.Order.Status == "Completed" && d.Order.CaseState != "Refunded")
-                    .Sum(d => (long)d.Quantity),
+                    .Sum(d => (long)d.Quantity - (d.Order.CaseState == "PartialRefund" ? d.Requested : 0)),
                 ReviewCount = _context.Reviews.Count(r => !r.Hidden && r.BookId == b.Id),
                 Rating = _context.Reviews.Where(r => !r.Hidden && r.BookId == b.Id).Average(r => (double?)r.Stars) ?? 0,
                 CategoryId = b.CategoryId,

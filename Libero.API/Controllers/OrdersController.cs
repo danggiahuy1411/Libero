@@ -62,10 +62,14 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
         return NoContent();
     }
 
-    private async Task<Pricing?> Calculate(decimal goods, string? code, bool express, CancellationToken ct)
+    private record BasketLine(int Id, int Category, decimal Value);
+
+    private async Task<Pricing?> Calculate(List<BasketLine> basket, string? code, bool express, CancellationToken ct,
+        Dictionary<int,decimal>? shares = null)
     {
+        decimal goods = basket.Sum(l => l.Value);
         var spend = await Db.Orders.Where(o => o.CustomerId == CustomerId && o.Status == "Completed" &&
-            o.CaseState != "Refunded").SumAsync(o => o.TotalPrice - o.ShippingFee, ct);
+            o.CaseState != "Refunded").SumAsync(o => o.TotalPrice - o.ShippingFee - (o.CaseState == "PartialRefund" ? o.RefundAmount : 0), ct);
         int points = (int)Math.Min(int.MaxValue, spend / 10000);
         var tier = points >= 500 ? "Vàng" : points >= 100 ? "Bạc" : "Thành viên";
         decimal shipping = !express || goods >= 500000 || points >= 500 ? 0 : points >= 100 ? 15000 : 30000;
@@ -76,7 +80,17 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
                 p.EndsUtc > DateTime.UtcNow && p.Minimum <= goods, ct);
             if (coupon == null || await Db.Orders.AnyAsync(o => o.CustomerId == CustomerId &&
                 o.Coupon == code && o.Status != "Cancelled", ct)) return null;
-            discount = decimal.Floor(goods * coupon.Percent / 100);
+            decimal eligible = 0;
+            foreach (var line in basket.OrderBy(l => l.Id))
+            {
+                if (coupon.BookId is int book && book != line.Id ||
+                    coupon.CategoryId is int category && category != line.Category) continue;
+                eligible += line.Value;
+                var next = decimal.Floor(eligible * coupon.Percent / 100);
+                shares?.Add(line.Id,next-discount);
+                discount = next;
+            }
+            if (eligible == 0 || eligible < coupon.Minimum) return null;
         }
         return new Pricing(goods, discount, shipping, points, tier);
     }
@@ -84,7 +98,7 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
     [HttpGet("quote")]
     public async Task<ActionResult<Pricing>> Quote(string? coupon, bool express, CancellationToken ct)
     {
-        var goods = await MyItems.SumAsync(i => i.Book.Price * i.Quantity, ct);
+        var goods = await MyItems.Select(i => new BasketLine(i.BookId,i.Book.CategoryId,i.Book.Price*i.Quantity)).ToListAsync(ct);
         var price = await Calculate(goods, coupon, express, ct);
         return price == null ? Conflict("Mã không hợp lệ, đã dùng hoặc chưa đủ giá trị đơn.") : price;
     }
@@ -106,7 +120,9 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
         if (request.Items.Any(i => i == null) || !quote.SequenceEqual(request.Items.OrderBy(i => i.BookId)))
             return Conflict("Giá hoặc giỏ hàng đã thay đổi. Vui lòng kiểm tra lại.");
 
-        var price = await Calculate(quote.Sum(i => i.Quantity * i.UnitPrice), request.Coupon, request.Express, ct);
+        var shares = new Dictionary<int,decimal>();
+        var price = await Calculate(books.Select(b => new BasketLine(b.Id,b.CategoryId,b.Price*lines[b.Id].Quantity)).ToList(),
+            request.Coupon, request.Express, ct, shares);
         if (price == null || (request.ExpectedTotal != null || request.Express || request.Coupon != null || request.Online)
             && price.Total != request.ExpectedTotal) return Conflict("Vui lòng kiểm tra lại tổng tiền và ưu đãi.");
         if (request.Online && (!Gateway.Ready(HttpContext.RequestServices.GetRequiredService<IConfiguration>())
@@ -122,6 +138,7 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
             PaymentRef = request.Online ? Guid.NewGuid().ToString("N") : null,
             OrderDetails = books.Select(b => new OrderDetail
             {
+                UnitCost = b.AverageCost, AllocatedDiscount = shares.GetValueOrDefault(b.Id),
                 BookId = b.Id, BookTitle = b.Title, Quantity = lines[b.Id].Quantity, UnitPrice = b.Price
             }).ToList()
         };

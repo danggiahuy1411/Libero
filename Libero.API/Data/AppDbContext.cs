@@ -10,6 +10,9 @@ namespace Libero.API.Data
 
         }
         public DbSet<Libero.Shared.DTOs.Promotion> Promotions => Set<Libero.Shared.DTOs.Promotion>();
+        public DbSet<Libero.Shared.DTOs.Supplier> Suppliers => Set<Libero.Shared.DTOs.Supplier>();
+        public DbSet<Receipt> Receipts => Set<Receipt>();
+        public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
         public DbSet<Favorite> Favorites => Set<Favorite>();
         public DbSet<BookReview> Reviews => Set<BookReview>();
         public DbSet<DeliveryAddress> Addresses => Set<DeliveryAddress>();
@@ -32,6 +35,11 @@ namespace Libero.API.Data
         {
             modelBuilder.Entity<Order>().HasIndex(o => o.PaymentRef).IsUnique();
             modelBuilder.Entity<Order>().HasIndex(o => o.TransactionNo).IsUnique();
+            modelBuilder.Entity<Receipt>().HasIndex(r => new { r.SupplierId, r.Number }).IsUnique();
+            modelBuilder.Entity<Book>().HasIndex(b => new { b.IsActive, b.CreatedAt, b.Id });
+            modelBuilder.Entity<BookReview>().HasIndex(r => new { r.BookId, r.Hidden, r.Id });
+            modelBuilder.Entity<OrderDetail>().HasIndex(d => new { d.BookId, d.OrderId });
+            modelBuilder.Entity<OrderEvent>().HasIndex(e => new { e.Status, e.CreatedAt, e.OrderId });
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<User>().HasIndex(u => u.VerifiedEmail).IsUnique();

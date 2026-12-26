@@ -25,7 +25,7 @@ public sealed class ReportsController(AppDbContext db) : AdminController(db)
         var completions = Db.OrderEvents.Where(e => e.Status == "Completed" && e.Order.CaseState != "Refunded");
         var sales = completions.Where(e => e.CreatedAt >= start && e.CreatedAt < end);
         var previous = await completions.Where(e => e.CreatedAt >= prior && e.CreatedAt < start)
-            .SumAsync(e => e.Order.TotalPrice, ct);
+            .SumAsync(e => e.Order.TotalPrice - (e.Order.CaseState == "PartialRefund" ? e.Order.RefundAmount : 0), ct);
         var created = await Db.Orders.CountAsync(o => o.OrderDate >= start && o.OrderDate < end, ct);
         var cancelled = await Db.OrderEvents.CountAsync(e => e.Status == "Cancelled" &&
             e.CreatedAt >= start && e.CreatedAt < end, ct);
@@ -34,7 +34,7 @@ public sealed class ReportsController(AppDbContext db) : AdminController(db)
             e.CreatedAt >= start && e.CreatedAt < end, ct);
 
         var daily = await sales.GroupBy(e => e.CreatedAt.AddHours(7).Date)
-            .Select(g => new { Day = g.Key, Revenue = g.Sum(e => e.Order.TotalPrice), Orders = g.Count() })
+            .Select(g => new { Day = g.Key, Revenue = g.Sum(e => e.Order.TotalPrice - (e.Order.CaseState == "PartialRefund" ? e.Order.RefundAmount : 0)), Orders = g.Count() })
             .ToDictionaryAsync(x => DateOnly.FromDateTime(x.Day), ct);
         var trend = Enumerable.Range(0, days).Select(i =>
         {
@@ -48,12 +48,13 @@ public sealed class ReportsController(AppDbContext db) : AdminController(db)
             .Select(g => new
             {
                 Id = g.Key, Title = g.OrderByDescending(d => d.Id).First().BookTitle,
-                Units = g.Sum(d => (long)d.Quantity), Revenue = g.Sum(d => d.UnitPrice * d.Quantity)
-            }).OrderByDescending(x => x.Units).ThenByDescending(x => x.Revenue).ThenBy(x => x.Id)
+                Units = g.Sum(d => (long)d.Quantity - (d.Order.CaseState == "PartialRefund" ? d.Requested : 0)),
+                Revenue = g.Sum(d => d.UnitPrice*d.Quantity - d.AllocatedDiscount - (d.Order.CaseState == "PartialRefund" ? d.RefundShare : 0))
+            }).Where(x => x.Units > 0).OrderByDescending(x => x.Units).ThenByDescending(x => x.Revenue).ThenBy(x => x.Id)
             .Select(x => new ProductSales(x.Id, x.Title, x.Units, x.Revenue)).ToListAsync(ct);
         var staff = await sales.GroupBy(e => e.Actor.Username)
-            .OrderByDescending(g => g.Sum(e => e.Order.TotalPrice))
-            .Select(g => new StaffSales(g.Key, g.Count(), g.Sum(e => e.Order.TotalPrice))).ToListAsync(ct);
+            .OrderByDescending(g => g.Sum(e => e.Order.TotalPrice - (e.Order.CaseState == "PartialRefund" ? e.Order.RefundAmount : 0)))
+            .Select(g => new StaffSales(g.Key, g.Count(), g.Sum(e => e.Order.TotalPrice - (e.Order.CaseState == "PartialRefund" ? e.Order.RefundAmount : 0)))).ToListAsync(ct);
 
         var stock = await Db.Books.Where(b => b.IsActive).GroupBy(b => b.Category.CategoryName)
             .OrderBy(g => g.Key)

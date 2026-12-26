@@ -104,6 +104,36 @@ app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
 app.UseRateLimiter();
 app.UseAuthentication();
 
+app.Use(async (context,next) =>
+{
+    var user = context.User;
+    if (!(user.IsInRole("Admin") || user.IsInRole("Staff")) || context.Request.Method is "GET" or "HEAD" or "OPTIONS" ||
+        context.GetEndpoint() == null)
+    {
+        await next(context);
+        return;
+    }
+    var status = 500;
+    try
+    {
+        await next(context);
+        status = context.Response.StatusCode;
+    }
+    finally
+    {
+        // Isolate the audit write from uncommitted changes in a rejected request.
+        await using var scope = app.Services.CreateAsyncScope();
+        var audit = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var route = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
+        var target = context.Request.RouteValues["id"];
+        audit.AuditEntries.Add(new AuditEntry {
+            ActorId = int.Parse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value),
+            Role = user.IsInRole("Admin") ? "Admin" : "Staff",
+            Action = $"{context.Request.Method} {route} {target}", Status = status
+        });
+        await audit.SaveChangesAsync();
+    }
+});
 app.UseAuthorization();
 
 app.MapControllers();

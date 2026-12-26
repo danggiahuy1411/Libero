@@ -33,7 +33,7 @@ public sealed class ReaderController(AppDbContext db) : CustomerController(db)
 
     private Task<bool> Eligible(int id, CancellationToken ct) =>
         Db.OrderDetails.AnyAsync(d => d.BookId == id && d.Order.CustomerId == CustomerId &&
-            d.Order.Status == "Completed" && d.Order.CaseState != "Refunded" && !Db.Reviews.Any(r => r.UserId == CustomerId && r.BookId == id), ct);
+            d.Order.Status == "Completed" && d.Order.CaseState != "Refunded" && (d.Order.CaseState != "PartialRefund" || d.Requested < d.Quantity) && !Db.Reviews.Any(r => r.UserId == CustomerId && r.BookId == id), ct);
 
     [HttpGet("books/{id:int}")]
     public async Task<ActionResult<BookExtras>> Details(int id, CancellationToken ct)
