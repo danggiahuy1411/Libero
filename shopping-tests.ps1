@@ -311,6 +311,45 @@ try {
         }
     }
     # Fixed UTC timestamps straddling midnight in Vietnam, on the isolated test database only.
+    # Two failed attempts, a partial return, and two concurrent warehouse receipts.
+    Test-Api DELETE cart 204 $a
+    $before = Test-Api GET books/1 200 $a
+    Test-Api POST cart/1 204 $a @{quantity=2}
+    $payload.items = @(@{bookId=1;quantity=2;unitPrice=$before.price})
+    $returnId = Test-Api POST orders 201 $a $payload
+    $change = "staff/orders/$returnId/status"
+    function Get-EventId {
+        $row = Test-Api GET staff/orders 200 $staff | Where-Object { $_.order.id -eq $returnId }
+        return $row.history[-1].id
+    }
+    Test-Api POST $change 204 $staff @{from='Pending';to='Confirmed'}
+    Test-Api POST $change 204 $staff @{from='Confirmed';to='Shipping'}
+    $first = Get-EventId
+    Test-Api POST $change 400 $staff @{from='Shipping';to='DeliveryFailed'}
+    Test-Api POST $change 204 $staff @{from='Shipping';to='DeliveryFailed';reason='try again';eventId=$first}
+    Test-Api POST $change 204 $staff @{from='DeliveryFailed';to='Shipping';eventId=(Get-EventId)}
+    Test-Api POST $change 409 $staff @{from='Shipping';to='Completed';eventId=$first}
+    Test-Api POST $change 204 $staff @{from='Shipping';to='DeliveryFailed';reason='refused';eventId=(Get-EventId)}
+    Test-Api POST $change 204 $staff @{from='DeliveryFailed';to='Returning';eventId=(Get-EventId)}
+    Assert-Equal (Test-Api GET books/1 200 $a).stockQuantity ($before.stockQuantity-2)
+    $receipt = @{from='Returning';to='Returned';eventId=(Get-EventId);sellable=@{'1'=3}}
+    Test-Api POST $change 400 $staff $receipt
+    $receipt.sellable = @{'1'=1}
+    Test-Api POST $change 400 $staff $receipt
+    $receipt.reason = 'one damaged'
+    Test-Api POST $change 403 $a $receipt
+    $one = Send-Api POST $change $staff $receipt
+    $two = Send-Api POST $change $staff $receipt
+    Assert-Equal ((@([int]$one.Result.StatusCode,[int]$two.Result.StatusCode) | Sort-Object) -join ',') '204,409'
+    Assert-Equal (Test-Api GET books/1 200 $a).stockQuantity ($before.stockQuantity-1)
+    $returned = Test-Api GET "orders/$returnId" 200 $a
+    Assert-Equal $returned.history.Count 8
+    Assert-Equal $returned.history[-1].status Returned
+    Assert-Equal $returned.history[-1].reason $null
+    $after = Test-Api GET "admin/reports?from=$day&to=$day" 200 $admin
+    Assert-Equal $after.revenue $report.revenue
+    Assert-Equal $after.returned 1
+    Assert-Equal $after.completed 1
     $null = Invoke-TestSql 'UPDATE "OrderEvents" SET "CreatedAt" = ''2024-01-31 17:00:00+00'' WHERE "Status" = ''Completed'''
     $feb = Test-Api GET 'admin/reports?from=2024-02-01&to=2024-02-01' 200 $admin
     Assert-Equal $feb.revenue $purchase.totalPrice

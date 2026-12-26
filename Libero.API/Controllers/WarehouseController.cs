@@ -26,7 +26,8 @@ public sealed class WarehouseController(AppDbContext db) : ControllerBase
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Status, x => x.Count, ct);
         return new Overview(stock?.Titles ?? 0, stock?.Units ?? 0, stock?.Empty ?? 0, stock?.Low ?? 0,
-            counts.GetValueOrDefault("Pending"), counts.GetValueOrDefault("Confirmed"), counts.GetValueOrDefault("Shipping"));
+            counts.GetValueOrDefault("Pending"), counts.GetValueOrDefault("Confirmed"), counts.GetValueOrDefault("Shipping"),
+            counts.GetValueOrDefault("DeliveryFailed"), counts.GetValueOrDefault("Returning"));
     }
 
     [HttpGet("categories")]

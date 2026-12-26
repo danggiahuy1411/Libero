@@ -9,13 +9,17 @@ namespace Libero.API.Controllers;
 [Route("api/orders")]
 public sealed class OrdersController(AppDbContext db) : CustomerController(db)
 {
-    private IQueryable<Purchase> History(int? id = null) => Db.Orders.AsNoTracking()
+    private IQueryable<Purchase> History(int? id = null) => Db.Orders.AsNoTracking().AsSplitQuery()
         .Where(o => o.CustomerId == CustomerId && (id == null || o.Id == id))
         .OrderByDescending(o => o.Id)
         .Select(o => new Purchase(o.Id, o.OrderDate, o.Status, o.TotalPrice, o.ReceiverName,
             o.Phone, o.ShippingAddress, o.Note, o.PaymentMethod,
             o.OrderDetails.OrderBy(d => d.BookId).Select(d =>
-                new OrderLine(d.BookId, d.BookTitle, d.Quantity, d.UnitPrice)).ToList()));
+                new OrderLine(d.BookId, d.BookTitle, d.Quantity, d.UnitPrice)).ToList())
+            {
+                History = Db.OrderEvents.Where(e => e.OrderId == o.Id).OrderBy(e => e.Id)
+                    .Select(e => new OrderStep(e.CreatedAt, e.Status, e.Status == "Cancelled" ? e.Reason : null)).ToList()
+            });
 
     [HttpGet]
     public Task<List<Purchase>> List(CancellationToken ct) => History().ToListAsync(ct);

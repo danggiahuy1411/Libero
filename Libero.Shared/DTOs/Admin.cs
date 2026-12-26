@@ -22,4 +22,4 @@ public record StockSummary(string Category, int Titles, long Units, int Low, int
 public record SalesReport(DateOnly From, DateOnly To, DateTime GeneratedAt, decimal Revenue,
     decimal PriorRevenue, int Completed, int Created, int Cancelled, int Customers, int Staff,
     int Admins, int Locked, List<SalesPoint> Trend, List<ProductSales> Products,
-    List<StaffSales> ByStaff, List<StockSummary> Stock, List<Activity> Recent);
+    List<StaffSales> ByStaff, List<StockSummary> Stock, List<Activity> Recent, int Returned = 0);

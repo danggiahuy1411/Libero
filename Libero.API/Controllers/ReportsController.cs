@@ -30,6 +30,9 @@ public sealed class ReportsController(AppDbContext db) : AdminController(db)
         var cancelled = await Db.OrderEvents.CountAsync(e => e.Status == "Cancelled" &&
             e.CreatedAt >= start && e.CreatedAt < end, ct);
 
+        var returned = await Db.OrderEvents.CountAsync(e => e.Status == "Returned" &&
+            e.CreatedAt >= start && e.CreatedAt < end, ct);
+
         var daily = await sales.GroupBy(e => e.CreatedAt.AddHours(7).Date)
             .Select(g => new { Day = g.Key, Revenue = g.Sum(e => e.Order.TotalPrice), Orders = g.Count() })
             .ToDictionaryAsync(x => DateOnly.FromDateTime(x.Day), ct);
@@ -65,6 +68,6 @@ public sealed class ReportsController(AppDbContext db) : AdminController(db)
         await tx.CommitAsync(ct);
         return new SalesReport(from, to, now, trend.Sum(d => d.Revenue), previous, trend.Sum(d => d.Sales),
             created, cancelled, roles.GetValueOrDefault("Customer"), roles.GetValueOrDefault("Staff"),
-            roles.GetValueOrDefault("Admin"), locked, trend, products, staff, stock, recent);
+            roles.GetValueOrDefault("Admin"), locked, trend, products, staff, stock, recent, returned);
     }
 }

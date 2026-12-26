@@ -26,4 +26,8 @@ public record OrderLine(int BookId, string Title, int Quantity, decimal UnitPric
 
 public record Purchase(int Id, DateTime OrderDate, string Status, decimal TotalPrice,
     string? ReceiverName, string Phone, string ShippingAddress, string? Note,
-    string PaymentMethod, List<OrderLine> Items);
+    string PaymentMethod, List<OrderLine> Items)
+{
+    public List<OrderStep> History { get; init; } = [];
+}
+public record OrderStep(DateTime CreatedAt, string Status, string? Reason);
