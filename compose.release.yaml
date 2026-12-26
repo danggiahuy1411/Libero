@@ -23,6 +23,10 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       LocalProxy: "true"
+      Vnpay__Merchant: ${LIBERO_VNPAY_MERCHANT:-}
+      Vnpay__Secret: ${LIBERO_VNPAY_SECRET:-}
+      Vnpay__ReturnUrl: ${LIBERO_VNPAY_RETURN_URL:-}
+      Vnpay__Live: ${LIBERO_VNPAY_LIVE:-false}
       Mail__Host: ${LIBERO_SMTP_HOST:-}
       Mail__Port: ${LIBERO_SMTP_PORT:-465}
       Mail__User: ${LIBERO_SMTP_USER:-}

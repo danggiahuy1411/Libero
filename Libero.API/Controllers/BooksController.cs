@@ -41,10 +41,10 @@ public class BooksController : ControllerBase
             {
                 Id = b.Id,
                 IsFavorite = _context.Favorites.Any(f => f.UserId == Viewer && f.BookId == b.Id),
-                Sold = _context.OrderDetails.Where(d => d.BookId == b.Id && d.Order.Status == "Completed")
+                Sold = _context.OrderDetails.Where(d => d.BookId == b.Id && d.Order.Status == "Completed" && d.Order.CaseState != "Refunded")
                     .Sum(d => (long)d.Quantity),
-                ReviewCount = _context.Reviews.Count(r => r.BookId == b.Id),
-                Rating = _context.Reviews.Where(r => r.BookId == b.Id).Average(r => (double?)r.Stars) ?? 0,
+                ReviewCount = _context.Reviews.Count(r => !r.Hidden && r.BookId == b.Id),
+                Rating = _context.Reviews.Where(r => !r.Hidden && r.BookId == b.Id).Average(r => (double?)r.Stars) ?? 0,
                 CategoryId = b.CategoryId,
                 Category = b.Category.CategoryName,
                 Genres = b.Genres.OrderBy(g => g.Name).Select(g => g.Name).ToArray(),

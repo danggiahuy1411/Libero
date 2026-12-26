@@ -22,7 +22,7 @@ public sealed class ReportsController(AppDbContext db) : AdminController(db)
 
         await using var tx = await Db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
         var now = DateTime.UtcNow;
-        var completions = Db.OrderEvents.Where(e => e.Status == "Completed");
+        var completions = Db.OrderEvents.Where(e => e.Status == "Completed" && e.Order.CaseState != "Refunded");
         var sales = completions.Where(e => e.CreatedAt >= start && e.CreatedAt < end);
         var previous = await completions.Where(e => e.CreatedAt >= prior && e.CreatedAt < start)
             .SumAsync(e => e.Order.TotalPrice, ct);

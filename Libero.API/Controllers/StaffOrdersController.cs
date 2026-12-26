@@ -19,7 +19,7 @@ public sealed class StaffOrdersController(AppDbContext db) : ControllerBase
                 new Purchase(o.Id, o.OrderDate, o.Status, o.TotalPrice, o.ReceiverName, o.Phone,
                     o.ShippingAddress, o.Note, o.PaymentMethod,
                     o.OrderDetails.OrderBy(d => d.BookId).Select(d =>
-                        new OrderLine(d.BookId, d.BookTitle, d.Quantity, d.UnitPrice)).ToList()),
+                        new OrderLine(d.BookId, d.BookTitle, d.Quantity, d.UnitPrice)).ToList()) { Express = o.Express, PaidOnline = o.TransactionNo != null },
                 o.Customer.Username, o.ProcessedByStaff == null ? null : o.ProcessedByStaff.Username,
                 db.OrderEvents.Where(e => e.OrderId == o.Id).OrderBy(e => e.Id)
                     .Select(e => new StatusEntry(e.CreatedAt, e.Actor.Username, e.Status, e.Reason, e.Id)).ToList()))
@@ -39,7 +39,8 @@ public sealed class StaffOrdersController(AppDbContext db) : ControllerBase
 
         var staffId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var updated = await db.Orders.Where(o => o.Id == id && o.Status == request.From)
+        var updated = await db.Orders.Where(o => o.Id == id && o.Status == request.From &&
+            (request.To != "Confirmed" || o.PaymentMethod == "COD" || o.TransactionNo != null))
             .ExecuteUpdateAsync(set => set.SetProperty(o => o.Status, request.To)
                 .SetProperty(o => o.ProcessedByStaffId, staffId), ct);
         if (updated == 0)
@@ -50,6 +51,9 @@ public sealed class StaffOrdersController(AppDbContext db) : ControllerBase
 
         // The conditional update holds the order lock. A second delivery attempt can
         // have the same status as the first but must not accept the old screen's action.
+        if (request.To is "Cancelled" or "Returned")
+            await db.Orders.Where(o => o.Id == id && o.TransactionNo != null)
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.CaseState, "RefundDue"), ct);
         var events = db.OrderEvents.Where(e => e.OrderId == id);
         if (request.EventId is int expected
             ? await events.MaxAsync(e => (int?)e.Id, ct) != expected
@@ -89,7 +93,7 @@ public sealed class StaffOrdersController(AppDbContext db) : ControllerBase
             "DeliveryFailed" => "Giao hàng chưa thành công. Nhà sách sẽ xử lý đơn của bạn.",
             "Returning" => "Đơn đang được chuyển về nhà sách.",
             "Returned" => "Nhà sách đã nhận lại đơn. Bạn không phải thanh toán.",
-            "Completed" => "Giao hàng thành công và đã thu tiền COD.",
+            "Completed" => "Giao hàng thành công và đã thanh toán.",
             _ => $"Đơn đã hủy. Lý do: {request.Reason?.Trim()}"
         };
         db.Notify(recipient, "order", $"Cập nhật đơn #{id}", message);

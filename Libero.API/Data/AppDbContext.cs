@@ -9,6 +9,7 @@ namespace Libero.API.Data
         {
 
         }
+        public DbSet<Libero.Shared.DTOs.Promotion> Promotions => Set<Libero.Shared.DTOs.Promotion>();
         public DbSet<Favorite> Favorites => Set<Favorite>();
         public DbSet<BookReview> Reviews => Set<BookReview>();
         public DbSet<DeliveryAddress> Addresses => Set<DeliveryAddress>();
@@ -29,6 +30,8 @@ namespace Libero.API.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<Order>().HasIndex(o => o.PaymentRef).IsUnique();
+            modelBuilder.Entity<Order>().HasIndex(o => o.TransactionNo).IsUnique();
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<User>().HasIndex(u => u.VerifiedEmail).IsUnique();

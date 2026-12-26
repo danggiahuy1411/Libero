@@ -65,6 +65,7 @@ Test-Api POST customer/books/1/reviews 204 $a $review
 Test-Api POST customer/books/1/reviews 409 $a $review
 Assert-Equal (Test-Api GET customer/books/1 200 $a).reviews[0].stars 5
 Assert-Equal (Test-Api GET books/1 200 $a).sold 1
+& "$PSScriptRoot/commerce.ps1"
 $null = Invoke-TestSql ('INSERT INTO "Notifications" ("UserId","Title","Message","IsRead","CreatedAt") SELECT {0},''History'',n::text,false,now() FROM generate_series(1,55) n' -f $user.userId)
 $first = Test-Api GET notifications 200 $a
 Assert-Equal $first.items.Count 50

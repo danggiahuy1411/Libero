@@ -55,6 +55,9 @@ namespace Libero.API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("Hidden")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Stars")
                         .HasColumnType("integer");
 
@@ -157,6 +160,28 @@ namespace Libero.API.Migrations
                         .IsUnique();
 
                     b.ToTable("OrderEmails");
+                });
+
+            modelBuilder.Entity("Libero.Shared.DTOs.Promotion", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("EndsUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Minimum")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Percent")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("Promotions");
                 });
 
             modelBuilder.Entity("Libero.Shared.Models.AdminActivity", b =>
@@ -435,8 +460,27 @@ namespace Libero.API.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CaseReason")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CaseState")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Coupon")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<int>("CustomerId")
                         .HasColumnType("integer");
+
+                    b.Property<decimal>("Discount")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Evidence")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Express")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Note")
                         .HasMaxLength(500)
@@ -451,6 +495,9 @@ namespace Libero.API.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("COD");
+
+                    b.Property<string>("PaymentRef")
+                        .HasColumnType("text");
 
                     b.Property<string>("Phone")
                         .IsRequired()
@@ -469,6 +516,9 @@ namespace Libero.API.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
+                    b.Property<decimal>("ShippingFee")
+                        .HasColumnType("numeric");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -478,11 +528,20 @@ namespace Libero.API.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18, 2)");
 
+                    b.Property<string>("TransactionNo")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OrderDate");
 
+                    b.HasIndex("PaymentRef")
+                        .IsUnique();
+
                     b.HasIndex("ProcessedByStaffId");
+
+                    b.HasIndex("TransactionNo")
+                        .IsUnique();
 
                     b.HasIndex("CustomerId", "Id");
 

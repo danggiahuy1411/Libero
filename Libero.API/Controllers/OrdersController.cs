@@ -17,6 +17,7 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
             o.OrderDetails.OrderBy(d => d.BookId).Select(d =>
                 new OrderLine(d.BookId, d.BookTitle, d.Quantity, d.UnitPrice)).ToList())
             {
+                Express = o.Express, PaidOnline = o.TransactionNo != null,
                 History = Db.OrderEvents.Where(e => e.OrderId == o.Id).OrderBy(e => e.Id)
                     .Select(e => new OrderStep(e.CreatedAt, e.Status, e.Status == "Cancelled" ? e.Reason : null)).ToList()
             });
@@ -61,6 +62,33 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
         return NoContent();
     }
 
+    private async Task<Pricing?> Calculate(decimal goods, string? code, bool express, CancellationToken ct)
+    {
+        var spend = await Db.Orders.Where(o => o.CustomerId == CustomerId && o.Status == "Completed" &&
+            o.CaseState != "Refunded").SumAsync(o => o.TotalPrice - o.ShippingFee, ct);
+        int points = (int)Math.Min(int.MaxValue, spend / 10000);
+        var tier = points >= 500 ? "Vàng" : points >= 100 ? "Bạc" : "Thành viên";
+        decimal shipping = !express || goods >= 500000 || points >= 500 ? 0 : points >= 100 ? 15000 : 30000;
+        var discount = 0m;
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            var coupon = await Db.Promotions.SingleOrDefaultAsync(p => p.Code == code && p.Active &&
+                p.EndsUtc > DateTime.UtcNow && p.Minimum <= goods, ct);
+            if (coupon == null || await Db.Orders.AnyAsync(o => o.CustomerId == CustomerId &&
+                o.Coupon == code && o.Status != "Cancelled", ct)) return null;
+            discount = decimal.Floor(goods * coupon.Percent / 100);
+        }
+        return new Pricing(goods, discount, shipping, points, tier);
+    }
+
+    [HttpGet("quote")]
+    public async Task<ActionResult<Pricing>> Quote(string? coupon, bool express, CancellationToken ct)
+    {
+        var goods = await MyItems.SumAsync(i => i.Book.Price * i.Quantity, ct);
+        var price = await Calculate(goods, coupon, express, ct);
+        return price == null ? Conflict("Mã không hợp lệ, đã dùng hoặc chưa đủ giá trị đơn.") : price;
+    }
+
     [HttpPost]
     public async Task<IActionResult> Checkout(CheckoutRequest request, CancellationToken ct)
     {
@@ -78,12 +106,20 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
         if (request.Items.Any(i => i == null) || !quote.SequenceEqual(request.Items.OrderBy(i => i.BookId)))
             return Conflict("Giá hoặc giỏ hàng đã thay đổi. Vui lòng kiểm tra lại.");
 
+        var price = await Calculate(quote.Sum(i => i.Quantity * i.UnitPrice), request.Coupon, request.Express, ct);
+        if (price == null || (request.ExpectedTotal != null || request.Express || request.Coupon != null || request.Online)
+            && price.Total != request.ExpectedTotal) return Conflict("Vui lòng kiểm tra lại tổng tiền và ưu đãi.");
+        if (request.Online && (!Gateway.Ready(HttpContext.RequestServices.GetRequiredService<IConfiguration>())
+            || price.Total < 5000 || price.Total >= 1000000000)) return Conflict("VNPAY chưa sẵn sàng hoặc số tiền không phù hợp.");
         var order = new Order
         {
             CustomerId = CustomerId, OrderDate = DateTime.UtcNow,
             ReceiverName = request.ReceiverName.Trim(), Phone = request.Phone,
             ShippingAddress = request.ShippingAddress.Trim(), Note = request.Note?.Trim(),
-            TotalPrice = quote.Sum(i => i.Quantity * i.UnitPrice),
+            TotalPrice = price.Total, ShippingFee = price.Shipping, Discount = price.Discount,
+            Coupon = request.Coupon, Express = request.Express,
+            PaymentMethod = request.Online ? "VNPAY" : "COD",
+            PaymentRef = request.Online ? Guid.NewGuid().ToString("N") : null,
             OrderDetails = books.Select(b => new OrderDetail
             {
                 BookId = b.Id, BookTitle = b.Title, Quantity = lines[b.Id].Quantity, UnitPrice = b.Price
@@ -112,7 +148,7 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
         await using var tx = await LockCustomer(ct);
         var owned = Db.Orders.Where(o => o.Id == id && o.CustomerId == CustomerId);
         if (!await owned.AnyAsync(ct)) return NotFound();
-        var changed = await owned.Where(o => o.Status == "Pending")
+        var changed = await owned.Where(o => o.Status == "Pending" && o.TransactionNo == null)
             .ExecuteUpdateAsync(set => set.SetProperty(o => o.Status, "Cancelled"), ct);
         if (changed == 0) return Conflict("Chỉ hủy được đơn đang chờ xác nhận.");
         if (!await Db.Restore(id, null, ct)) return Conflict("Không thể hoàn kho.");

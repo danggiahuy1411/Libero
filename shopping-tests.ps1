@@ -43,6 +43,12 @@ try {
     $start.Environment['Logging__LogLevel__Default'] = 'Critical'
     $start.Environment['Mail__Host'] = '127.0.0.1'
     $start.Environment['Mail__Port'] = '11025'
+    if ($CustomerOnly) {
+        $testSecret = [guid]::NewGuid().ToString('N')
+        $start.Environment['Vnpay__Secret'] = $testSecret
+        $start.Environment['Vnpay__Merchant'] = 'TEST0001'
+        $start.Environment['Vnpay__ReturnUrl'] = 'https://example.test/return'
+    }
     $start.Environment['SeedDemo'] = 'true'
     $start.Environment['DemoPassword'] = $conf.DemoPassword
     $start.Environment['ConnectionStrings__DefaultConnection'] = "Host=127.0.0.1;Port=55432;Database=$db;Username=libero;Password=$($conf.POSTGRES_PASSWORD)"

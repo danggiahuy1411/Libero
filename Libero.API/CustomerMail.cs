@@ -94,7 +94,7 @@ public sealed class CustomerMail(IConfiguration config, IWebHostEnvironment env,
                         var order = job.Order;
                         if (order.Customer.VerifiedEmail == job.Recipient && order.Customer.IsActive)
                             await Send(new(job.Recipient, $"Libero | Đã nhận đơn #{order.Id}",
-                                $"Nhà sách đã nhận đơn #{order.Id}. Tổng COD: {order.TotalPrice:N0} đ.\nXem trạng thái mới nhất trong Đơn mua."), token);
+                                $"Nhà sách đã nhận đơn #{order.Id}. Tổng {order.PaymentMethod}: {order.TotalPrice:N0} đ.\nXem trạng thái mới nhất trong Đơn mua."), token);
                         db.OrderEmails.Remove(job);
                     }
                     catch (Exception e) when (!token.IsCancellationRequested)

@@ -28,6 +28,7 @@ public sealed class Favorite : AccountRecord
 [Index(nameof(UserId), nameof(BookId), IsUnique = true)]
 public sealed class BookReview : AccountRecord
 {
+    public bool Hidden { get; set; }
     public int BookId { get; set; }
     public Book Book { get; set; } = null!;
     public int Stars { get; set; }

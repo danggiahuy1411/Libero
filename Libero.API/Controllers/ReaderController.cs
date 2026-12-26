@@ -33,7 +33,7 @@ public sealed class ReaderController(AppDbContext db) : CustomerController(db)
 
     private Task<bool> Eligible(int id, CancellationToken ct) =>
         Db.OrderDetails.AnyAsync(d => d.BookId == id && d.Order.CustomerId == CustomerId &&
-            d.Order.Status == "Completed" && !Db.Reviews.Any(r => r.UserId == CustomerId && r.BookId == id), ct);
+            d.Order.Status == "Completed" && d.Order.CaseState != "Refunded" && !Db.Reviews.Any(r => r.UserId == CustomerId && r.BookId == id), ct);
 
     [HttpGet("books/{id:int}")]
     public async Task<ActionResult<BookExtras>> Details(int id, CancellationToken ct)
@@ -45,7 +45,7 @@ public sealed class ReaderController(AppDbContext db) : CustomerController(db)
                 b.Genres.Any(g => g.Books.Any(other => other.Id == id))))
             .OrderByDescending(b => b.StockQuantity > 0).ThenByDescending(b => b.Author == book.Author)
             .ThenByDescending(b => b.Id).Take(4).Select(b => b.Id).ToListAsync(ct);
-        var reviews = await Db.Reviews.Where(r => r.BookId == id).OrderByDescending(r => r.Id)
+        var reviews = await Db.Reviews.Where(r => !r.Hidden && r.BookId == id).OrderByDescending(r => r.Id)
             .Take(50).Select(r => new ReaderReview(r.Stars, r.Comment, r.CreatedAt)).ToListAsync(ct);
         return new BookExtras(await Eligible(id, ct), reviews, related);
     }
