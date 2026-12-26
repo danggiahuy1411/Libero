@@ -1,0 +1,23 @@
+services:
+  gateway:
+    ports: !override
+      - "127.0.0.1::443"
+  vault-test:
+    image: rclone/rclone@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+    command: ["serve", "webdav", "/data", "--addr", ":8081"]
+    volumes:
+      - sandbox:/data
+  mail-test:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1::8025"
+  alerts:
+    depends_on:
+      mail-test:
+        condition: service_started
+      monitor:
+        condition: service_healthy
+      offsite:
+        condition: service_healthy
+volumes:
+  sandbox:
