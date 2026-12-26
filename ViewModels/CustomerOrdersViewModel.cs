@@ -8,7 +8,7 @@ namespace Libero.ViewModels;
 
 public record OrderCard(Purchase Order)
 {
-    public bool CanCancel => Order.Status == "Pending";
+    public bool CanCancel => Order.Status == "Pending" && !Order.PaidOnline;
     public string Heading => $"Đơn #{Order.Id}    ·    {Order.OrderDate.ToUniversalTime().AddHours(7):dd/MM/yyyy HH:mm}";
     public string State => StaffOrderRow.Label(Order.Status);
     public IEnumerable<string> Timeline => Order.History.Select(step =>

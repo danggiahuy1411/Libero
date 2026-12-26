@@ -184,8 +184,12 @@
                             <TextBox MaxLength="500" TextWrapping="Wrap" Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}"/>
                             <Separator Margin="0,18"/>
                             <TextBlock Text="{Binding TotalQuantity, StringFormat=Số lượng · {0} cuốn}"/>
-                            <TextBlock Text="{Binding TotalPrice, StringFormat='Tổng tiền · {0:#,##0.##} đ'}" FontSize="20" FontWeight="Bold" Margin="0,6"/>
-                            <TextBlock Text="Thanh toán khi nhận hàng (COD)" Margin="0,0,0,14"/>
+                            <TextBlock Text="{Binding TotalPrice, StringFormat='Tiền sách · {0:#,##0.##} đ'}" FontSize="20" FontWeight="Bold" Margin="0,6"/>
+                            <TextBlock Text="Mã ưu đãi (xem mục Dịch vụ)"/>
+                            <TextBox Text="{Binding Coupon, UpdateSourceTrigger=PropertyChanged}" MaxLength="20"/>
+                            <CheckBox Content="Giao nhanh · tối đa 30.000 đ" IsChecked="{Binding Express}" Margin="0,10"/>
+                            <CheckBox Content="VNPAY thay cho COD" IsChecked="{Binding Online}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Kiểm tra phí và tổng tiền trước khi xác nhận." TextWrapping="Wrap"/>
                             <TextBlock Text="{Binding Message}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10"/>
                             <Button Command="{Binding CheckoutCommand}" IsEnabled="{Binding CanCheckout}" Content="Đặt hàng" HorizontalAlignment="Right"/>
                         </StackPanel>

@@ -40,6 +40,26 @@ public sealed class ShoppingService(HttpClient http)
     }
     public Task DeleteAddress(int id) => Send(HttpMethod.Delete, $"api/customer/addresses/{id}");
 
+    public Task<Pricing> Quote(string? code = null, bool express = false) =>
+        Read<Pricing>($"api/orders/quote?coupon={Uri.EscapeDataString(code ?? "")}&express={express}");
+
+    public record PaymentLink(string Url);
+    public async Task Pay(int id)
+    {
+        var link = await Read<PaymentLink>($"api/vnpay/{id}");
+        var uri = new Uri(link.Url);
+        if (uri.Scheme != "https" || uri.Host is not ("sandbox.vnpayment.vn" or "pay.vnpay.vn"))
+            throw new InvalidOperationException();
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+    }
+
+    public Task<List<ServiceCase>> Cases() => Read<List<ServiceCase>>("api/commerce/orders");
+    public Task<List<Promotion>> Offers() => Read<List<Promotion>>("api/commerce/offers");
+    public Task<List<Moderation>> Reviews() => Read<List<Moderation>>("api/commerce/reviews");
+    public Task Save(Promotion offer) => Send(HttpMethod.Put,"api/commerce/offers",offer);
+    public Task Moderate(Moderation review) => Send(HttpMethod.Put,$"api/commerce/reviews/{review.Id}/{!review.Hidden}");
+    public Task Process(int id, CaseAction action) => Send(HttpMethod.Post,$"api/commerce/orders/{id}",action);
+
     private async Task<T> Read<T>(string path)
     {
         using var response = await http.GetAsync(path);

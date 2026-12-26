@@ -25,6 +25,10 @@ public partial class CustomerCartViewModel : BaseViewModel
     [ObservableProperty] private string address;
     [ObservableProperty] private string note = "";
 
+    [ObservableProperty] private string coupon = "";
+    [ObservableProperty] private bool express;
+    [ObservableProperty] private bool online;
+
     public decimal TotalPrice => CartItems.Sum(i => i.Subtotal);
     public int TotalQuantity => CartItems.Sum(i => i.Quantity);
     public bool CanCheckout => CartItems.Count > 0 &&
@@ -158,6 +162,8 @@ public partial class CustomerCartViewModel : BaseViewModel
         if (!CanCheckout) return;
         var request = new CheckoutRequest
         {
+            Coupon = string.IsNullOrWhiteSpace(Coupon) ? null : Coupon.Trim().ToUpperInvariant(),
+            Express = Express, Online = Online,
             ReceiverName = ReceiverName.Trim(),
             ShippingAddress = Address.Trim(),
             Phone = Phone.Trim().Replace(" ", ""),
@@ -170,12 +176,20 @@ public partial class CustomerCartViewModel : BaseViewModel
             return;
         }
 
+        var price = await _shop.Quote(request.Coupon, request.Express);
+        request.ExpectedTotal = price.Total;
         var summary = $"{request.ReceiverName} · {request.Phone}\n{request.ShippingAddress}\n\n" +
-            $"{TotalQuantity} cuốn · Thanh toán khi nhận hàng: {TotalPrice:N0} đ";
+            $"{TotalQuantity} cuốn · {(request.Online ? "VNPAY" : "COD")} · {(request.Express ? "Giao nhanh" : "Giao chuẩn")}\n{price}";
         if (!Feedback.Confirm(summary, "Xác nhận đặt hàng")) return;
         var id = await _shop.Checkout(request);
         CartItems = [];
-        Note = "";
+        Coupon = Note = "";
+        if (request.Online)
+        {
+            Message = $"Đơn #{id} đã tạo. Mở Dịch vụ để thanh toán trong 15 phút.";
+            if (_session.Token == _token) await _shop.Pay(id);
+            return;
+        }
         Message = $"Đã đặt đơn #{id}. Xem trạng thái trong mục Đơn mua.";
         if (_session.Token == _token) Feedback.Show(Message);
     });

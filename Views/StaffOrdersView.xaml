@@ -81,6 +81,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <TextBlock Text="{Binding Selected.Order.Delivery}"/>
                                 <TextBlock Text="{Binding Selected.Payment}" TextWrapping="Wrap" FontSize="18" FontWeight="Bold" Margin="0,12"/>
                                 <Border Padding="12" CornerRadius="10" Margin="0,0,0,12"
                                         Background="{DynamicResource WarningSoftBrush}"

@@ -9,6 +9,7 @@ public sealed class Promotion
     [Range(0, 100000000)] public int Minimum { get; set; }
     public DateTime EndsUtc { get; set; }
     public bool Active { get; set; } = true;
+    public override string ToString() => $"{Code} · Giảm {Percent}% từ {Minimum:N0} đ · Hết hạn {EndsUtc.AddHours(7):dd/MM/yyyy HH:mm} {(Active ? "" : "· Tắt")}";
 }
 
 public record Pricing(decimal Goods, decimal Discount, decimal Shipping, int Points, string Tier)
@@ -18,7 +19,15 @@ public record Pricing(decimal Goods, decimal Discount, decimal Shipping, int Poi
 }
 public record ServiceCase(int Id, string Status, decimal Total, string Payment, string State, string? Reason, string? Evidence, string? Code, decimal Discount, decimal Shipping)
 {
-    public override string ToString() => $"#{Id} · {Status} · {Payment} · {Total:N0} đ · {State}\n{Code}  Giảm {Discount:N0} đ · Giao {Shipping:N0} đ  {Reason} {Evidence}";
+    private static string Label(string value) => value switch
+    {
+        "Pending" => "Chờ xác nhận", "Confirmed" => "Đã xác nhận", "Shipping" => "Đang giao",
+        "Completed" => "Đã giao", "Cancelled" => "Đã hủy", "DeliveryFailed" => "Giao thất bại",
+        "Returning" => "Đang hoàn", "Returned" => "Đã hoàn hàng", "Return" => "Yêu cầu trả",
+        "Exchange" => "Yêu cầu đổi", "Exchanged" => "Đã đổi", "RefundDue" => "Chờ hoàn tiền",
+        "Refunded" => "Đã hoàn tiền", "Rejected" => "Từ chối", _ => value
+    };
+    public override string ToString() => $"#{Id} · {Label(Status)} · {Payment} · {Total:N0} đ · {Label(State)}\n{Code}  Giảm {Discount:N0} đ · Giao {Shipping:N0} đ  {Reason} {Evidence}";
 }
 public record CaseAction([Required] string Action, [Required, MaxLength(200)] string Note);
 public record Moderation(int Id, string Title, int Stars, string Comment, bool Hidden)

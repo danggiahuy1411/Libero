@@ -51,6 +51,10 @@ internal sealed class Program : HttpMessageHandler
             "/api/users" => new[] { new AdminUser(1, "demo.staff", "Nguyễn Hà My", "0901234567",
                 "staff@example.org", DateTime.UtcNow, "Staff", true, Guid.NewGuid()) },
             "/api/customer/addresses" => new[] { new SavedAddress(1, "Nguyễn Hà My", "0901234567", "TP.HCM", true) },
+            "/api/commerce/orders" => new[] { new ServiceCase(10,"Completed",24000,"COD","Return","Test",null,null,0,0) },
+            "/api/commerce/offers" => Array.Empty<Promotion>(),
+            "/api/commerce/reviews" => Array.Empty<Moderation>(),
+            "/api/orders/quote" => new Pricing(24000,0,0,123,"Bạc"),
             "/api/cart" => new[] { new CartLine(Book, 2) },
             "/api/orders" => new[] { new Purchase(10, DateTime.UtcNow, "Pending", 24000, "Customer",
                 "0901234567", "HCM", null, "COD", [new OrderLine(1, Book.Title, 2, Book.Price)]) },
@@ -293,6 +297,18 @@ internal sealed class Program : HttpMessageHandler
             Console.WriteLine("PASS delivery retry, return receipt and damaged stock validation");
             orders.Filter = "Hoàn thành";
             if (orders.Rows.Any() || orders.Selected != null) throw new Exception("Order status filter");
+            foreach (var role in new[] { "Customer", "Staff", "Admin" })
+            {
+                var commerce = new CommerceWindow(shop, role) { Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
+                commerce.Show();
+                commerce.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                if (((TabItem)commerce.FindName("ModerationTab")).Visibility == Visibility.Visible != (role == "Admin") ||
+                    ((ListBox)commerce.FindName("Cases")).Items.Count != 1 ||
+                    ((Button)commerce.FindName("Refund")).Visibility == Visibility.Visible != (role == "Admin"))
+                    throw new Exception("Service permissions " + role);
+                commerce.Close();
+                Console.WriteLine("PASS commerce " + role);
+            }
             var details = new BookDetailsWindow { DataContext = Book, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
             details.Configure(shop, new BookExtras(true, [new ReaderReview(5, "Rất hay", DateTime.UtcNow)], [Book.Id]), [Book]);
             details.Show();

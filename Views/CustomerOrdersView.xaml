@@ -59,6 +59,7 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <TextBlock Text="{Binding Order.Note}" FontStyle="Italic" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Order.Delivery}"/>
                                         <TextBlock Text="{Binding Order.PaymentMethod, StringFormat=Thanh toán · {0}}" Margin="0,8"/>
                                         <Button Content="Mua lại" HorizontalAlignment="Right" Margin="0,0,0,8"
                                                 Command="{Binding DataContext.ReorderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
