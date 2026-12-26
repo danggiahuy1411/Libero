@@ -25,6 +25,21 @@ public sealed class ShoppingService(HttpClient http)
         return await response.Content.ReadFromJsonAsync<int>();
     }
 
+    public Task Reorder(int id) => Send(HttpMethod.Post, $"api/orders/{id}/reorder");
+    public Task Favorite(int id, bool save) => Send(save ? HttpMethod.Put : HttpMethod.Delete, $"api/customer/favorites/{id}");
+    public Task<BookExtras> Extras(int id) => Read<BookExtras>($"api/customer/books/{id}");
+    public Task Review(int id, ReviewInput input) => Send(HttpMethod.Post, $"api/customer/books/{id}/reviews", input);
+    public Task<List<SavedAddress>> Addresses() => Read<List<SavedAddress>>("api/customer/addresses");
+    public async Task<int> SaveAddress(int? id, AddressInput input)
+    {
+        using var response = id.HasValue
+            ? await http.PutAsJsonAsync($"api/customer/addresses/{id}", input)
+            : await http.PostAsJsonAsync("api/customer/addresses", input);
+        await Check(response);
+        return await response.Content.ReadFromJsonAsync<int>();
+    }
+    public Task DeleteAddress(int id) => Send(HttpMethod.Delete, $"api/customer/addresses/{id}");
+
     private async Task<T> Read<T>(string path)
     {
         using var response = await http.GetAsync(path);
@@ -32,10 +47,10 @@ public sealed class ShoppingService(HttpClient http)
         return await response.Content.ReadFromJsonAsync<T>() ?? throw new HttpRequestException();
     }
 
-    private async Task Send(HttpMethod method, string path, QuantityRequest? quantity = null)
+    private async Task Send(HttpMethod method, string path, object? body = null)
     {
         using var request = new HttpRequestMessage(method, path);
-        if (quantity != null) request.Content = JsonContent.Create(quantity);
+        if (body != null) request.Content = JsonContent.Create(body);
         using var response = await http.SendAsync(request);
         await Check(response);
     }

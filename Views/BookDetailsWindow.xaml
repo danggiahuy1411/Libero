@@ -22,6 +22,37 @@
                 <TextBlock Text="{Binding StockQuantity, StringFormat=Còn {0} cuốn}"/>
                 <Separator Margin="0,18"/>
                 <TextBlock Text="{Binding Description}" TextWrapping="Wrap" LineHeight="24" FontSize="15"/>
+                <Separator Margin="0,18"/>
+                <TextBlock FontWeight="Bold" Text="Đánh giá của độc giả"/>
+                <TextBlock x:Name="Summary" Margin="0,8"/>
+                <StackPanel Name="ReviewForm" Visibility="Collapsed">
+                    <ComboBox Name="Stars" SelectedIndex="4" AutomationProperties.Name="Số sao"/>
+                    <TextBox Name="Comment" MaxLength="1000" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="150" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Nhận xét" Margin="0,10"/>
+                    <Button Name="Submit" Click="Post" Content="Gửi đánh giá"/>
+                </StackPanel>
+                <TextBlock Name="Result" TextWrapping="Wrap" Margin="0,8"/>
+                <ItemsControl Name="Reviews">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,6">
+                                <TextBlock Text="{Binding Heading}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Comment}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Name="Recommendations" Visibility="Collapsed">
+                    <TextBlock Text="Sách liên quan" FontWeight="Bold" Margin="0,18,0,8"/>
+                    <ItemsControl Name="Related">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Click="OpenRelated" Style="{StaticResource MaterialDesignFlatButton}" HorizontalContentAlignment="Left" ToolTip="{Binding Title}">
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

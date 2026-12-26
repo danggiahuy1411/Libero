@@ -38,8 +38,67 @@ public partial class CustomerCartViewModel : BaseViewModel
         receiverName = session.UserName;
         phone = session.PhoneNumber;
         address = session.Address;
-        _ = Reload();
+        _ = Initialize();
     }
+
+    [ObservableProperty] private List<SavedAddress> addresses = [];
+    [ObservableProperty] private SavedAddress? selectedAddress;
+    [ObservableProperty] private bool makeDefault;
+
+    partial void OnSelectedAddressChanged(SavedAddress? value)
+    {
+        MakeDefault = value?.IsDefault == true;
+        if (value == null) return;
+        ReceiverName = value.Receiver;
+        Phone = value.Phone;
+        Address = value.Address;
+    }
+
+    private async Task Initialize()
+    {
+        try
+        {
+            Addresses = await _shop.Addresses();
+            SelectedAddress = Addresses.FirstOrDefault(a => a.IsDefault);
+        }
+        catch (Exception) { Feedback.Show("Không tải được sổ địa chỉ. Bạn vẫn có thể nhập địa chỉ giao hàng."); }
+        await Reload();
+    }
+
+    [RelayCommand] private Task AddAddress() => Save(null);
+    [RelayCommand] private Task EditAddress() => SelectedAddress == null ? Task.CompletedTask : Save(SelectedAddress.Id);
+
+    private Task Save(int? id) => Run(async () =>
+    {
+        var input = new AddressInput(ReceiverName.Trim(), Phone.Trim(), Address.Trim(), MakeDefault);
+        if (!Validator.TryValidateObject(input, new ValidationContext(input), [], true))
+        {
+            Message = "Kiểm tra người nhận, địa chỉ và số điện thoại.";
+            return;
+        }
+        if (id != null && !Feedback.Confirm("Ghi đè địa chỉ đang chọn?", "Cập nhật địa chỉ")) return;
+        int savedId = await _shop.SaveAddress(id, input);
+        if (_token != _session.Token) return;
+        Addresses = await _shop.Addresses();
+        SelectedAddress = Addresses.Find(a => a.Id == savedId);
+        Message = "Đã lưu địa chỉ.";
+    });
+
+    [RelayCommand] private Task DeleteAddress() => Run(async () =>
+    {
+        if (SelectedAddress == null || !Feedback.Confirm("Xóa địa chỉ đang chọn?", "Sổ địa chỉ")) return;
+        await _shop.DeleteAddress(SelectedAddress.Id);
+        if (_token != _session.Token) return;
+        Addresses = await _shop.Addresses();
+        SelectedAddress = Addresses.FirstOrDefault();
+        if (SelectedAddress == null)
+        {
+            ReceiverName = _session.UserName;
+            Phone = _session.PhoneNumber;
+            Address = _session.Address;
+        }
+        Message = "Đã xóa địa chỉ.";
+    });
 
     private async Task Run(Func<Task> action)
     {

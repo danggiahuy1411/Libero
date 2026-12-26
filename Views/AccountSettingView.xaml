@@ -69,6 +69,9 @@
                                      Style="{StaticResource AppTextBoxStyle}"
                                      Text="{Binding Email, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"/>
 
+                            <Button Content="Kiểm tra và xác minh email" Command="{Binding VerifyEmailCommand}"
+                                    Style="{StaticResource MaterialDesignFlatButton}" HorizontalAlignment="Left" Padding="4,0"
+                                    ToolTip="Lưu hồ sơ trước khi xác minh. Dùng email này để nhận xác nhận đơn và khôi phục mật khẩu."/>
                             <Label Content="SĐT" Style="{StaticResource FormLabelStyle}" Target="{Binding ElementName=txtPhone}"/>
                             <TextBox x:Name="txtPhone"
                                      Style="{StaticResource AppTextBoxStyle}"

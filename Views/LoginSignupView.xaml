@@ -171,6 +171,8 @@
                                              materialDesign:HintAssist.Hint="Mật khẩu"/>
                             </StackPanel>
 
+                            <Button Content="Quên mật khẩu?" HorizontalAlignment="Right" Margin="0,0,24,0"
+                                    Command="{Binding ForgotPasswordCommand}" Style="{StaticResource MaterialDesignFlatButton}"/>
                             <Button Content="Đăng nhập" IsDefault="{Binding IsChecked, ElementName=TabLogin}"
                                     Command="{Binding LoginCommand}"
                                     Style="{StaticResource AuthPrimaryButtonStyle}"/>

@@ -19,6 +19,7 @@
             <ComboBox ItemsSource="{Binding Sorts}" SelectedItem="{Binding Sort}" ToolTip="Sắp xếp" Width="135" Margin="0,0,14,0"/>
             <ComboBox ItemsSource="{Binding Prices}" SelectedItem="{Binding Price}" ToolTip="Khoảng giá" Width="176" Margin="0,0,14,0"/>
             <CheckBox Content="Còn hàng" IsChecked="{Binding Available}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+            <CheckBox Content="♥ Yêu thích" IsChecked="{Binding FavoritesOnly}" VerticalAlignment="Center" Margin="8,0"/>
             <Button Content="Bỏ lọc" Style="{StaticResource MaterialDesignFlatButton}" Command="{Binding ResetCommand}"/>
         </WrapPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,6,6,10">
@@ -67,6 +68,9 @@
                                 <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap"
                                            TextTrimming="CharacterEllipsis" Height="42" Margin="0,10,0,2"/>
                                 <TextBlock Text="{Binding Author}" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Popularity}" Margin="0,6"/>
+                                <Button Content="{Binding FavoriteLabel}" Style="{StaticResource MaterialDesignFlatButton}"
+                                        Command="{Binding DataContext.FavoriteCommand, RelativeSource={RelativeSource AncestorType=local:CatalogPanel}}" CommandParameter="{Binding}"/>
                                 <DockPanel Margin="0,12,0,0">
                                     <Button DockPanel.Dock="Right" Width="42" Padding="0" ToolTip="Thêm vào giỏ hàng" AutomationProperties.Name="Thêm vào giỏ hàng"
                                             Command="{Binding DataContext.AddToCartCommand, RelativeSource={RelativeSource AncestorType=local:CatalogPanel}}"

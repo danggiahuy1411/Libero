@@ -50,6 +50,7 @@ internal sealed class Program : HttpMessageHandler
                 [new Taxon(1, "Văn học", 1)], [new ClassifiedBook(1, Book.Title, 1, [1], Guid.NewGuid())]),
             "/api/users" => new[] { new AdminUser(1, "demo.staff", "Nguyễn Hà My", "0901234567",
                 "staff@example.org", DateTime.UtcNow, "Staff", true, Guid.NewGuid()) },
+            "/api/customer/addresses" => new[] { new SavedAddress(1, "Nguyễn Hà My", "0901234567", "TP.HCM", true) },
             "/api/cart" => new[] { new CartLine(Book, 2) },
             "/api/orders" => new[] { new Purchase(10, DateTime.UtcNow, "Pending", 24000, "Customer",
                 "0901234567", "HCM", null, "COD", [new OrderLine(1, Book.Title, 2, Book.Price)]) },
@@ -245,11 +246,19 @@ internal sealed class Program : HttpMessageHandler
             if (catalog.Books.Count != 0 || catalog.Message == "") throw new Exception("Empty search");
             catalog.ResetCommand.Execute(null);
             if (!catalog.CanNext || catalog.Books.Count != 12) throw new Exception("Reset filters");
+            catalog.Books[0].Sold = 3;
+            catalog.Books[1].Sold = 8;
+            catalog.Books[0].IsFavorite = true;
+            catalog.Sort = "Bán chạy";
+            if (catalog.Books.Count != 2 || catalog.Books[0].Sold != 8) throw new Exception("Best sellers");
+            catalog.FavoritesOnly = true;
+            if (catalog.Books.Single().Sold != 3) throw new Exception("Favorites");
             handler.Inventory = null;
             Console.WriteLine("PASS search, sort, price, availability, paging and reset");
             var cart = new CustomerCartViewModel(shop, new UserSessionService { Token = "test" });
             Render(cart, 6);
             if (cart.TotalPrice != 24000 || !cart.CanCheckout) throw new Exception("Cart totals");
+            if (cart.SelectedAddress?.Id != 1 || cart.Address != "TP.HCM") throw new Exception("Default address");
             var stale = new CartLine(Book, 7);
             cart.DecreaseQuantityCommand.Execute(stale);
             if (handler.lastQuantity != Book.StockQuantity) throw new Exception("Stock adjustment");
@@ -285,9 +294,13 @@ internal sealed class Program : HttpMessageHandler
             orders.Filter = "Hoàn thành";
             if (orders.Rows.Any() || orders.Selected != null) throw new Exception("Order status filter");
             var details = new BookDetailsWindow { DataContext = Book, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
+            details.Configure(shop, new BookExtras(true, [new ReaderReview(5, "Rất hay", DateTime.UtcNow)], [Book.Id]), [Book]);
             details.Show();
             details.UpdateLayout();
             if (!Find<TextBlock>(details).Any(t => t.Text == Book.Title)) throw new Exception("Book title");
+            if (!Find<TextBlock>(details).Any(t => t.Text == "Rất hay") ||
+                !Find<ComboBox>(details).Any(c => c.SelectedIndex == 4) ||
+                !Find<Button>(details).Any(b => Equals(b.ToolTip, Book.Title))) throw new Exception("Book extras");
             Console.WriteLine("PASS BookDetailsWindow");
             details.Close();
             var confirm = new ConfirmWindow("Xác nhận", "Kiểm tra số lượng trước khi lưu")

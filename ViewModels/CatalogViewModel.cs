@@ -19,13 +19,15 @@ public abstract partial class CatalogViewModel : BaseViewModel
     private int page;
     public bool Home { get; }
     public string[] Fields { get; } = ["Tất cả", "Tên sách", "Tác giả", "Nhà xuất bản", "Danh mục", "Thể loại"];
-    public string[] Sorts { get; } = ["Mới nhất", "Giá tăng dần", "Giá giảm dần", "Tên A–Z"];
+    public string[] Sorts { get; } = ["Mới nhất", "Bán chạy", "Giá tăng dần", "Giá giảm dần", "Tên A–Z"];
     public string[] Prices { get; } = ["Mọi mức giá", "Dưới 100.000 đ", "100.000–200.000 đ", "Trên 200.000 đ"];
     [ObservableProperty] private string field = "Tất cả";
     [ObservableProperty] private string searchKeyword = "";
     [ObservableProperty] private string sort = "Mới nhất";
     [ObservableProperty] private string price = "Mọi mức giá";
     [ObservableProperty] private bool available;
+    [ObservableProperty] private bool favoritesOnly;
+    partial void OnFavoritesOnlyChanged(bool value) => Filter();
     [ObservableProperty] private List<BookDto> books = [];
     [ObservableProperty] private string message = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Busy))] private bool loading;
@@ -35,7 +37,8 @@ public abstract partial class CatalogViewModel : BaseViewModel
     public bool Multiple => matches.Count > PageSize;
     public bool CanBack => page > 0;
     public bool CanNext => (page + 1) * PageSize < matches.Count;
-    public string Section => Home && string.IsNullOrWhiteSpace(SearchKeyword) ? "Sách mới" : "Kết quả";
+    public string Section => FavoritesOnly ? "Sách yêu thích" : Sort == "Bán chạy" ? "Sách bán chạy" :
+        Home && string.IsNullOrWhiteSpace(SearchKeyword) && Sort == "Mới nhất" ? "Sách mới" : "Kết quả";
 
     protected CatalogViewModel(IBookApiService service, ShoppingService shopping, bool home)
     {
@@ -74,7 +77,7 @@ public abstract partial class CatalogViewModel : BaseViewModel
     private void Filter()
     {
         var keyword = Fold(SearchKeyword.Trim());
-        var query = all.Where(b => (!Available || b.StockQuantity > 0) && Price switch
+        var query = all.Where(b => (!FavoritesOnly || b.IsFavorite) && (!Available || b.StockQuantity > 0) && Price switch
         {
             "Dưới 100.000 đ" => b.Price < 100000,
             "100.000–200.000 đ" => b.Price is >= 100000 and <= 200000,
@@ -90,12 +93,13 @@ public abstract partial class CatalogViewModel : BaseViewModel
             }).Contains(keyword));
         query = Sort switch
         {
+            "Bán chạy" => query.Where(b => b.Sold > 0).OrderByDescending(b => b.Sold).ThenByDescending(b => b.Id),
             "Giá tăng dần" => query.OrderBy(b => b.Price),
             "Giá giảm dần" => query.OrderByDescending(b => b.Price),
             "Tên A–Z" => query.OrderBy(b => b.Title),
             _ => query.OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id)
         };
-        matches = (Home && keyword.Length == 0 ? query.Take(10) : query).ToList();
+        matches = (Home && !FavoritesOnly && keyword.Length == 0 ? query.Take(10) : query).ToList();
         Message = matches.Count == 0 ? "Không tìm thấy sách. Hãy thử từ khóa khác hoặc bỏ bộ lọc." : "";
         Display(0);
     }
@@ -117,6 +121,7 @@ public abstract partial class CatalogViewModel : BaseViewModel
         Price = Prices[0];
         Sort = Sorts[0];
         Available = false;
+        FavoritesOnly = false;
         SearchKeyword = "";
         Filter();
     }
@@ -125,9 +130,31 @@ public abstract partial class CatalogViewModel : BaseViewModel
     {
         try
         {
-            var details = await shopping.Book(book.Id);
-            var dialog = new BookDetailsWindow { Owner = Application.Current.MainWindow, DataContext = details };
-            if (dialog.ShowDialog() == true) await AddToCart(details);
+            while (true)
+            {
+                var details = await shopping.Book(book.Id);
+                var extras = await shopping.Extras(book.Id);
+                var dialog = new BookDetailsWindow { Owner = Application.Current.MainWindow, DataContext = details };
+                dialog.Configure(shopping, extras, all);
+                bool buy = dialog.ShowDialog() == true;
+                if (dialog.Reviewed) await LoadBooksAsync();
+                if (buy) await AddToCart(details);
+                if (dialog.NextBook == null) break;
+                book = dialog.NextBook;
+            }
+        }
+        catch (Exception ex) { Feedback.Show(ShoppingService.Error(ex)); }
+    }
+
+    [RelayCommand]
+    private async Task Favorite(BookDto book)
+    {
+        try
+        {
+            await shopping.Favorite(book.Id, !book.IsFavorite);
+            book.IsFavorite = !book.IsFavorite;
+            Feedback.Show(book.IsFavorite ? "Đã lưu vào sách yêu thích." : "Đã bỏ yêu thích.");
+            Filter();
         }
         catch (Exception ex) { Feedback.Show(ShoppingService.Error(ex)); }
     }

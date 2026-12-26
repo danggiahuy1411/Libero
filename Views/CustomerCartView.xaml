@@ -164,23 +164,22 @@
                     </WrapPanel>
                     <Border Padding="22" CornerRadius="16" Background="{DynamicResource SurfaceBrush}"
                             BorderBrush="{DynamicResource LineBorderBrush}" BorderThickness="1">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding CartItems.Count}" Value="0">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
                         <StackPanel TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
                             <TextBlock Text="Thông tin giao hàng" FontSize="21" FontFamily="Georgia" FontWeight="Bold"/>
+                            <ComboBox ItemsSource="{Binding Addresses}" SelectedItem="{Binding SelectedAddress}" DisplayMemberPath="Label"
+                                      Margin="0,12,0,0" ToolTip="Chọn địa chỉ đã lưu"/>
                             <TextBlock Text="Người nhận" Margin="0,20,0,0"/>
                             <TextBox MaxLength="100" Text="{Binding ReceiverName, UpdateSourceTrigger=PropertyChanged}"/>
                             <TextBlock Text="Điện thoại" Margin="0,12,0,0"/>
                             <TextBox MaxLength="20" Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"/>
                             <TextBlock Text="Địa chỉ nhận sách" Margin="0,12,0,0"/>
                             <TextBox MaxLength="255" TextWrapping="Wrap" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}"/>
+                            <WrapPanel Margin="0,12">
+                                <CheckBox Content="Đặt làm mặc định" IsChecked="{Binding MakeDefault}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <Button Content="Lưu địa chỉ mới" Command="{Binding AddAddressCommand}" Style="{StaticResource MaterialDesignFlatButton}"/>
+                                <Button Content="Cập nhật" Command="{Binding EditAddressCommand}" Style="{StaticResource MaterialDesignFlatButton}"/>
+                                <Button Content="Xóa địa chỉ" Command="{Binding DeleteAddressCommand}" Style="{StaticResource MaterialDesignFlatButton}"/>
+                            </WrapPanel>
                             <TextBlock Text="Ghi chú (không bắt buộc)" Margin="0,12,0,0"/>
                             <TextBox MaxLength="500" TextWrapping="Wrap" Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}"/>
                             <Separator Margin="0,18"/>

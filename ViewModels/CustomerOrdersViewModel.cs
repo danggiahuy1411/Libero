@@ -52,6 +52,21 @@ public partial class CustomerOrdersViewModel : BaseViewModel
             await Load(card.Order.Id);
     }
 
+    [RelayCommand]
+    private async Task Reorder(OrderCard card)
+    {
+        if (!Ready || !Feedback.Confirm($"Thêm sách của đơn #{card.Order.Id} vào giỏ theo giá hiện tại?", "Mua lại")) return;
+        Ready = false;
+        try
+        {
+            await _shop.Reorder(card.Order.Id);
+            Message = "Đã thêm sách. Mở Giỏ hàng để kiểm tra giá và đặt đơn.";
+            Feedback.Show(Message);
+        }
+        catch (Exception ex) { Message = ShoppingService.Error(ex); }
+        finally { Ready = true; }
+    }
+
     private async Task Load(int? cancelId)
     {
         if (!Ready) return;

@@ -86,6 +86,8 @@
                         <Button Command="{Binding ReadAllCommand}" IsEnabled="{Binding HasUnread}" Content="Đánh dấu đã đọc tất cả"/>
                         <Button Command="{Binding RefreshCommand}" Content="Tải lại" Margin="10,0"/>
                     </WrapPanel>
+                    <Button DockPanel.Dock="Bottom" Content="Xem thông báo cũ hơn" Command="{Binding OlderCommand}"
+                            Visibility="{Binding HasMore, Converter={StaticResource VisibleWhenTrue}}"/>
                     <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,12" Foreground="{DynamicResource TextMutedBrush}"/>
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding Items}">
