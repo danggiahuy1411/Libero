@@ -37,6 +37,22 @@ API kiểm tra phiên và vai trò trên từng yêu cầu. Phiên có hiệu l�
 - Trong giỏ hàng, khách có thể lưu nhiều địa chỉ, chọn địa chỉ mặc định hoặc nhập thông tin cho riêng lần giao này. Sau khi đặt đơn, hệ thống xếp thư xác nhận vào hàng đợi nếu email đã xác minh.
 - **Mua lại** thêm sách từ đơn cũ vào giỏ để khách kiểm tra giá hiện tại trước khi đặt. Nếu có sách ngừng bán hoặc không đủ hàng, giỏ được giữ nguyên.
 
+### Ưu đãi, thanh toán và hậu mãi
+
+Mở **Dịch vụ** trên thanh công cụ để xem điểm, danh sách ưu đãi và trạng thái từng yêu cầu. Admin tạo hoặc cập nhật mã gồm 3–20 chữ in hoa và số, mức giảm 1–90%, giá trị tiền sách tối thiểu và ngày cuối theo giờ Việt Nam. Mỗi tài khoản dùng một lần cho mỗi mã, đơn hủy được dùng lại. Tiền giảm làm tròn xuống đến đồng.
+
+| Hạng | Điểm tích lũy | Phí giao nhanh |
+| --- | --- | --- |
+| Thành viên | 0–99 | 30.000 đ |
+| Bạc | 100–499 | 15.000 đ |
+| Vàng | Từ 500 | Miễn phí |
+
+Mỗi 10.000 đ trên tổng tiền sách sau giảm của các đơn đã giao được 1 điểm, loại đơn đã hoàn tiền. Điểm dùng để xếp hạng. Giao tiêu chuẩn miễn phí. Giao nhanh miễn phí từ 500.000 đ tiền sách trước ưu đãi.
+
+- **VNPAY** mở trang thanh toán trong trình duyệt. Có thể mở lại từ **Dịch vụ** trong 15 phút. Nhà sách chờ thông báo có chữ ký từ cổng trước khi xác nhận. Đơn chưa thu quá hạn được hủy tự động và hoàn kho. Nếu tiền đến sau hủy, Admin cần đối soát và hoàn lại.
+- **Đổi trả** áp dụng cho cả đơn trong 7 ngày sau khi giao. Khách gửi lý do và chuyển sách về nhà sách. Nhân viên từ chối kèm lý do hoặc xác nhận đã nhận đủ. Chỉ nhập lại kho bán nếu toàn bộ sách còn tốt. Khi đổi, kho xuất đúng đầu sách và số lượng cũ. Nếu trả, Admin hoàn đủ tổng đã thanh toán qua kênh bên ngoài rồi chọn **Đã hoàn tiền** và ghi mã chứng từ. Nút này chỉ ghi sổ.
+- **Đánh giá** cho phép Admin ẩn hoặc hiện lại nhận xét. Nội dung bị ẩn được loại khỏi danh sách công khai và điểm trung bình.
+
 ### Điều hướng và thông báo
 
 Thanh bên hiển thị các chức năng của vai trò đang đăng nhập và tự thu gọn khi cửa sổ hẹp. Dùng nút menu để mở rộng lại. Nút mặt trời và mặt trăng đổi giao diện sáng, tối và lưu lựa chọn trên máy.
@@ -51,9 +67,9 @@ Biểu tượng chuông hiển thị số thông báo chưa đọc. Ngăn thông
 
 1. **Chọn sách.** Trang chủ giới thiệu 10 sách mới nhất. Khách tìm theo tên sách, tác giả, nhà xuất bản, danh mục hoặc thể loại và nhấn bìa sách để xem giá, mô tả và số lượng còn bán. Có thể tìm không dấu, lọc khoảng giá và sách còn hàng, sắp xếp theo tên, giá hoặc ngày thêm. **Tất cả sách** hiển thị 12 đầu sách mỗi trang. Nếu chưa có ảnh bìa, ứng dụng tự hiển thị bìa chữ theo tên sách và tác giả.
 2. **Chuẩn bị giỏ hàng.** Thêm lại cùng một sách sẽ tăng số lượng. Khách có thể tăng, giảm, bỏ từng đầu sách hoặc xóa cả giỏ. Sách trong giỏ chưa được giữ chỗ.
-3. **Xác nhận giao hàng.** Trong **Giỏ hàng**, khách kiểm tra người nhận, số điện thoại, địa chỉ, ghi chú và tổng tiền. Thông tin chỉnh tại đây chỉ áp dụng cho đơn hiện tại. Khách thanh toán khi nhận hàng (COD). Giá mới phải là số nguyên đồng. Nếu sách cũ còn giá lẻ, nhân viên cần cập nhật giá trước khi khách đặt. Giá đã chốt trong các đơn cũ được giữ nguyên. Hệ thống nhân đơn giá với số lượng của từng đầu sách rồi cộng lại để tính tổng tiền. Hệ thống chưa tính phí vận chuyển riêng.
+3. **Xác nhận giao hàng.** Trong **Giỏ hàng**, khách kiểm tra người nhận, số điện thoại, địa chỉ, ghi chú và tổng tiền. Thông tin chỉnh tại đây chỉ áp dụng cho đơn hiện tại. Khách chọn thanh toán khi nhận hàng (COD) hoặc VNPAY nếu nhà sách đã cấu hình. Giá mới phải là số nguyên đồng. Nếu sách cũ còn giá lẻ, nhân viên cần cập nhật giá trước khi khách đặt. Giá đã chốt trong các đơn cũ được giữ nguyên. API tính tổng tiền sách, trừ ưu đãi rồi cộng phí giao hàng. Khách kiểm tra bảng tính trước khi xác nhận.
 4. **Đặt đơn.** API đối chiếu toàn bộ giỏ với giá và tồn kho hiện hành. Nếu có thay đổi ảnh hưởng đến đơn, khách cần cập nhật giỏ và xác nhận lại. Khi thành công, hệ thống lưu tên và giá sách lúc mua, tạo đơn chờ xác nhận, trừ tồn kho, ghi nhật ký và dọn giỏ trong cùng một giao dịch.
-5. **Theo dõi đơn.** Mục **Đơn mua** hiển thị đơn mới nhất trước và hỗ trợ tìm theo mã đơn, tên sách hoặc lọc trạng thái. Mở **Chi tiết đơn hàng** để xem từng cuốn, thành tiền, địa chỉ và hành trình theo thời gian. Khách chỉ được hủy đơn đang chờ xác nhận. Khi hủy, hệ thống hoàn số lượng từng sách vào kho một lần.
+5. **Theo dõi đơn.** Mục **Đơn mua** hiển thị đơn mới nhất trước và hỗ trợ tìm theo mã đơn, tên sách hoặc lọc trạng thái. Mở **Chi tiết đơn hàng** để xem từng cuốn, thành tiền, địa chỉ và hành trình theo thời gian. Khách chỉ được hủy đơn đang chờ xác nhận và chưa thu tiền. Khi hủy, hệ thống hoàn số lượng từng sách vào kho một lần.
 
 ### Vận hành tại nhà sách
 
@@ -79,7 +95,7 @@ Trong **Đơn hàng**, nhân viên tìm theo mã đơn, người nhận, tài kh
 | --- | --- | --- |
 | Chờ xác nhận | Kiểm tra thông tin và xác nhận đơn | Đã xác nhận |
 | Đã xác nhận | Bàn giao sách cho đơn vị vận chuyển | Đang giao |
-| Đang giao | Xác nhận đã giao và thu đủ tiền COD | Hoàn thành |
+| Đang giao | Xác nhận đã giao và kiểm tra thanh toán | Hoàn thành |
 | Đang giao | Báo giao thất bại và ghi lý do | Giao thất bại |
 | Giao thất bại | Thử giao lại | Đang giao |
 | Giao thất bại | Chuyển hàng về kho | Đang hoàn về |
@@ -88,7 +104,7 @@ Trong **Đơn hàng**, nhân viên tìm theo mã đơn, người nhận, tài kh
 
 Hệ thống đã trừ kho khi khách đặt hàng. Các bước xác nhận và giao hàng không trừ thêm. Hủy đơn trước khi giao sẽ hoàn kho một lần. Mỗi lần chuyển trạng thái đều lưu thời gian và tài khoản thực hiện. Khách có thể kiểm tra trạng thái mới trong **Đơn mua**.
 
-Khi giao thất bại, nhân viên chọn giao lại hoặc chuyển hàng về. Cả hai thao tác đều giữ nguyên tồn kho và chưa ghi nhận doanh thu. Khi nhận đủ kiện, nhập số cuốn còn bán được của từng đầu sách. Nếu có sách hỏng, ghi lý do và chỉ cộng những cuốn đạt yêu cầu. Nhật ký kho lưu kết quả kiểm đếm. Báo cáo đếm đơn nhận hoàn theo ngày nhập lại, tách khỏi đơn hủy và doanh thu COD. Quy trình này áp dụng cho đơn chưa thu tiền.
+Khi giao thất bại, nhân viên chọn giao lại hoặc chuyển hàng về. Cả hai thao tác đều giữ nguyên tồn kho và chưa ghi nhận doanh thu. Khi nhận đủ kiện, nhập số cuốn còn bán được của từng đầu sách. Nếu có sách hỏng, ghi lý do và chỉ cộng những cuốn đạt yêu cầu. Nhật ký kho lưu kết quả kiểm đếm. Báo cáo đếm đơn nhận hoàn theo ngày nhập lại, tách khỏi đơn hủy và doanh thu. Đơn VNPAY đã thu tiền khi bị hủy hoặc hoàn về sẽ chuyển sang chờ hoàn tiền.
 
 ### Quản trị cửa hàng
 
@@ -105,10 +121,10 @@ Các kỳ tính theo giờ Việt Nam (UTC+7), bao gồm ngày đầu và ngày 
 
 | Chỉ tiêu | Cách tính |
 | --- | --- |
-| Doanh thu COD | Tổng giá trị đơn theo thời điểm xác nhận đã giao và thu tiền |
+| Doanh thu | Tổng thực thu khi giao thành công gồm phí giao, loại đơn đã hoàn tiền khỏi kỳ bán ban đầu. Giá trị theo từng sách tính theo giá niêm yết tại thời điểm mua, trước ưu đãi và phí giao |
 | Đơn mới, hoàn thành và hủy | Mỗi chỉ tiêu dùng thời điểm phát sinh sự kiện tương ứng. Một đơn tạo tháng trước và hoàn thành tháng này chỉ đóng góp vào doanh thu và số đơn hoàn thành tháng này |
 | Sách bán chạy | Xếp theo số cuốn trong đơn hoàn thành, sau đó theo doanh thu. Giá lấy từ chi tiết đơn lúc mua |
-| Thu COD theo nhân viên | Ghi nhận cho người xác nhận đã thu tiền |
+| Doanh thu theo nhân viên | Ghi nhận cho người xác nhận giao thành công |
 | Tồn kho | Số cuốn đang bán tại lúc tải báo cáo, phân theo danh mục. Giá trị theo giá bán hiện tại chỉ để tham khảo |
 | Tài khoản | Số tài khoản hiện tại theo vai trò, bao gồm cả các tài khoản bị khóa |
 
@@ -166,9 +182,9 @@ Admin tạo danh mục và cấp quyền Staff cho tài khoản đã đăng ký.
 
 ### Cài ứng dụng cho người dùng
 
-Chạy `Libero-1.1.0-x64.msi` bằng tài khoản có quyền cài đặt. Windows Installer đặt ứng dụng trong Program Files và tạo lối tắt Libero trong Start. Gỡ ứng dụng từ Settings → Apps. MSI chỉ cài máy khách. Có thể tạo MSI trên Windows bằng cách chạy `./package.ps1` rồi `./installer.ps1 -Version 1.1.0`. Khi phát hành bản nâng cấp, truyền cùng một giá trị `-Version` cho các bước đóng gói, tạo MSI, kiểm tra và ký. Cập nhật API trước khi cài ứng dụng khách để hiển thị đầy đủ hành trình đơn hàng và xử lý đơn hoàn. Kiểm tra SHA-256 của bộ cài với tệp `.msi.sha256` đi kèm.
+Chạy `Libero-1.2.0-x64.msi` bằng tài khoản có quyền cài đặt. Windows Installer đặt ứng dụng trong Program Files và tạo lối tắt Libero trong Start. Gỡ ứng dụng từ Settings → Apps. MSI chỉ cài máy khách. Có thể tạo MSI trên Windows bằng cách chạy `./package.ps1` rồi `./installer.ps1 -Version 1.2.0`. Khi phát hành bản nâng cấp, truyền cùng một giá trị `-Version` cho các bước đóng gói, tạo MSI, kiểm tra và ký. Cập nhật API trước khi cài ứng dụng khách để hiển thị đầy đủ hành trình đơn hàng và xử lý đơn hoàn. Kiểm tra SHA-256 của bộ cài với tệp `.msi.sha256` đi kèm.
 
-Nếu dùng bản di động, giải nén toàn bộ `Libero-1.1.0-win-x64-standalone.zip` rồi mở `Libero.exe`. Gói đã chứa .NET Desktop Runtime. Để tạo lại gói và mã SHA-256 trong thư mục `out`, chạy `./package.ps1` trên Windows có .NET 10 SDK.
+Nếu dùng bản di động, giải nén toàn bộ `Libero-1.2.0-win-x64-standalone.zip` rồi mở `Libero.exe`. Gói đã chứa .NET Desktop Runtime. Để tạo lại gói và mã SHA-256 trong thư mục `out`, chạy `./package.ps1` trên Windows có .NET 10 SDK.
 
 Mặc định ứng dụng gọi API cùng máy tại `http://localhost:5000`. Để dùng từ máy khác, cấu hình reverse proxy HTTPS trên máy chủ chuyển tiếp tới `127.0.0.1:5000`. Giữ cổng HTTP ở phạm vi máy chủ. Trên máy khách, thay địa chỉ ví dụ bằng tên miền thực rồi mở ứng dụng từ cùng cửa sổ PowerShell.
 
@@ -232,9 +248,11 @@ Cài Windows SDK có SignTool. Sau khi tạo MSI, dùng chứng thư Code Signin
 ./installer-tests.ps1 -Variant signed
 ```
 
-Phát hành tệp `out/Libero-1.1.0-x64-signed.msi` kèm mã SHA-256 sau khi xác minh chữ ký và dấu thời gian. Lệnh `./sign-msi.ps1 -TestOnly` tạo bản `-TEST.msi` bằng chứng thư tạm, không có dấu thời gian và không được Windows tin cậy. Chỉ dùng bản này để kiểm thử.
+Phát hành tệp `out/Libero-1.2.0-x64-signed.msi` kèm mã SHA-256 sau khi xác minh chữ ký và dấu thời gian. Lệnh `./sign-msi.ps1 -TestOnly` tạo bản `-TEST.msi` bằng chứng thư tạm, không có dấu thời gian và không được Windows tin cậy. Chỉ dùng bản này để kiểm thử.
 
 ### Chuẩn bị máy chủ
+
+Để bật VNPAY, khai báo `LIBERO_VNPAY_MERCHANT`, `LIBERO_VNPAY_SECRET` và `LIBERO_VNPAY_RETURN_URL` trong môi trường máy chủ. URL trả về là `https://<tên-miền>/api/vnpay/return`. Đăng ký URL thông báo `https://<tên-miền>/api/vnpay/ipn` với VNPAY. Mặc định dùng sandbox. Chỉ đặt `LIBERO_VNPAY_LIVE=true` sau khi đã kiểm thử với thông tin merchant và chuyển sang cấu hình chính thức. Không đưa khóa vào Git hoặc bộ cài.
 
 Để gửi thư tài khoản và đơn hàng qua Docker Compose, đặt `LIBERO_SMTP_HOST`, `LIBERO_SMTP_PORT`, `LIBERO_SMTP_USER`, `LIBERO_SMTP_PASSWORD` và `LIBERO_MAIL_FROM` trong môi trường riêng của máy chủ. Cổng 465 dùng TLS ngay khi kết nối, các cổng khác dùng STARTTLS. Giữ thông tin đăng nhập ngoài Git. Cấu hình này độc lập với email cảnh báo vận hành.
 
