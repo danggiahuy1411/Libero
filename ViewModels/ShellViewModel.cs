@@ -153,6 +153,14 @@ public partial class ShellViewModel : BaseViewModel
         Navigate("AccountSetting");
     }
 
+    [RelayCommand]
+    private void CloseTopmostOverlay()
+    {
+        if (CurrentPageViewModel?.BookDetails is { IsOpen: true } details)
+            details.CloseCommand.Execute(null);
+        else if (Mail.IsOpen)
+            Mail.CloseCommand.Execute(null);
+    }
 
     [RelayCommand]
     private Task Logout() => _navigationService.LogoutAsync();

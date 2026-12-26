@@ -5,8 +5,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Libero.ViewModels;
 
-public abstract class BaseViewModel : ObservableValidator
+public abstract partial class BaseViewModel : ObservableValidator
 {
+    [ObservableProperty]
+    private BookDetailsViewModel? bookDetails;
+
     public virtual bool Busy => false;
 
 }

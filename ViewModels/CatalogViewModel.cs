@@ -2,10 +2,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Libero.Services;
 using Libero.Shared.DTOs;
-using Libero.Views;
 using System.Globalization;
 using System.Text;
-using System.Windows;
 
 namespace Libero.ViewModels;
 
@@ -126,8 +124,7 @@ public abstract partial class CatalogViewModel : BaseViewModel
         try
         {
             var details = await shopping.Book(book.Id);
-            var dialog = new BookDetailsWindow { Owner = Application.Current.MainWindow, DataContext = details };
-            if (dialog.ShowDialog() == true) await AddToCart(details);
+            BookDetails = new BookDetailsViewModel(details, shopping);
         }
         catch (Exception ex) { Feedback.Show(ShoppingService.Error(ex)); }
     }

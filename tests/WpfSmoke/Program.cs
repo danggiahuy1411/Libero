@@ -14,6 +14,8 @@ using Libero.Views;
 
 internal sealed class Program : HttpMessageHandler
 {
+    public sealed class TestPageViewModel : BaseViewModel { }
+
     private static readonly BookDto Book = new() { Id = 1, Author = "Author", Title = "Test book", Price = 12000, StockQuantity = 4, IsActive = true };
 
     public BookDto[]? Inventory { get; set; }
@@ -260,12 +262,37 @@ internal sealed class Program : HttpMessageHandler
             if (orders.Selected?.Next != "Confirmed" || !orders.Selected.CanCancel) throw new Exception("Order controls");
             orders.Filter = "Hoàn thành";
             if (orders.Rows.Any() || orders.Selected != null) throw new Exception("Order status filter");
-            var details = new BookDetailsWindow { DataContext = Book, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
-            details.Show();
+            var detailsViewModel = new BookDetailsViewModel(Book, shop);
+            var details = new BookDetailsView { DataContext = detailsViewModel };
+            window.Content = details;
             details.UpdateLayout();
             if (!Find<TextBlock>(details).Any(t => t.Text == Book.Title)) throw new Exception("Book title");
-            Console.WriteLine("PASS BookDetailsWindow");
-            details.Close();
+            if (details.ActualWidth < window.ActualWidth - 32) throw new Exception("BookDetailsView did not stretch to its host");
+            if (!detailsViewModel.AddToCartCommand.CanExecute(null)) throw new Exception("Book add command gate");
+            detailsViewModel.CloseCommand.Execute(null);
+            details.UpdateLayout();
+            if (details.Visibility != Visibility.Collapsed) throw new Exception("Book close command");
+            var pageViewModel = new TestPageViewModel();
+            var shellView = new ShellView { DataContext = new { CurrentPageViewModel = pageViewModel } };
+            window.Content = shellView;
+            shellView.UpdateLayout();
+            if (Find<BookDetailsView>(shellView).Any(view => view.IsVisible))
+                throw new Exception("BookDetails shown without selection");
+            pageViewModel.BookDetails = new BookDetailsViewModel(Book, shop);
+            shellView.UpdateLayout();
+            var popup = Find<BookDetailsView>(shellView).SingleOrDefault(view => view.IsVisible);
+            if (popup is null)
+                throw new Exception("BookDetails not shown after selection");
+            if (popup.ActualWidth < shellView.ActualWidth - 2 || popup.ActualHeight < shellView.ActualHeight - 2)
+                throw new Exception("BookDetails popup does not fill its host");
+            pageViewModel.BookDetails.CloseCommand.Execute(null);
+            shellView.UpdateLayout();
+            if (Find<BookDetailsView>(shellView).Any(view => view.IsVisible))
+                throw new Exception("BookDetails remained open after close");
+            var unavailableDetails = new BookDetailsViewModel(
+                new BookDto { IsActive = true, StockQuantity = 0 }, shop);
+            if (unavailableDetails.AddToCartCommand.CanExecute(null)) throw new Exception("Book stock command gate");
+            Console.WriteLine("PASS BookDetailsView");
             var confirm = new ConfirmWindow("Xác nhận", "Kiểm tra số lượng trước khi lưu")
                 { Owner = window, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
             confirm.Show();

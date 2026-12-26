@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
     xmlns:controls="clr-namespace:Libero.Controls"
+    xmlns:views="clr-namespace:Libero.Views"
     Background="{DynamicResource BackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
     <UserControl.Resources>
         <Style x:Key="HeaderIcon" TargetType="ToggleButton">
@@ -24,7 +25,7 @@
         </Style>
     </UserControl.Resources>
     <UserControl.InputBindings>
-        <KeyBinding Key="Escape" Command="{Binding Mail.CloseCommand}"/>
+        <KeyBinding Key="Escape" Command="{Binding CloseTopmostOverlayCommand}"/>
     </UserControl.InputBindings>
     <Grid>
         <DockPanel>
@@ -125,6 +126,23 @@
                 </DockPanel>
             </Border>
         </Grid>
+        <ContentControl Content="{Binding CurrentPageViewModel.BookDetails}"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <ContentControl.Style>
+                <Style TargetType="ContentControl">
+                    <Style.Triggers>
+                        <Trigger Property="HasContent" Value="False">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentControl.Style>
+            <ContentControl.ContentTemplate>
+                <DataTemplate>
+                    <views:BookDetailsView/>
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
         <Border x:Name="Toast" Visibility="Collapsed" MaxWidth="500" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                 Margin="24" CornerRadius="12" Padding="20,14" Background="{DynamicResource ActionBrush}" IsHitTestVisible="False">
             <TextBlock x:Name="ToastText" TextWrapping="Wrap" Foreground="{DynamicResource ActionTextBrush}" FontWeight="SemiBold"/>
