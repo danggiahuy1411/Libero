@@ -26,12 +26,24 @@ internal static class StockLedger
         return true;
     }
 
+    public static void RestoreCost(this Book book, decimal? unitCost, int count)
+    {
+        if (count <= 0 || unitCost == null || (book.StockQuantity > 0 && book.AverageCost == null)) return;
+        book.AverageCost = decimal.Round(((book.AverageCost ?? 0)*book.StockQuantity + unitCost.Value*count) /
+            ((long)book.StockQuantity + count),4);
+    }
+
     public static async Task<bool> Restore(this AppDbContext db, int orderId, int? staffId, CancellationToken ct)
     {
         var quantities = await db.OrderDetails.Where(d => d.OrderId == orderId)
-            .GroupBy(d => d.BookId).ToDictionaryAsync(g => g.Key, g => g.Sum(d => d.Quantity), ct);
+            .ToDictionaryAsync(d => d.BookId, ct);
         var books = await db.LockBooks(quantities.Keys.ToArray(), ct);
-        return books.Count == quantities.Count && books.All(book =>
-            db.Move(book, quantities[book.Id], "Hủy đơn", orderId, staffId));
+        foreach (var book in books)
+        {
+            var detail = quantities[book.Id];
+            book.RestoreCost(detail.UnitCost,detail.Quantity);
+            if (!db.Move(book,detail.Quantity,"Hủy đơn",orderId,staffId)) return false;
+        }
+        return books.Count == quantities.Count;
     }
 }

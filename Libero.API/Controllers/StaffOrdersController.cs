@@ -62,8 +62,8 @@ public sealed class StaffOrdersController(AppDbContext db) : ControllerBase
 
         if (request.Sellable is { } counts)
         {
-            var ordered = await db.OrderDetails.Where(d => d.OrderId == id)
-                .ToDictionaryAsync(d => d.BookId, d => d.Quantity, ct);
+            var details = await db.OrderDetails.Where(d => d.OrderId == id).ToDictionaryAsync(d => d.BookId,ct);
+            var ordered = details.ToDictionary(p => p.Key,p => p.Value.Quantity);
             if (counts.Count != ordered.Count || ordered.Count == 0 ||
                 ordered.Any(d => !counts.TryGetValue(d.Key, out int qty) || qty < 0 || qty > d.Value))
                 return BadRequest("Số sách bán lại phải nằm trong số đã giao của từng đầu sách.");
@@ -75,6 +75,7 @@ public sealed class StaffOrdersController(AppDbContext db) : ControllerBase
             foreach (var book in books)
             {
                 int quantity = counts[book.Id];
+                book.RestoreCost(details[book.Id].UnitCost,quantity);
                 string note = $"Nhận hoàn: {quantity}/{ordered[book.Id]} cuốn bán lại được";
                 if (quantity == 0)
                     db.InventoryLogs.Add(new InventoryLog { BookID = book.Id, OrderId = id, staffID = staffId,

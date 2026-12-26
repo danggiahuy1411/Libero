@@ -99,8 +99,20 @@ public partial class CommerceWindow : Window
             }
             catch (Exception ex) { Message.Text=ShoppingService.Error(ex); return; }
         }
+        string selection = "";
+        if (action.Action is "Good" or "Damaged")
+        {
+            try
+            {
+                var bill = await shop.Invoice(item.Id);
+                var legacy = bill.Lines.All(l => l.Requested == 0);
+                selection = "\n" + string.Join("\n",bill.Lines.Where(l => legacy || l.Requested > 0)
+                    .Select(l => $"{l.Title} × {(legacy ? l.Qty : l.Requested)}"));
+            }
+            catch (Exception ex) { Message.Text=ShoppingService.Error(ex); return; }
+        }
         var warning = action.Action == "Refund" ? "\nChỉ ghi nhận khoản đã chuyển bên ngoài Libero." : "";
-        if (MessageBox.Show(this, $"{button.Content} · #{item.Id} · {(item.Refund > 0 ? $"Hoàn {item.Refund:N0} đ" : $"Giá trị đơn {item.Total:N0} đ")}?{warning}", "Xác nhận",
+        if (MessageBox.Show(this, $"{button.Content} · #{item.Id} · {(item.Refund > 0 ? $"Hoàn {item.Refund:N0} đ" : $"Giá trị đơn {item.Total:N0} đ")}?{selection}{warning}", "Xác nhận",
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
             await Run(() => shop.Process(item.Id, action));
     }

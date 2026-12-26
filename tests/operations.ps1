@@ -72,4 +72,18 @@ $page = @(Test-Api GET 'books?limit=3' 200 $a)
 Assert-Equal $page.Count 3
 $nextPage = @(Test-Api GET "books?limit=3&before=$($page[-1].id)" 200 $a)
 Assert-Equal ($nextPage[0].id -lt $page[-1].id) $true
+$s.active=$true
+Test-Api PUT operations/suppliers 200 $admin $s
+Test-Api POST cart/1 204 $a @{quantity=1}
+$payload.Remove('coupon')
+$payload.expectedTotal=$one.price
+$payload.items=@(@{bookId=1;quantity=1;unitPrice=$one.price})
+$cancel=Test-Api POST orders 201 $a $payload
+$r.lines=@(@{bookId=1;quantity=5;cost=30000})
+Test-Api POST operations/receipts 200 $staff $r
+Test-Api POST "orders/$cancel/cancel" 204 $a
+$end=Test-Api GET operations/stock?q=1 200 $admin
+Assert-Equal $end.stock ($one.stockQuantity+4)
+$expected=(($one.stockQuantity-1)*20000+150000)/$end.stock
+if ([math]::Abs($expected-$end.cost) -gt 0.001) { throw 'Weighted cost after cancellation' }
 Write-Host 'PASS operations'

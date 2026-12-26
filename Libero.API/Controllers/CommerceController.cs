@@ -107,6 +107,8 @@ public sealed class CommerceController(AppDbContext db) : ControllerBase
                 }
                 if (input.Action == "Return")
                     order.RefundAmount = purchased.All(d => d.Quantity == d.Requested) ? order.TotalPrice : purchased.Sum(d => d.RefundShare);
+                if (input.Action == "Return" && order.RefundAmount <= 0)
+                    return Conflict("Giá trị trả phải từ một đồng.");
                 order.CaseState = input.Action;
                 order.CaseReason = note;
                 await db.NotifyRole("Staff","order",$"Đổi trả #{id}",note,ct);
@@ -125,9 +127,7 @@ public sealed class CommerceController(AppDbContext db) : ControllerBase
                 foreach (var book in books)
                 {
                     var detail = details.Single(d => d.BookId == book.Id);
-                    if (!order.Damaged && detail.UnitCost is decimal cost && (book.StockQuantity == 0 || book.AverageCost.HasValue))
-                        book.AverageCost = decimal.Round(((book.AverageCost ?? 0)*book.StockQuantity + cost*lines[book.Id]) /
-                            ((long)book.StockQuantity+lines[book.Id]),4);
+                    if (!order.Damaged) book.RestoreCost(detail.UnitCost,lines[book.Id]);
                     if (order.CaseState == "Exchange") detail.ReplacementCost = book.AverageCost;
                     if (input.Action == "Good" && !db.Move(book,lines[book.Id],"Nhận trả",id,Actor))
                         return Conflict("Không thể nhập kho.");
@@ -138,7 +138,12 @@ public sealed class CommerceController(AppDbContext db) : ControllerBase
                 await db.WarnLowStock(ct);
                 break;
             case ("RefundDue","Refund"):
-                if (order.RefundAmount == 0) order.RefundAmount = order.TotalPrice;
+                // Legacy whole-order claims and cancelled prepaid orders have no item-level request.
+                if (order.RefundAmount == 0)
+                {
+                    if (await db.OrderDetails.AnyAsync(d => d.OrderId == id && d.Requested > 0,ct)) return Conflict();
+                    order.RefundAmount = order.TotalPrice;
+                }
                 order.CaseState = order.RefundAmount == order.TotalPrice ? "Refunded" : "PartialRefund";
                 break;
             default: return Conflict("Trạng thái không phù hợp. Vui lòng tải lại.");
