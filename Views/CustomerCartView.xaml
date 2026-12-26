@@ -79,9 +79,7 @@
                                                 Margin="0,0,16,0"
                                                 Background="#14808080"
                                                 ClipToBounds="True">
-                                            <Image Source="{Binding Book.ImageUrl, Converter={StaticResource ThumbnailConverter}}"
-                                                   Stretch="UniformToFill"
-                                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            <controls:BookCover DataContext="{Binding Book}"/>
                                         </Border>
 
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">

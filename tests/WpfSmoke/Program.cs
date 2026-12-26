@@ -189,7 +189,38 @@ internal sealed class Program : HttpMessageHandler
             }
             VerifyExports(sample);
             Render(new CustomerHomepageViewModel(books, shop), 2);
-            Render(new CustomerBookListViewModel(books, shop), 2);
+            var catalog = new CustomerBookListViewModel(books, shop);
+            Render(catalog, 2);
+            handler.Inventory = Enumerable.Range(1, 25).Select(i => new BookDto
+            {
+                Id = i, Title = $"Đường về {i}", Category = "Văn học", Genres = ["Truyện ngắn"],
+                Price = 10000 * i, StockQuantity = i % 2
+            }).ToArray();
+            var reload = catalog.LoadBooksCommand.ExecuteAsync(null);
+            for (var i = 0; i < 300 && !reload.IsCompleted; i++)
+            {
+                window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                Thread.Sleep(10);
+            }
+            if (!reload.IsCompletedSuccessfully) throw new Exception("Catalog reload");
+            if (catalog.Books.Count != 12 || !catalog.CanNext) throw new Exception("Pagination");
+            catalog.NextCommand.Execute(null);
+            catalog.NextCommand.Execute(null);
+            if (catalog.Books.Count != 1 || catalog.CanNext) throw new Exception("Last page");
+            catalog.SearchKeyword = "duong ve";
+            catalog.Available = true;
+            catalog.Sort = "Giá tăng dần";
+            catalog.Price = "Dưới 100.000 đ";
+            if (catalog.Books.Count != 5 || catalog.Books[0].Id != 1 || catalog.CanBack) throw new Exception("Catalog filters");
+            catalog.Field = "Thể loại";
+            catalog.SearchKeyword = "truyen ngan";
+            if (catalog.Books.Count != 5) throw new Exception("Genre filter");
+            catalog.SearchKeyword = "missing";
+            if (catalog.Books.Count != 0 || catalog.Message == "") throw new Exception("Empty search");
+            catalog.ResetCommand.Execute(null);
+            if (!catalog.CanNext || catalog.Books.Count != 12) throw new Exception("Reset filters");
+            handler.Inventory = null;
+            Console.WriteLine("PASS search, sort, price, availability, paging and reset");
             var cart = new CustomerCartViewModel(shop, new UserSessionService { Token = "test" });
             Render(cart, 6);
             if (cart.TotalPrice != 24000 || !cart.CanCheckout) throw new Exception("Cart totals");
