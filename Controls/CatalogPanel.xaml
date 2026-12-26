@@ -81,7 +81,7 @@
                                         <md:PackIcon Kind="CartPlus" Height="20" Width="20"/>
                                     </Button>
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Price, StringFormat={}{0:N0} đ}" Foreground="{DynamicResource AccentGoldBrush}" FontWeight="Bold" FontSize="16"/>
+                                        <TextBlock Text="{Binding Price, StringFormat='{}{0:#,##0.##} đ'}" Foreground="{DynamicResource AccentGoldBrush}" FontWeight="Bold" FontSize="16"/>
                                         <TextBlock Text="{Binding StockQuantity, StringFormat=Còn {0} cuốn}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12"/>
                                     </StackPanel>
                                 </DockPanel>

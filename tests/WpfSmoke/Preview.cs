@@ -38,6 +38,9 @@ internal static class Preview
                 Thread.Sleep(30);
             }
             var root = (FrameworkElement)window.Content;
+            var background = (SolidColorBrush)Application.Current.FindResource("BackgroundBrush");
+            if ((background.Color.R < 100) != key.StartsWith("dark-"))
+                throw new InvalidOperationException("Unexpected palette: " + key);
             var image = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
             image.Render(root);
             var png = new PngBitmapEncoder();

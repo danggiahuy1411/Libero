@@ -16,6 +16,7 @@ internal sealed class Program : HttpMessageHandler
 {
     private static readonly BookDto Book = new() { Id = 1, Author = "Author", Title = "Test book", Price = 12000, StockQuantity = 4, IsActive = true };
 
+    public string DeliveryState { get; set; } = "Pending";
     public BookDto[]? Inventory { get; set; }
     public SalesReport? Report { get; set; }
     private int? lastQuantity;
@@ -34,9 +35,13 @@ internal sealed class Program : HttpMessageHandler
             "/api/staff/books" => new[] { new WarehouseBook(1, Book.Title, Book.Author, null, 1,
                 "Fiction", Book.Price, null, null, 4, true, Guid.NewGuid()) },
             "/api/staff/movements" => new[] { new Movement(1, DateTime.UtcNow, 1, Book.Title, 4, 4, "staff", "Received", null) },
-            "/api/staff/orders" => new[] { new StaffOrder(new Purchase(10, DateTime.UtcNow, "Pending",
+            "/api/staff/orders" => new[] { new StaffOrder(new Purchase(10, DateTime.UtcNow, DeliveryState,
                 24000, "Customer", "0901234567", "HCM", null, "COD", [new OrderLine(1, Book.Title, 2, Book.Price)]),
-                "buyer", null, [new StatusEntry(DateTime.UtcNow, "buyer", "Pending", null)]) },
+                "buyer", null, DeliveryState == "Pending"
+                    ? [new StatusEntry(DateTime.UtcNow, "buyer", "Pending", null)]
+                    : new[] { "Pending", "Confirmed", "Shipping", "DeliveryFailed", "Returning" }
+                        .Select((status, i) => new StatusEntry(DateTime.UtcNow.AddHours(i - 4), i == 0 ? "buyer" : "staff",
+                            status, status == "DeliveryFailed" ? "Khách từ chối nhận" : null, i + 1)).ToList()) },
             "/api/books" => Inventory ?? new[] { Book },
             "/api/notifications" => new Inbox(1, [new Notice(1, "Cập nhật đơn #10",
                 "Nhà sách đã xác nhận đơn hàng.", "order", false, DateTime.UtcNow)]),
@@ -88,6 +93,9 @@ internal sealed class Program : HttpMessageHandler
         {
             var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.InitializeComponent();
+            // Finish startup before the preview installs its non-persistent theme.
+            app.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            app.MainWindow?.Hide();
             using var handler = new Program();
             using var http = new HttpClient(handler) { BaseAddress = new Uri("http://localhost/") };
             var shop = new ShoppingService(http);
@@ -182,6 +190,7 @@ internal sealed class Program : HttpMessageHandler
                 handler.Inventory = System.Text.Json.JsonSerializer.Deserialize<BookDto[]>(File.ReadAllText("Libero.API/Data/books.json"))!;
                 int id = 0;
                 foreach (var b in handler.Inventory) { b.Id = ++id; b.Category = "Sách tổng hợp"; b.IsActive = true; }
+                handler.DeliveryState = "Returning";
                 Preview.Run(http);
                 window.Close();
                 app.Shutdown();
@@ -258,6 +267,21 @@ internal sealed class Program : HttpMessageHandler
             var orders = new StaffOrdersViewModel(staff);
             Render(orders, 3);
             if (orders.Selected?.Next != "Confirmed" || !orders.Selected.CanCancel) throw new Exception("Order controls");
+            var delivery = orders.Selected.Data;
+            var failed = new StaffOrderRow(delivery with { Order = delivery.Order with { Status = "DeliveryFailed" } });
+            if (failed.Next != "Shipping" || failed.Alternative != "Returning" || failed.CanCancel)
+                throw new Exception("Failed delivery actions");
+            handler.DeliveryState = "Returning";
+            var receipt = new StaffOrdersViewModel(staff);
+            Render(receipt, 2, "Kiểm hàng hoàn");
+            if (receipt.Selected?.Next != "Returned" || receipt.Selected.Checks.Single().Quantity != "")
+                throw new Exception("Return quantities must be entered explicitly");
+            receipt.AdvanceCommand.Execute(null);
+            if (!receipt.Message.Contains("Nhập số lượng")) throw new Exception("Uncounted return accepted");
+            receipt.Selected.Checks.Single().Quantity = "0";
+            receipt.AdvanceCommand.Execute(null);
+            if (!receipt.Message.Contains("lý do")) throw new Exception("Missing rejection reason accepted");
+            Console.WriteLine("PASS delivery retry, return receipt and damaged stock validation");
             orders.Filter = "Hoàn thành";
             if (orders.Rows.Any() || orders.Selected != null) throw new Exception("Order status filter");
             var details = new BookDetailsWindow { DataContext = Book, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };

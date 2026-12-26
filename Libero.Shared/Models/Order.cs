@@ -42,7 +42,7 @@ namespace Libero.Shared.Models
 
         [Required]
         [MaxLength(50)]
-        public string Status { get; set; } = "Pending"; // Pending, Confirmed, Shipping, Completed, Cancelled
+        public string Status { get; set; } = "Pending";
 
         [MaxLength(500)]
         public string? Note { get; set; }

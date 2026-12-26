@@ -18,7 +18,7 @@
                 <TextBlock Text="{Binding Publisher, StringFormat=Nhà xuất bản · {0}}" TextWrapping="Wrap"/>
                 <TextBlock Text="{Binding Category, StringFormat=Danh mục · {0}}" TextWrapping="Wrap" Margin="0,4"/>
                 <TextBlock Text="{Binding GenreText}" TextWrapping="Wrap"/>
-                <TextBlock Text="{Binding Price, StringFormat={}{0:N0} đ}" Margin="0,18,0,6" FontSize="21" FontWeight="Bold"/>
+                <TextBlock Text="{Binding Price, StringFormat='{}{0:#,##0.##} đ'}" Margin="0,18,0,6" FontSize="21" FontWeight="Bold"/>
                 <TextBlock Text="{Binding StockQuantity, StringFormat=Còn {0} cuốn}"/>
                 <Separator Margin="0,18"/>
                 <TextBlock Text="{Binding Description}" TextWrapping="Wrap" LineHeight="24" FontSize="15"/>

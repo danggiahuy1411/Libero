@@ -16,7 +16,7 @@
                 <Border Background="{DynamicResource HeroGradientBrush}" Padding="22" CornerRadius="16">
                     <StackPanel TextElement.Foreground="White">
                         <TextBlock Text="{Binding Period}" Foreground="White"/>
-                        <TextBlock Text="{Binding Report.Revenue, StringFormat=Doanh thu COD · {0:N0} đ}" Foreground="White" TextWrapping="Wrap" FontWeight="Bold" FontSize="26" Margin="0,7"/>
+                        <TextBlock Text="{Binding Report.Revenue, StringFormat='Doanh thu COD · {0:#,##0.##} đ'}" Foreground="White" TextWrapping="Wrap" FontWeight="Bold" FontSize="26" Margin="0,7"/>
                         <TextBlock Text="{Binding Comparison}" Foreground="White"/>
                     </StackPanel>
                 </Border>
@@ -37,6 +37,7 @@
                         <StackPanel>
                             <TextBlock Text="Đơn hủy" TextWrapping="Wrap"/>
                             <TextBlock Text="{Binding Report.Cancelled, StringFormat={}{0:N0}}" FontSize="22" FontWeight="Bold" Margin="0,5,0,0"/>
+                            <TextBlock Text="{Binding Report.Returned, StringFormat=Đã nhận hoàn · {0}}" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -47,7 +48,7 @@
                         <DataTemplate>
                             <DockPanel Margin="0,5">
                                 <TextBlock Text="{Binding Label}" Width="110"/>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding Revenue, StringFormat={}{0:N0} đ}" TextAlignment="Right" Width="145"/>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Revenue, StringFormat='{}{0:#,##0.##} đ'}" TextAlignment="Right" Width="145"/>
                                 <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="12" Foreground="{DynamicResource GoldBrush}"
                                              Background="{DynamicResource BorderBrush}" ToolTip="{Binding Sales, StringFormat={}{0} đơn hoàn thành}"/>
                             </DockPanel>
@@ -64,7 +65,7 @@
                                     <WrapPanel Margin="0,4,0,0">
                                         <TextBlock Text="{Binding BookId, StringFormat=Mã {0}}" Margin="0,0,18,0"/>
                                         <TextBlock Text="{Binding Units, StringFormat={}{0:N0} cuốn}" Margin="0,0,18,0"/>
-                                        <TextBlock Text="{Binding Revenue, StringFormat={}{0:N0} đ}" Margin="0,0,18,0"/>
+                                        <TextBlock Text="{Binding Revenue, StringFormat='{}{0:#,##0.##} đ'}" Margin="0,0,18,0"/>
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>

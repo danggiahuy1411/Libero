@@ -15,7 +15,7 @@ public static class ReportWriter
         yield return new("Tổng quan", ["Chỉ tiêu", "Giá trị"], new object[][]
         {
             ["Doanh thu COD (đ)", r.Revenue], ["Doanh thu kỳ trước cùng số ngày (đ)", r.PriorRevenue],
-            ["Đơn mới", r.Created], ["Đơn đã thu tiền", r.Completed], ["Đơn hủy", r.Cancelled],
+            ["Đơn mới", r.Created], ["Đơn đã thu tiền", r.Completed], ["Đơn hủy", r.Cancelled], ["Đơn đã nhận hoàn", r.Returned],
             ["Số cuốn bán", r.Products.Sum(x => x.Units)],
             ["Khách hàng hiện tại", r.Customers], ["Nhân viên hiện tại", r.Staff],
             ["Quản trị viên hiện tại", r.Admins], ["Tài khoản đang khóa", r.Locked]
@@ -116,7 +116,7 @@ public static class ReportWriter
                     if (header) g.DrawRectangle(ink, 32, y - 14, 776, 20);
                     for (int i = 0; i < values.Length; i++)
                     {
-                        string value = values[i] is string t ? t.ReplaceLineEndings(" ") : $"{values[i]:N0}";
+                        string value = values[i] is string t ? t.ReplaceLineEndings(" ") : $"{values[i]:#,##0.##}";
                         double max = (i == 0 ? first : rest) - 9;
                         if (g.MeasureString(value, normal).Width > max)
                         {

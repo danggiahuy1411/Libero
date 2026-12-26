@@ -19,6 +19,10 @@
                         <TextBlock Text="Mở Đơn hàng để xem người nhận, kiểm tra sách và xác nhận giao." TextWrapping="Wrap" Foreground="White"/>
                     </StackPanel>
                 </Border>
+                <WrapPanel Margin="0,12,0,0">
+                    <TextBlock Text="{Binding Summary.DeliveryFailed, StringFormat=Giao thất bại · {0}}" FontWeight="SemiBold" Margin="0,0,24,0"/>
+                    <TextBlock Text="{Binding Summary.Returning, StringFormat=Đang hoàn về · {0}}" FontWeight="SemiBold"/>
+                </WrapPanel>
                 <UniformGrid Columns="2" Margin="-5,12">
                     <Border CornerRadius="12" Background="{DynamicResource SurfaceBrush}" Margin="5" Padding="18">
                         <StackPanel>

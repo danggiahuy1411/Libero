@@ -29,7 +29,7 @@
                                 <StackPanel Margin="4,8">
                                     <TextBlock Text="{Binding Heading}" FontWeight="Bold" TextWrapping="Wrap"/>
                                     <TextBlock Text="{Binding Recipient}" TextTrimming="CharacterEllipsis" Margin="0,4"/>
-                                    <TextBlock Text="{Binding Order.TotalPrice, StringFormat={}{0:N0} đ}"/>
+                                    <TextBlock Text="{Binding Order.TotalPrice, StringFormat='{}{0:#,##0.##} đ'}"/>
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -74,19 +74,41 @@
                                                 <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
                                                 <WrapPanel>
                                                     <TextBlock Text="{Binding Quantity, StringFormat={}{0} × }"/>
-                                                    <TextBlock Text="{Binding UnitPrice, StringFormat={}{0:N0} đ}"/>
-                                                    <TextBlock Margin="16,0" Text="{Binding Subtotal, StringFormat={}{0:N0} đ}"/>
+                                                    <TextBlock Text="{Binding UnitPrice, StringFormat='{}{0:#,##0.##} đ'}"/>
+                                                    <TextBlock Margin="16,0" Text="{Binding Subtotal, StringFormat='{}{0:#,##0.##} đ'}"/>
                                                 </WrapPanel>
                                             </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock Text="{Binding Selected.Order.TotalPrice, StringFormat=Tổng COD · {0:N0} đ}" FontSize="18" FontWeight="Bold" Margin="0,12"/>
-                                <Button Content="{Binding Selected.Action}" IsEnabled="{Binding Selected.CanAdvance}" Command="{Binding AdvanceCommand}"/>
-                                <Expander Header="Hủy đơn và hoàn kho" Margin="0,12" IsEnabled="{Binding Selected.CanCancel}" HorizontalContentAlignment="Stretch">
+                                <TextBlock Text="{Binding Selected.Payment}" TextWrapping="Wrap" FontSize="18" FontWeight="Bold" Margin="0,12"/>
+                                <Border Padding="12" CornerRadius="10" Margin="0,0,0,12"
+                                        Background="{DynamicResource WarningSoftBrush}"
+                                        Visibility="{Binding Selected.Receiving, Converter={StaticResource VisibleWhenTrue}}">
                                     <StackPanel>
-                                        <TextBox md:HintAssist.Hint="Lý do hủy" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" Margin="0,8"/>
-                                        <Button Content="Hủy đơn" Command="{Binding CancelCommand}" Background="#A54235" Foreground="White"/>
+                                        <TextBlock Text="Kiểm hàng hoàn" FontSize="17" FontWeight="Bold"/>
+                                        <TextBlock Text="Chỉ xác nhận sau khi nhận đủ kiện. Nhập số cuốn còn bán được, kể cả khi bằng 0." TextWrapping="Wrap" Margin="0,4,0,8"/>
+                                        <ItemsControl ItemsSource="{Binding Selected.Checks}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel Margin="0,4">
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Item.Quantity, StringFormat=/ {0}}" VerticalAlignment="Center"/>
+                                                        <TextBox Width="64" DockPanel.Dock="Right" Margin="8,0" MaxLength="10"
+                                                                 AutomationProperties.Name="Số cuốn bán lại được" Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}"/>
+                                                        <TextBlock Text="{Binding Item.Title}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBox md:HintAssist.Hint="Lý do loại sách khỏi kho bán" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" Margin="0,8"/>
+                                    </StackPanel>
+                                </Border>
+                                <Button Content="{Binding Selected.Action}" IsEnabled="{Binding Selected.CanAdvance}" Command="{Binding AdvanceCommand}"/>
+                                <Expander Header="{Binding Selected.AlternativeCaption}" Margin="0,12" HorizontalContentAlignment="Stretch"
+                                          Visibility="{Binding Selected.HasAlternative, Converter={StaticResource VisibleWhenTrue}}">
+                                    <StackPanel>
+                                        <TextBox md:HintAssist.Hint="Lý do xử lý" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" Margin="0,8"/>
+                                        <Button Content="{Binding Selected.AlternativeCaption}" Command="{Binding AlternateCommand}" Background="#923F32" Foreground="White"/>
                                     </StackPanel>
                                 </Expander>
                                 <TextBlock Text="Lịch sử xử lý" FontWeight="Bold" Margin="0,10"/>

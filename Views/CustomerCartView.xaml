@@ -97,12 +97,12 @@
                                                 <Run Text="Tác giả: "/>
                                                 <Run Text="{Binding Book.Author}"/>
                                             </TextBlock>
-                                            <TextBlock Text="{Binding Book.Price, StringFormat={}{0:N0} đ}"
+                                            <TextBlock Text="{Binding Book.Price, StringFormat='{}{0:#,##0.##} đ'}"
                                                        FontSize="15"
                                                        FontWeight="Bold"
                                                        Foreground="{DynamicResource AccentGoldBrush}"/>
                                             <TextBlock Text="{Binding Book.StockQuantity, StringFormat=Trong kho · {0}}" Foreground="{DynamicResource TextMutedBrush}"/>
-                                            <TextBlock Text="{Binding Subtotal, StringFormat=Thành tiền · {0:N0} đ}" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="{Binding Subtotal, StringFormat='Thành tiền · {0:#,##0.##} đ'}" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                         </StackPanel>
 
                                         <Border Grid.Column="2"
@@ -185,7 +185,7 @@
                             <TextBox MaxLength="500" TextWrapping="Wrap" Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}"/>
                             <Separator Margin="0,18"/>
                             <TextBlock Text="{Binding TotalQuantity, StringFormat=Số lượng · {0} cuốn}"/>
-                            <TextBlock Text="{Binding TotalPrice, StringFormat=Tổng tiền · {0:N0} đ}" FontSize="20" FontWeight="Bold" Margin="0,6"/>
+                            <TextBlock Text="{Binding TotalPrice, StringFormat='Tổng tiền · {0:#,##0.##} đ'}" FontSize="20" FontWeight="Bold" Margin="0,6"/>
                             <TextBlock Text="Thanh toán khi nhận hàng (COD)" Margin="0,0,0,14"/>
                             <TextBlock Text="{Binding Message}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10"/>
                             <Button Command="{Binding CheckoutCommand}" IsEnabled="{Binding CanCheckout}" Content="Đặt hàng" HorizontalAlignment="Right"/>

@@ -10,15 +10,10 @@ public record OrderCard(Purchase Order)
 {
     public bool CanCancel => Order.Status == "Pending";
     public string Heading => $"Đơn #{Order.Id}    ·    {Order.OrderDate.ToUniversalTime().AddHours(7):dd/MM/yyyy HH:mm}";
-    public string State => Order.Status switch
-    {
-        "Pending" => "Chờ xác nhận",
-        "Confirmed" => "Đã xác nhận",
-        "Shipping" => "Đang giao",
-        "Completed" => "Hoàn thành",
-        "Cancelled" => "Đã hủy",
-        _ => Order.Status
-    };
+    public string State => StaffOrderRow.Label(Order.Status);
+    public IEnumerable<string> Timeline => Order.History.Select(step =>
+        $"{step.CreatedAt.ToUniversalTime().AddHours(7):dd/MM/yyyy HH:mm}   ·   {StaffOrderRow.Label(step.Status)}" +
+        (string.IsNullOrWhiteSpace(step.Reason) ? "" : $" · {step.Reason}"));
 }
 
 public partial class CustomerOrdersViewModel : BaseViewModel
@@ -27,7 +22,7 @@ public partial class CustomerOrdersViewModel : BaseViewModel
     private List<OrderCard> orders = [];
     [ObservableProperty] private string query = "";
     [ObservableProperty] private string filter = "Tất cả";
-    public string[] Filters { get; } = ["Tất cả", "Chờ xác nhận", "Đã xác nhận", "Đang giao", "Hoàn thành", "Đã hủy"];
+    public string[] Filters { get; } = StaffOrderRow.StatusFilters;
     public PageSlice<OrderCard> Pager { get; } = new(8);
     partial void OnQueryChanged(string value) => Apply();
     partial void OnFilterChanged(string value) => Apply();
