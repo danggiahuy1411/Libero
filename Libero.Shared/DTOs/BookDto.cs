@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -8,6 +8,9 @@ namespace Libero.Shared.DTOs
     {
         public int Id { get; set; }
         public int CategoryId { get; set; }
+        public string Category { get; set; } = string.Empty;
+        public string[] Genres { get; set; } = [];
+        public string GenreText => string.Join(", ", Genres);
         public string Title { get; set; } = string.Empty;
         public string Author { get; set; } = string.Empty;
         public string Publisher { get; set; } = string.Empty;

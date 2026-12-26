@@ -1,1 +1,258 @@
 # Libero
+
+Libero là ứng dụng bán sách trên Windows. Khách hàng có thể tra cứu sách, chuẩn bị giỏ hàng, đặt mua và theo dõi đơn. Nhà sách dùng chung dữ liệu tồn kho với kênh bán hàng. Mỗi lần đặt hoặc hủy đơn đều có lịch sử thay đổi số lượng sách.
+
+## Kiến trúc và công nghệ
+
+| Thành phần | Công nghệ | Trách nhiệm |
+| --- | --- | --- |
+| Libero | WPF, .NET 10, MVVM, CommunityToolkit.Mvvm, Material Design | Hiển thị danh mục, giỏ hàng, đơn mua, kho sách và các màn hình quản trị theo vai trò |
+| Libero.API | ASP.NET Core 10, Entity Framework Core, Npgsql | Xác thực, kiểm tra quyền, xử lý đơn hàng và cập nhật tồn kho |
+| Libero.Shared | C# và .NET 10 | Định nghĩa dữ liệu và quy tắc kiểm tra thông tin dùng chung |
+| Báo cáo | ClosedXML, PDFsharp WPF | Xuất bảng tính Excel và tài liệu PDF từ cùng một bộ số liệu |
+| Cơ sở dữ liệu | PostgreSQL 16, Docker Compose | Lưu tài khoản, sách, giỏ hàng, đơn mua và nhật ký kho |
+
+Ứng dụng WPF gửi yêu cầu HTTP đến API. API là thành phần duy nhất truy cập PostgreSQL. Giỏ hàng lưu theo tài khoản nên khách có thể đăng xuất và tiếp tục mua trong lần đăng nhập sau.
+
+## Cách hoạt động
+
+### Tài khoản và quyền truy cập
+
+Khách đăng ký bằng tên đăng nhập, số điện thoại và mật khẩu từ 8 đến 128 ký tự. Có thể đăng nhập bằng tên hoặc số điện thoại. Mỗi tài khoản chỉ được sửa hồ sơ và mật khẩu của mình.
+
+| Vai trò | Phạm vi hiện có |
+| --- | --- |
+| Khách hàng | Tra cứu sách, quản lý giỏ, đặt và hủy đơn của mình |
+| Nhân viên | Theo dõi tổng quan, quản lý sách, nhập xuất và kiểm kê kho, xử lý đơn hàng |
+| Quản trị viên | Quản lý tài khoản, phân loại sách, xem tổng quan và xuất báo cáo kinh doanh |
+
+API kiểm tra phiên và vai trò trên từng yêu cầu. Phiên có hiệu lực tối đa hai giờ và kết thúc khi người dùng đăng xuất hoặc API khởi động lại. Đổi mật khẩu làm mất hiệu lực các phiên cũ.
+
+### Điều hướng và thông báo
+
+Thanh bên hiển thị các chức năng của vai trò đang đăng nhập và tự thu gọn khi cửa sổ hẹp. Dùng nút menu để mở rộng lại. Nút mặt trời và mặt trăng đổi giao diện sáng, tối và lưu lựa chọn trên máy.
+
+Biểu tượng chuông hiển thị số thông báo chưa đọc. Ngăn thông báo hiển thị 50 mục gần nhất, làm mới khi mở và định kỳ 45 giây. Chọn từng thông báo để đánh dấu đã đọc, hoặc dùng **Đánh dấu đã đọc tất cả**. Nhấn Esc để đóng ngăn.
+
+- Khách hàng nhận cập nhật khi đặt, hủy hoặc chuyển trạng thái đơn.
+- Nhân viên nhận đơn mới, thông tin khách hủy và cảnh báo khi sách giảm xuống ngưỡng sắp hết hoặc hết hàng.
+- Quản trị viên nhận cảnh báo kho và thay đổi quyền. Người dùng có quyền truy cập thay đổi cũng nhận thông báo riêng.
+
+### Từ chọn sách đến nhận hàng
+
+1. **Chọn sách.** Trang chủ giới thiệu 10 sách mới nhất. Khách tìm theo tên sách, tác giả, nhà xuất bản, danh mục hoặc thể loại và nhấn bìa sách để xem giá, mô tả và số lượng còn bán. Có thể tìm không dấu, lọc khoảng giá và sách còn hàng, sắp xếp theo tên, giá hoặc ngày thêm. **Tất cả sách** hiển thị 12 đầu sách mỗi trang. Nếu chưa có ảnh bìa, ứng dụng tự hiển thị bìa chữ theo tên sách và tác giả.
+2. **Chuẩn bị giỏ hàng.** Thêm lại cùng một sách sẽ tăng số lượng. Khách có thể tăng, giảm, bỏ từng đầu sách hoặc xóa cả giỏ. Sách trong giỏ chưa được giữ chỗ.
+3. **Xác nhận giao hàng.** Trong **Giỏ hàng**, khách kiểm tra người nhận, số điện thoại, địa chỉ, ghi chú và tổng tiền. Thông tin chỉnh tại đây chỉ áp dụng cho đơn hiện tại. Khách thanh toán khi nhận hàng (COD). Hệ thống nhân đơn giá với số lượng của từng đầu sách rồi cộng lại để tính tổng tiền. Hệ thống chưa tính phí vận chuyển riêng.
+4. **Đặt đơn.** API đối chiếu toàn bộ giỏ với giá và tồn kho hiện hành. Nếu có thay đổi ảnh hưởng đến đơn, khách cần cập nhật giỏ và xác nhận lại. Khi thành công, hệ thống lưu tên và giá sách lúc mua, tạo đơn chờ xác nhận, trừ tồn kho, ghi nhật ký và dọn giỏ trong cùng một giao dịch.
+5. **Theo dõi đơn.** Mục **Đơn mua** hiển thị đơn mới nhất trước và hỗ trợ tìm theo mã đơn, tên sách hoặc lọc trạng thái. Mở **Chi tiết đơn hàng** để xem từng cuốn, thành tiền, địa chỉ và trạng thái. Khách chỉ được hủy đơn đang chờ xác nhận. Khi hủy, hệ thống hoàn số lượng từng sách vào kho một lần.
+
+### Vận hành tại nhà sách
+
+Nhân viên đăng nhập và mở **Tổng quan** để xem số đơn cần xác nhận, số đơn chờ giao, số đơn đang giao và tồn kho của các sách đang bán. Sách còn từ 1 đến 5 cuốn được xếp vào nhóm sắp hết. Sách đã hết hàng được thống kê riêng. Chọn **Tải lại** để cập nhật số liệu.
+
+**Kho sách** cho phép tìm theo mã, tên sách, tác giả hoặc danh mục. Khi thêm sách, nhân viên nhập thông tin, chọn danh mục và lưu. Sách mới có số lượng bằng 0. Bỏ chọn **Đang bán** và lưu để ẩn sách khỏi danh mục của khách nhưng vẫn giữ lịch sử. Có thể bật lại khi tiếp tục kinh doanh.
+
+Trong **Nhập, xuất hoặc kiểm kê**, chọn nghiệp vụ, nhập số lượng và lý do rồi kiểm tra số tồn trước và sau khi thay đổi.
+
+| Nghiệp vụ | Số lượng cần nhập | Kết quả |
+| --- | --- | --- |
+| Nhập kho | Số cuốn nhận thêm | Tăng tồn kho |
+| Xuất kho | Số cuốn đưa ra khỏi kho ngoài đơn bán | Giảm tồn kho, không cho phép âm |
+| Kiểm kê thực tế | Tổng số cuốn khả dụng đếm được | Điều chỉnh tồn kho về số thực tế |
+
+**Lịch sử kho** ghi nhận thời điểm, đầu sách, số lượng tăng giảm, tồn sau giao dịch, người thực hiện, lý do và mã đơn liên quan. Khi dữ liệu đã thay đổi trong lúc chỉnh sửa, nhân viên cần tải lại trước khi tiếp tục.
+
+### Xử lý đơn hàng
+
+Trong **Đơn hàng**, nhân viên tìm theo mã đơn, người nhận, tài khoản hoặc điện thoại, lọc theo trạng thái và kiểm tra địa chỉ, danh sách sách cùng số tiền cần thu.
+
+| Trạng thái | Thao tác của nhân viên | Trạng thái tiếp theo |
+| --- | --- | --- |
+| Chờ xác nhận | Kiểm tra thông tin và xác nhận đơn | Đã xác nhận |
+| Đã xác nhận | Bàn giao sách cho đơn vị vận chuyển | Đang giao |
+| Đang giao | Xác nhận đã giao và thu đủ tiền COD | Hoàn thành |
+| Chờ xác nhận hoặc đã xác nhận | Nhập lý do và xác nhận hủy | Đã hủy |
+
+Hệ thống đã trừ kho khi khách đặt hàng. Các bước xác nhận và giao hàng không trừ thêm. Hủy đơn trước khi giao sẽ hoàn kho một lần. Mỗi lần chuyển trạng thái đều lưu thời gian và tài khoản thực hiện. Khách có thể kiểm tra trạng thái mới trong **Đơn mua**.
+
+### Quản trị cửa hàng
+
+Đăng nhập bằng tài khoản quản trị viên để sử dụng bốn màn hình.
+
+- **Tổng quan** hiển thị doanh thu từ đầu tháng, số đơn mới, đơn đã thu tiền, đơn hủy, xu hướng bán hàng, 5 sách bán chạy, tài khoản và hoạt động quản trị gần đây.
+- **Người dùng** hỗ trợ tìm kiếm, lọc theo vai trò hoặc trạng thái khóa và tạo tài khoản nhân viên. Chọn người dùng để đổi vai trò hoặc bật, tắt quyền đăng nhập. Thay đổi quyền sẽ vô hiệu hóa các phiên đang mở. Quản trị viên không thể tự khóa hoặc tự đổi vai trò.
+- **Phân loại sách** cho phép thêm, đổi tên và xóa danh mục hoặc thể loại chưa được sử dụng. Mỗi sách thuộc một danh mục và có thể gắn nhiều thể loại. Cần giữ lại ít nhất một danh mục.
+- **Báo cáo** cho phép chọn khoảng 1–366 ngày hoặc chọn nhanh 7 ngày, 30 ngày, tháng này và năm nay. Nhấn **Áp dụng** sau khi đổi ngày. Chọn **Excel** hoặc **PDF** để lưu số liệu của kỳ đang hiển thị.
+
+### Cách đọc báo cáo
+
+Các kỳ tính theo giờ Việt Nam (UTC+7), bao gồm ngày đầu và ngày cuối. Kỳ so sánh là khoảng liền trước có cùng số ngày.
+
+| Chỉ tiêu | Cách tính |
+| --- | --- |
+| Doanh thu COD | Tổng giá trị đơn theo thời điểm xác nhận đã giao và thu tiền |
+| Đơn mới, hoàn thành và hủy | Mỗi chỉ tiêu dùng thời điểm phát sinh sự kiện tương ứng. Một đơn tạo tháng trước và hoàn thành tháng này chỉ đóng góp vào doanh thu và số đơn hoàn thành tháng này |
+| Sách bán chạy | Xếp theo số cuốn trong đơn hoàn thành, sau đó theo doanh thu. Giá lấy từ chi tiết đơn lúc mua |
+| Thu COD theo nhân viên | Ghi nhận cho người xác nhận đã thu tiền |
+| Tồn kho | Số cuốn đang bán tại lúc tải báo cáo, phân theo danh mục. Giá trị theo giá bán hiện tại chỉ để tham khảo |
+| Tài khoản | Số tài khoản hiện tại theo vai trò, bao gồm cả các tài khoản bị khóa |
+
+## Hướng dẫn chạy trên Windows
+
+Cần .NET 10 SDK, PowerShell 7 và Docker Desktop ở chế độ Linux containers. Mở Docker Desktop và dùng PowerShell tại thư mục chứa `Libero.slnx`.
+
+### 1. Khởi động dữ liệu và API
+
+```powershell
+dotnet build Libero.slnx
+./dev.ps1
+```
+
+Lần chạy đầu, script tạo mật khẩu trong `.env`, khởi động PostgreSQL tại `127.0.0.1:55432`, áp dụng migration và nạp 24 sách mẫu thuộc 8 danh mục nếu chưa có sách. Chờ API lắng nghe tại `http://localhost:5000` và giữ cửa sổ này mở.
+
+### 2. Mở ứng dụng
+
+Trong cửa sổ PowerShell thứ hai tại cùng thư mục, chạy
+
+```powershell
+dotnet run --project Libero.csproj
+```
+
+Đăng ký tài khoản mới hoặc dùng `demo.customer`, `demo.staff`, `demo.admin`. Để trải nghiệm trọn quy trình, đặt đơn bằng `demo.customer`, sau đó đăng nhập `demo.staff` để xử lý đơn. Xem mật khẩu demo ban đầu trên máy bằng lệnh
+
+```powershell
+(ConvertFrom-StringData (Get-Content .env -Raw)).DemoPassword
+```
+
+### 3. Dừng ứng dụng
+
+Đóng WPF, nhấn Ctrl+C ở cửa sổ API rồi chạy `docker compose stop`. Docker giữ dữ liệu trong volume của dự án `libero-it008`. Giữ lại file `.env` để kết nối trong lần chạy sau và không chia sẻ file này.
+
+## Chạy bản phát hành Windows x64
+
+Trên máy chủ có Docker Compose, dùng thư mục mã nguồn và dừng API phát triển nếu đang dùng cổng 5000. Bản phát hành chạy API .NET 10 và PostgreSQL trong dự án Docker `libero-release`, dùng volume riêng. Cổng cơ sở dữ liệu chỉ mở trong mạng Docker.
+
+### Khởi tạo nhà sách
+
+Chạy một lần trong PowerShell 7. Lưu hai mật khẩu trong trình quản lý mật khẩu và chỉ cấp quyền đọc `.env.release` cho người vận hành.
+
+```powershell
+if (Test-Path .env.release) { throw 'Đã có cấu hình phát hành' }
+"LIBERO_DB_PASSWORD=$([guid]::NewGuid().ToString('N'))", "LIBERO_INITIAL_ADMIN_PASSWORD=$([guid]::NewGuid().ToString('N'))" | Set-Content .env.release -Encoding ascii
+docker compose --env-file .env.release -f compose.release.yaml up -d --build --wait
+Invoke-RestMethod http://127.0.0.1:5000/health
+```
+
+Khi nhận trạng thái `ready`, đăng nhập bằng `admin` và mật khẩu `LIBERO_INITIAL_ADMIN_PASSWORD`. Tài khoản chỉ được khởi tạo khi bảng người dùng trống. Đổi mật khẩu trong ứng dụng, xóa dòng `LIBERO_INITIAL_ADMIN_PASSWORD` khỏi `.env.release`, rồi chạy lại lệnh `up` ở trên. Giữ nguyên mật khẩu cơ sở dữ liệu. Phiên đăng nhập lưu trong bộ nhớ của một API nên người dùng cần đăng nhập lại khi API khởi động lại.
+
+Admin tạo danh mục và cấp quyền Staff cho tài khoản đã đăng ký. Staff thêm sách và nhập kho trước khi khách mua hàng. Môi trường này không nạp tài khoản hay sách mẫu.
+
+### Cài ứng dụng cho người dùng
+
+Chạy `Libero-1.0.0-x64.msi` bằng tài khoản có quyền cài đặt. Windows Installer đặt ứng dụng trong Program Files và tạo lối tắt Libero trong Start. Gỡ ứng dụng từ Settings → Apps. MSI chỉ cài máy khách. Có thể tạo MSI trên Windows bằng cách chạy `./package.ps1` rồi `./installer.ps1 -Version 1.0.0`. Tăng phiên bản khi phát hành bản nâng cấp. Kiểm tra SHA-256 của bộ cài với tệp `.msi.sha256` đi kèm.
+
+Nếu dùng bản di động, giải nén toàn bộ `Libero-win-x64-standalone.zip` rồi mở `Libero.exe`. Gói đã chứa .NET Desktop Runtime. Để tạo lại gói và mã SHA-256 trong thư mục `out`, chạy `./package.ps1` trên Windows có .NET 10 SDK.
+
+Mặc định ứng dụng gọi API cùng máy tại `http://localhost:5000`. Để dùng từ máy khác, cấu hình reverse proxy HTTPS trên máy chủ chuyển tiếp tới `127.0.0.1:5000`. Giữ cổng HTTP ở phạm vi máy chủ. Trên máy khách, thay địa chỉ ví dụ bằng tên miền thực rồi mở ứng dụng từ cùng cửa sổ PowerShell.
+
+```powershell
+$env:LIBERO_API_URL = 'https://books.example.org/'
+./Libero.exe
+```
+
+### Vận hành và cập nhật
+
+API tự áp dụng migration khi khởi động. Sao lưu trước khi cập nhật và kiểm tra khả năng phục hồi trên cơ sở dữ liệu riêng. Lưu bản sao lưu ở nơi bảo mật ngoài kho mã nguồn.
+
+```powershell
+$stack = @('--env-file','.env.release','-f','compose.release.yaml')
+docker compose @stack exec -T db pg_dump -U libero -Fc -f /tmp/libero.dump libero
+if ($LASTEXITCODE) { throw 'Sao lưu thất bại' }
+docker compose @stack cp db:/tmp/libero.dump "$HOME/libero-$(Get-Date -Format yyyyMMdd-HHmmss).dump"
+docker compose @stack logs --tail 50 api
+```
+
+Dùng `docker compose @stack stop` để dừng và `docker compose @stack up -d --build --wait` để cập nhật hoặc khởi động lại. Nhật ký API dùng định dạng JSON. Khi gặp lỗi máy chủ, ghi lại thời điểm và mã `traceId` trong phản hồi để đối chiếu nhật ký.
+
+### Sao lưu tự động và giám sát
+
+Khi khởi động bằng `compose.release.yaml`, dịch vụ `backup` tạo bản sao PostgreSQL đầu tiên sau khi API sẵn sàng. Dịch vụ kiểm tra mỗi 5 phút, tạo bản mới khi bản gần nhất đã đủ 24 giờ và giữ 14 bản mới nhất trong volume `backups`. Chỉ công bố tệp sau khi `pg_dump` thành công và `pg_restore` đọc được danh mục. Tệp dùng giờ UTC. Hãy sao chép định kỳ sang máy khác vì mất ổ đĩa hoặc xóa volume có thể làm mất cả dữ liệu và bản sao lưu.
+
+Dùng biến `$stack` ở phần trên để xem trạng thái, nhật ký, tạo bản sao ngay và xuất bản mới nhất.
+
+```powershell
+docker compose @stack ps
+docker compose @stack stats --no-stream
+docker compose @stack logs --tail 20 monitor backup
+docker compose @stack exec -T backup sh /ops/backup.sh now
+$latest = @(docker compose @stack exec -T backup ls -t /backups)[0]
+docker compose @stack cp "backup:/backups/$latest" "$HOME/$latest"
+```
+
+Lệnh `stats` hiển thị CPU, bộ nhớ và lưu lượng từng container. API mặc định dùng tối đa 60 kết nối PostgreSQL cho một tiến trình để chừa dung lượng cho sao lưu và quản trị. Có thể đặt `Maximum Pool Size` trong chuỗi kết nối. Khi thay đổi, tính tổng các nhóm kết nối theo số tiến trình và đối chiếu với `max_connections` của PostgreSQL.
+
+Dịch vụ `monitor` kiểm tra PostgreSQL, API và tuổi bản sao lưu mỗi 30 giây. Xem nhật ký để phân biệt `db_down`, `api_down` và `backup_missing_or_stale` (thiếu bản sao hoặc đã đủ 25 giờ). Docker hiển thị `unhealthy` sau các lần kiểm tra lỗi liên tiếp. Cảnh báo được ghi tại máy chủ. Khi lỗi, xem thêm nhật ký dịch vụ tương ứng, kiểm tra dung lượng ổ đĩa và xác nhận trạng thái trở về `healthy` sau khi xử lý.
+
+Để kiểm tra phục hồi, dùng tên cơ sở dữ liệu mới và giữ nguyên cơ sở dữ liệu đang chạy. Lệnh dưới đây tạo một bản phục hồi riêng để đối chiếu.
+
+```powershell
+$check = 'restore_' + [guid]::NewGuid().ToString('N')
+docker compose @stack exec -T backup createdb $check
+if ($LASTEXITCODE) { throw 'Không tạo được cơ sở dữ liệu kiểm tra' }
+docker compose @stack exec -T backup pg_restore -e -d $check "/backups/$latest"
+if ($LASTEXITCODE) { throw 'Phục hồi thất bại' }
+docker compose @stack exec -T backup psql -d $check -c 'SELECT count(*) FROM "Orders"'
+```
+
+## Phát hành và triển khai qua HTTPS
+
+### Ký bộ cài trên Windows
+
+Cài Windows SDK có SignTool. Sau khi tạo MSI, dùng chứng thư Code Signing còn hạn có khóa riêng trong Current User → Personal. Cấu hình biến môi trường `LIBERO_SIGNER` bằng thumbprint của chứng thư và `LIBERO_TIMESTAMP_URL` bằng URL HTTPS của dịch vụ đóng dấu thời gian RFC 3161 do nhà cung cấp chỉ định.
+
+```powershell
+./sign-msi.ps1 -Thumbprint $env:LIBERO_SIGNER -TimestampUrl $env:LIBERO_TIMESTAMP_URL
+./installer-tests.ps1 -Variant signed
+```
+
+Phát hành tệp `out/Libero-1.0.0-x64-signed.msi` kèm mã SHA-256 sau khi xác minh chữ ký và dấu thời gian. Lệnh `./sign-msi.ps1 -TestOnly` tạo bản `-TEST.msi` bằng chứng thư tạm, không có dấu thời gian và không được Windows tin cậy. Chỉ dùng bản này để kiểm thử.
+
+### Chuẩn bị máy chủ
+
+Dùng máy Linux chạy Docker Compose hỗ trợ `!reset` và `!override`. Trỏ DNS của tên miền tới máy chủ, mở cổng TCP 80 và 443 cho Caddy. Mạng nội bộ `172.29.83.0/24` phải còn trống. Lấy mã nguồn nhánh `huong`. Tạo `.env.release` với hai mật khẩu ngẫu nhiên riêng như ở phần khởi tạo nhà sách. Bổ sung ba dòng sau với thông tin thật.
+
+```dotenv
+LIBERO_DOMAIN=books.example.org
+LIBERO_MAIL_FROM=system@example.org
+LIBERO_MAIL_TO=ops@example.org
+```
+
+Tạo thư mục riêng `secrets` cạnh `.env.release`. Chỉ người vận hành được đọc cấu hình. Không đưa thông tin đăng nhập vào Git.
+
+- `secrets/rclone.conf` là cấu hình do `rclone config` tạo. Tạo kết nối tới kho ngoài máy chủ, chẳng hạn S3 hoặc WebDAV qua HTTPS. Sau đó tạo remote tên `vault`, loại `crypt`, trỏ đến một thư mục riêng trên kết nối đó. Giữ bản cấu hình cùng mật khẩu mã hóa trong két mật khẩu độc lập để có thể khôi phục khi mất máy chủ. Tệp dùng cú pháp INI, lưu với xuống dòng LF.
+- `secrets/smtp.conf` là cấu hình curl cho SMTP có TLS. Dùng tài khoản được phép gửi từ địa chỉ đã khai báo. Thay các giá trị minh họa dưới đây.
+
+```text
+url = "smtps://smtp.example.org:465"
+user = "system@example.org:APP_PASSWORD"
+```
+
+Chạy lệnh sau tại thư mục dự án trên máy chủ.
+
+```sh
+sh ops/deploy.sh
+```
+
+Caddy quản lý chứng thư HTTPS trong volume `certificates`. API chỉ phục vụ trong mạng Docker. Máy khách đặt `LIBERO_API_URL` theo tên miền HTTPS. Sau lần đăng nhập đầu tiên, đổi mật khẩu Admin, bỏ dòng `LIBERO_INITIAL_ADMIN_PASSWORD` và chạy lại `sh ops/deploy.sh`. Khi vận hành cấu hình công khai, luôn dùng cả hai tệp Compose để tránh chuyển nhầm về cấu hình nội bộ.
+
+```sh
+docker compose --env-file .env.release -f compose.release.yaml -f compose.public.yaml logs --tail 30 gateway offsite alerts
+```
+
+### Sao lưu ngoài máy và email
+
+Dịch vụ `offsite` quét các bản sao mỗi 5 phút. Sau khi tải lên, dịch vụ đọc lại dữ liệu qua remote mã hóa và đối chiếu trước khi ghi nhận thành công. Xóa bản cũ trên máy chủ không xóa bản đã gửi đi. Cấu hình thời hạn lưu, phiên bản và quyền xóa tại nhà cung cấp lưu trữ. Nếu đổi kho, cần tạo lại các biên nhận trong volume `receipts` cho đích mới.
+
+Trên máy khôi phục có rclone và cấu hình dự phòng, liệt kê bằng `rclone --config secrets/rclone.conf lsf vault:libero`, sau đó dùng `rclone --config secrets/rclone.conf copyto vault:libero/TEN_TEP.dump restored.dump`. Nạp `restored.dump` vào database trống bằng `pg_restore -e` và đối chiếu trước khi chuyển sang sử dụng.
+
+Dịch vụ `alerts` gửi email khi trạng thái thay đổi, bao gồm mất API, lỗi cơ sở dữ liệu, bản sao quá hạn, lỗi đồng bộ, mất HTTPS và phục hồi. Nếu gửi lỗi, dịch vụ thử lại sau 30 giây. Khi toàn bộ máy chủ hoặc đường truyền ngừng hoạt động, cần thêm bộ giám sát độc lập bên ngoài để phát hiện sự cố.

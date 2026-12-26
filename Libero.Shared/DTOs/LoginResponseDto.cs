@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
 namespace Libero.Shared.DTOs;
 public class LoginResponseDto
 {
+    public required string AccessToken { get; set; }
     public int UserId { get; set; }
     public string Username { get; set; } = string.Empty;
     public string? FullName { get; set; }

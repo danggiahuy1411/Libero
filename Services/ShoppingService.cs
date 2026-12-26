@@ -1,0 +1,58 @@
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Json;
+using Libero.Shared.DTOs;
+
+namespace Libero.Services;
+
+public sealed class ShoppingService(HttpClient http)
+{
+    public Task<BookDto> Book(int id) => Read<BookDto>($"api/books/{id}");
+    public Task<List<CartLine>> Cart() => Read<List<CartLine>>("api/cart");
+    public Task<List<Purchase>> Orders() => Read<List<Purchase>>("api/orders");
+
+    public Task Add(int id) => Send(HttpMethod.Post, $"api/cart/{id}", new QuantityRequest(1));
+    public Task Set(int id, int quantity) => quantity == 0 ? Remove(id)
+        : Send(HttpMethod.Put, $"api/cart/{id}", new QuantityRequest(quantity));
+    public Task Remove(int id) => Send(HttpMethod.Delete, $"api/cart/{id}");
+    public Task Clear() => Send(HttpMethod.Delete, "api/cart");
+    public Task Cancel(int id) => Send(HttpMethod.Post, $"api/orders/{id}/cancel");
+
+    public async Task<int> Checkout(CheckoutRequest request)
+    {
+        using var response = await http.PostAsJsonAsync("api/orders", request);
+        await Check(response);
+        return await response.Content.ReadFromJsonAsync<int>();
+    }
+
+    private async Task<T> Read<T>(string path)
+    {
+        using var response = await http.GetAsync(path);
+        await Check(response);
+        return await response.Content.ReadFromJsonAsync<T>() ?? throw new HttpRequestException();
+    }
+
+    private async Task Send(HttpMethod method, string path, QuantityRequest? quantity = null)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        if (quantity != null) request.Content = JsonContent.Create(quantity);
+        using var response = await http.SendAsync(request);
+        await Check(response);
+    }
+
+    private static async Task Check(HttpResponseMessage response)
+    {
+        if (response.StatusCode == HttpStatusCode.Conflict)
+            throw new HttpRequestException(await response.Content.ReadAsStringAsync(), null, response.StatusCode);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public static string Error(Exception error) => error switch
+    {
+        HttpRequestException { StatusCode: HttpStatusCode.Conflict } => error.Message,
+        HttpRequestException { StatusCode: HttpStatusCode.BadRequest } => "Vui lòng kiểm tra lại thông tin đã nhập.",
+        HttpRequestException { StatusCode: HttpStatusCode.NotFound } => "Sách hoặc đơn hàng không còn khả dụng.",
+        HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } => "Phiên đã hết hạn. Vui lòng đăng nhập lại.",
+        _ => "Không thể xác nhận kết quả. Hãy kiểm tra kết nối, giỏ hàng và đơn mua trước khi thử lại."
+    };
+}

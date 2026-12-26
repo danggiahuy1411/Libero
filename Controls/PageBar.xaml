@@ -1,0 +1,11 @@
+<UserControl x:Class="Libero.Controls.PageBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="0,6">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding Multiple, Converter={StaticResource VisibleWhenTrue}}">
+            <Button Content="‹" Padding="0" Width="32" Height="30" FontSize="19" ToolTip="Trang trước" Command="{Binding PreviousCommand}" IsEnabled="{Binding PreviousAvailable}"/>
+            <Button Content="›" Padding="0" Width="32" Height="30" FontSize="19" ToolTip="Trang sau" Margin="6,0,0,0" Command="{Binding NextCommand}" IsEnabled="{Binding NextAvailable}"/>
+        </StackPanel>
+        <TextBlock Text="{Binding Range}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+    </DockPanel>
+</UserControl>

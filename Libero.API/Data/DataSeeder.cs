@@ -1,4 +1,5 @@
-﻿using Libero.Shared.Models;
+using Libero.Shared.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
@@ -6,9 +7,23 @@ namespace Libero.API.Data;
 
 public static class DataSeeder
 {
+    public static async Task SeedUsersAsync(AppDbContext db, IPasswordHasher<User> hasher, string password)
+    {
+        if (password.Length < 16) throw new InvalidOperationException("DemoPassword too short");
+        foreach (var role in await db.Roles.ToListAsync())
+        {
+            var name = "demo." + role.RoleName.ToLowerInvariant();
+            if (await db.Users.AnyAsync(u => u.Username == name)) continue;
+            var user = new User { Username = name, FullName = name, RoleId = role.Id, CreatedAt = DateTime.UtcNow };
+            user.PasswordHash = hasher.HashPassword(user, password);
+            db.Users.Add(user);
+        }
+        await db.SaveChangesAsync();
+    }
+
     private sealed class BookSeedItem
     {
-        public int CategoryId { get; set; }
+        public string CategoryName { get; set; } = "Sách tổng hợp";
         public string Title { get; set; } = string.Empty;
         public string Author { get; set; } = string.Empty;
         public string? Publisher { get; set; }
@@ -22,20 +37,7 @@ public static class DataSeeder
 
     public static async Task SeedBooksFromJsonAsync(AppDbContext context, string jsonFilePath)
     {
-        var defaultCategory = await context.Categories.FirstOrDefaultAsync();
-        if (defaultCategory == null)
-        {
-            defaultCategory = new Category
-            {
-                CategoryName = "Manga / Light Novel",
-                Description = "Truyện tranh và Light Novel bản quyền"
-            };
-            context.Categories.Add(defaultCategory);
-            await context.SaveChangesAsync();
-        }
-
         if (await context.Books.AnyAsync()) return;
-        if (!File.Exists(jsonFilePath)) return;
 
         var jsonString = await File.ReadAllTextAsync(jsonFilePath);
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
@@ -43,6 +45,7 @@ public static class DataSeeder
 
         if (seedItems == null || seedItems.Count == 0) return;
 
+        var categories = await context.Categories.ToDictionaryAsync(c => c.CategoryName);
         var booksToInsert = new List<Book>();
 
         foreach (var item in seedItems)
@@ -69,9 +72,15 @@ public static class DataSeeder
                 ? "Đang cập nhật"
                 : item.Publisher.Trim();
 
+            if (!categories.TryGetValue(item.CategoryName, out var category))
+            {
+                category = new Category { CategoryName = item.CategoryName, Description = "Danh mục mẫu" };
+                categories.Add(item.CategoryName, category);
+            }
+
             booksToInsert.Add(new Book
             {
-                CategoryId = defaultCategory.Id,
+                Category = category,
                 Title = item.Title.Trim(),
                 Author = string.IsNullOrWhiteSpace(item.Author) ? "Đang cập nhật" : item.Author.Trim(),
                 Publisher = publisher,

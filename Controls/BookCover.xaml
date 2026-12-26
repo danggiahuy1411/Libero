@@ -1,0 +1,30 @@
+<UserControl x:Class="Libero.Controls.BookCover"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="clr-namespace:Libero.Converters" IsHitTestVisible="False">
+    <UserControl.Resources>
+        <conv:ImageUrlToThumbnailConverter x:Key="Thumbnail"/>
+    </UserControl.Resources>
+    <Viewbox Stretch="Uniform">
+        <Border CornerRadius="2,6,6,2" Width="154" Height="218" Background="#FFF7DD" Padding="0,0,2,3">
+            <Grid ClipToBounds="True">
+                <Border x:Name="Paper" Background="#28574D" CornerRadius="2,5,5,2"/>
+                <Canvas Width="152" Height="215" ClipToBounds="True">
+                    <Ellipse x:Name="Sun" Canvas.Top="120" Canvas.Left="56" Width="55" Height="55" Fill="#F6C77F"/>
+                    <Path Fill="#44FFF5D6" Data="M 0,170 Q 36,110 98,160 T 174,154 L 170,218 0,218 Z"/>
+                    <Path Fill="#880D2228" Data="M 0,165 Q 38,180 94,152 T 156,150 L 156,218 0,218 Z"/>
+                    <Path Stroke="#D9FFF3CF" StrokeThickness="0.9" Data="M 20,28 H 134 M 20,182 H 134"/>
+                    <Path Stroke="#8AFFF5E3" StrokeThickness="1" Data="M 11,0 V 215"/>
+                    <Rectangle Width="8" Height="215" Fill="#2B000000"/>
+                </Canvas>
+                <TextBlock Text="L I B E R O" Foreground="#F8EDCF" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="9" Margin="6,9,0,0"/>
+                <TextBlock Text="{Binding Title}" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                           FontFamily="Georgia" Foreground="White" FontSize="17" FontWeight="Bold" VerticalAlignment="Top"
+                           Margin="17,38,9,0" MaxHeight="78"/>
+                <TextBlock Text="{Binding Author}" Foreground="#FFF8E9" VerticalAlignment="Bottom" Margin="16,0,8,9"
+                           TextAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="10"/>
+                <Image Source="{Binding ImageUrl, Converter={StaticResource Thumbnail}}" Stretch="UniformToFill"/>
+            </Grid>
+        </Border>
+    </Viewbox>
+</UserControl>

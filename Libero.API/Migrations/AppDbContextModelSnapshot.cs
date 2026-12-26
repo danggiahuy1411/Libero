@@ -37,6 +37,32 @@ namespace Libero.API.Migrations
                     b.ToTable("BookGenres", (string)null);
                 });
 
+            modelBuilder.Entity("Libero.Shared.Models.AdminActivity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<int>("ActorId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.ToTable("AdminActivities");
+                });
+
             modelBuilder.Entity("Libero.Shared.Models.Book", b =>
                 {
                     b.Property<int>("Id")
@@ -77,6 +103,10 @@ namespace Libero.API.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.Property<int>("StockQuantity")
                         .HasColumnType("integer");
 
@@ -91,7 +121,10 @@ namespace Libero.API.Migrations
 
                     b.HasIndex("CategoryId");
 
-                    b.ToTable("Books");
+                    b.ToTable("Books", t =>
+                        {
+                            t.HasCheckConstraint("CK_Books_Stock", "\"StockQuantity\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Libero.Shared.Models.Cart", b =>
@@ -137,7 +170,8 @@ namespace Libero.API.Migrations
 
                     b.HasIndex("BookId");
 
-                    b.HasIndex("CartId");
+                    b.HasIndex("CartId", "BookId")
+                        .IsUnique();
 
                     b.ToTable("CartItems");
                 });
@@ -206,16 +240,24 @@ namespace Libero.API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("OrderId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Reason")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
-                    b.Property<int>("staffID")
+                    b.Property<int?>("Remaining")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("staffID")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
                     b.HasIndex("BookID");
+
+                    b.HasIndex("OrderId");
 
                     b.HasIndex("staffID");
 
@@ -255,7 +297,10 @@ namespace Libero.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId")
+                        .HasFilter("NOT \"IsRead\"");
+
+                    b.HasIndex("UserId", "Id");
 
                     b.ToTable("Notifications");
                 });
@@ -278,6 +323,13 @@ namespace Libero.API.Migrations
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("COD");
+
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -285,6 +337,10 @@ namespace Libero.API.Migrations
 
                     b.Property<int?>("ProcessedByStaffId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("ReceiverName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("ShippingAddress")
                         .IsRequired()
@@ -302,9 +358,11 @@ namespace Libero.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CustomerId");
+                    b.HasIndex("OrderDate");
 
                     b.HasIndex("ProcessedByStaffId");
+
+                    b.HasIndex("CustomerId", "Id");
 
                     b.ToTable("Orders");
                 });
@@ -319,6 +377,11 @@ namespace Libero.API.Migrations
 
                     b.Property<int>("BookId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("BookTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<int>("OrderId")
                         .HasColumnType("integer");
@@ -337,6 +400,43 @@ namespace Libero.API.Migrations
                     b.HasIndex("OrderId");
 
                     b.ToTable("OrderDetails");
+                });
+
+            modelBuilder.Entity("Libero.Shared.Models.OrderEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActorId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("OrderEvents");
                 });
 
             modelBuilder.Entity("Libero.Shared.Models.Role", b =>
@@ -381,6 +481,10 @@ namespace Libero.API.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("AccessVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Address")
                         .HasMaxLength(255)
@@ -447,6 +551,17 @@ namespace Libero.API.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Libero.Shared.Models.AdminActivity", b =>
+                {
+                    b.HasOne("Libero.Shared.Models.User", "Actor")
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Actor");
+                });
+
             modelBuilder.Entity("Libero.Shared.Models.Book", b =>
                 {
                     b.HasOne("Libero.Shared.Models.Cart", "Cart")
@@ -502,11 +617,13 @@ namespace Libero.API.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Libero.Shared.Models.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId");
+
                     b.HasOne("Libero.Shared.Models.User", "Staff")
                         .WithMany()
-                        .HasForeignKey("staffID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("staffID");
 
                     b.Navigation("Book");
 
@@ -557,6 +674,25 @@ namespace Libero.API.Migrations
                         .IsRequired();
 
                     b.Navigation("Book");
+
+                    b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("Libero.Shared.Models.OrderEvent", b =>
+                {
+                    b.HasOne("Libero.Shared.Models.User", "Actor")
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Libero.Shared.Models.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Actor");
 
                     b.Navigation("Order");
                 });

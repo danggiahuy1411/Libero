@@ -1,0 +1,83 @@
+services:
+  api:
+    ports: !reset []
+    environment:
+      GatewayIP: 172.29.83.2
+    networks:
+      default: {}
+      edge:
+        ipv4_address: 172.29.83.3
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      PUBLIC_HOST: ${LIBERO_DOMAIN:?Set LIBERO_DOMAIN}
+    networks:
+      edge:
+        ipv4_address: 172.29.83.2
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      api:
+        condition: service_healthy
+  monitor:
+    volumes:
+      - signals:/tmp
+  offsite:
+    image: rclone/rclone@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+    entrypoint: ["sh", "/ops/offsite.sh"]
+    restart: unless-stopped
+    depends_on:
+      backup:
+        condition: service_healthy
+    secrets: [rclone]
+    volumes:
+      - ./ops:/ops:ro
+      - backups:/backups:ro
+      - receipts:/state
+    healthcheck:
+      test: ["CMD-SHELL", "grep -qx healthy /state/offsite && test $$(($$(date +%s) - $$(stat -c %Y /state/offsite))) -lt 900"]
+      interval: 10s
+      retries: 3
+      start_period: 2m
+    logging:
+      driver: local
+  alerts:
+    image: curlimages/curl@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+    entrypoint: ["sh", "/ops/alerts.sh"]
+    restart: unless-stopped
+    user: "${LIBERO_ALERT_UID:-0}"
+    cap_drop: [ALL]
+    environment:
+      PUBLIC_HOST: ${LIBERO_DOMAIN:?Set LIBERO_DOMAIN}
+      MAIL_FROM: ${LIBERO_MAIL_FROM:?Set LIBERO_MAIL_FROM}
+      MAIL_TO: ${LIBERO_MAIL_TO:?Set LIBERO_MAIL_TO}
+    volumes:
+      - ./ops:/ops:ro
+      - signals:/monitor:ro
+      - receipts:/state:ro
+    secrets: [smtp]
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/delivery && test $$(($$(date +%s) - $$(stat -c %Y /tmp/delivery))) -lt 90"]
+      interval: 10s
+      start_period: 90s
+    logging:
+      driver: local
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.29.83.0/24
+volumes:
+  certificates:
+  signals:
+  receipts:
+secrets:
+  smtp:
+    file: ${LIBERO_SECRET_DIR:-./secrets}/smtp.conf
+  rclone:
+    file: ${LIBERO_SECRET_DIR:-./secrets}/rclone.conf

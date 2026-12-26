@@ -1,4 +1,4 @@
-﻿using Libero.ViewModels;
+using Libero.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -11,5 +11,6 @@ public interface INavigationService
 
     event Action? CurrentViewModelChanged;
 
+    Task LogoutAsync();
     void NavigateTo<T>() where T : BaseViewModel;
 }

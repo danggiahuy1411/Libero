@@ -20,7 +20,7 @@ public class AccountApiService : IAccountApiService
         if (response.StatusCode == HttpStatusCode.Conflict)
         {
             throw new HttpRequestException(
-                "Tên đăng nhập đã tồn tại.",
+                "Tên đăng nhập hoặc số điện thoại đã tồn tại.",
                 null,
                 response.StatusCode);
         }
@@ -30,7 +30,7 @@ public class AccountApiService : IAccountApiService
 
     public async Task<LoginResponseDto> LoginAsync(LoginRequestDto request)
     {
-        var response = await _httpClient.PostAsJsonAsync("api/auth/login", request);
+        using var response = await _httpClient.PostAsJsonAsync("api/auth/login", request);
 
         if (response.StatusCode == HttpStatusCode.Unauthorized)
         {

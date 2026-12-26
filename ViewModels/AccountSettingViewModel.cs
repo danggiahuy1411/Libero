@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Libero.Services;
 using Libero.Shared.DTOs;
@@ -18,10 +18,13 @@ public partial class AccountSettingViewModel : BaseViewModel
     private readonly IUserSessionService _userSession;
     private readonly IAccountApiService _accountApiService;
 
-    public AccountSettingViewModel(IUserSessionService userSession, IAccountApiService accountApiService)
+    private readonly INavigationService _navigation;
+
+    public AccountSettingViewModel(INavigationService navigation, IUserSessionService userSession, IAccountApiService accountApiService)
     {
         _userSession = userSession;
         _accountApiService = accountApiService;
+        _navigation = navigation;
 
         FullName = userSession.UserName ?? string.Empty;
         Email = userSession.Email ?? string.Empty;
@@ -77,7 +80,7 @@ public partial class AccountSettingViewModel : BaseViewModel
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Nhập mật khẩu mới")]
-    [MinLength(6, ErrorMessage = "Mật khẩu mới phải có ít nhất 6 ký tự")]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = "Mật khẩu mới cần từ 8 đến 128 ký tự")]
     private string newPassword = string.Empty;
 
     [ObservableProperty]
@@ -166,7 +169,7 @@ public partial class AccountSettingViewModel : BaseViewModel
             ClearErrors(nameof(ProfilePassword));
             ToastQueue.Enqueue("Đã lưu thông tin hồ sơ.");
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.UnprocessableEntity)
         {
             ToastQueue.Enqueue("Mật khẩu hiện tại không đúng.");
         }
@@ -219,9 +222,9 @@ public partial class AccountSettingViewModel : BaseViewModel
             ProfilePassword = string.Empty;
 
             ClearFields(PasswordFields);
-            ToastQueue.Enqueue("Đã cập nhật mật khẩu.");
+            await _navigation.LogoutAsync();
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.UnprocessableEntity)
         {
             ToastQueue.Enqueue("Mật khẩu hiện tại không đúng.");
         }

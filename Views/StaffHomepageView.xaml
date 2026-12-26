@@ -1,47 +1,63 @@
-﻿<UserControl x:Class="Libero.Views.StaffHomepageView"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
-             xmlns:local="clr-namespace:Libero.Views"
-             xmlns:controls="clr-namespace:Libero.Controls"
-             mc:Ignorable="d" 
-             d:DesignHeight="720" d:DesignWidth="1280">
-    <Grid>
-        <controls:SharedBackground/>
-        <Grid Margin="20">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-            <!-- Header -->
-            <TextBlock Text="Welcome to Libero Book Store"
-                       FontSize="36"
-                       FontWeight="Bold"
-                       Foreground="Blue"
-                       HorizontalAlignment="Center"
-                       Margin="0,0,0,20"/>
+<UserControl x:Class="Libero.Views.StaffHomepageView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+    Foreground="{DynamicResource TextPrimaryBrush}" Background="{DynamicResource BackgroundBrush}">
+    <DockPanel Margin="24,20" IsEnabled="{Binding Ready}">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button DockPanel.Dock="Right" Content="Tải lại" Command="{Binding RefreshCommand}"/>
+            <TextBlock Text="Tổng quan cửa hàng" FontFamily="Georgia" FontSize="23" FontWeight="Bold"/>
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" Style="{StaticResource PageMessage}"/>
 
-            <TextBlock Text="Staff Homepage"
-                       FontSize="24"
-                       Foreground="Gray"
-                       Grid.Row="1"
-                       HorizontalAlignment="Center"
-                       TextWrapping="Wrap"
-                       Margin="0,0,0,40"/>
-
-            <!-- Content -->
-            <StackPanel Grid.Row="2" Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Top">
-                <Button Content="Sign Out"
-                        Width="200"
-                        Height="50"
-                        Background="#FF6F61"
-                        Foreground="Blue"
-                        FontSize="18"
-                        Command="{Binding SignOutCommand}"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Border CornerRadius="16" Background="{DynamicResource HeroGradientBrush}" Padding="24">
+                    <StackPanel>
+                        <TextBlock Text="ĐƠN CẦN XÁC NHẬN" Foreground="White" FontSize="13"/>
+                        <TextBlock Text="{Binding Summary.Pending}" FontSize="44" FontWeight="Bold" Foreground="White"/>
+                        <TextBlock Text="Mở Đơn hàng để xem người nhận, kiểm tra sách và xác nhận giao." TextWrapping="Wrap" Foreground="White"/>
+                    </StackPanel>
+                </Border>
+                <UniformGrid Columns="2" Margin="-5,12">
+                    <Border CornerRadius="12" Background="{DynamicResource SurfaceBrush}" Margin="5" Padding="18">
+                        <StackPanel>
+                            <TextBlock Text="Đã xác nhận · chờ giao" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Summary.Confirmed}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="28" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Border>
+                    <Border CornerRadius="12" Background="{DynamicResource SurfaceBrush}" Margin="5" Padding="18">
+                        <StackPanel>
+                            <TextBlock Text="Đang giao" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Summary.Shipping}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="28" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Border>
+                    <Border CornerRadius="12" Background="{DynamicResource SurfaceBrush}" Margin="5" Padding="18">
+                        <StackPanel>
+                            <TextBlock Text="Đầu sách đang bán" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Summary.Titles}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="28" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Border>
+                    <Border CornerRadius="12" Background="{DynamicResource SurfaceBrush}" Margin="5" Padding="18">
+                        <StackPanel>
+                            <TextBlock Text="Tổng số cuốn đang bán" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Summary.Units}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="28" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Border>
+                    <Border CornerRadius="12" Background="{DynamicResource SurfaceBrush}" Margin="5" Padding="18">
+                        <StackPanel>
+                            <TextBlock Text="Sắp hết · còn 1–5 cuốn" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Summary.LowStock}" Foreground="{DynamicResource ErrorBrush}" FontSize="28" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Border>
+                    <Border CornerRadius="12" Background="{DynamicResource SurfaceBrush}" Margin="5" Padding="18">
+                        <StackPanel>
+                            <TextBlock Text="Hết hàng" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Summary.OutOfStock}" Foreground="{DynamicResource ErrorBrush}" FontSize="28" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
             </StackPanel>
-        </Grid>
-    </Grid>
+        </ScrollViewer>
+    </DockPanel>
 </UserControl>

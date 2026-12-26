@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Libero.Models;
 using Libero.Services;
@@ -7,12 +7,15 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Threading.Tasks;
 
 namespace Libero.ViewModels;
 
 public partial class ShellViewModel : BaseViewModel
 {
+    public InboxViewModel Mail { get; }
+    public string PageTitle => NavigationItems.FirstOrDefault(i => i.PageKey == CurrentPageKey)?.Title ?? "Libero";
+    partial void OnCurrentPageKeyChanged(string value) => OnPropertyChanged(nameof(PageTitle));
+
     private readonly INavigationService _navigationService;
     private readonly IServiceProvider _serviceProvider;
     private readonly IUserSessionService _userSession;
@@ -42,6 +45,7 @@ public partial class ShellViewModel : BaseViewModel
     {
         _navigationService = navigationService;
         _serviceProvider = serviceProvider;
+        Mail = serviceProvider.GetRequiredService<InboxViewModel>();
         _userSession = userSession;
 
         UserName = userSession.UserName;
@@ -64,7 +68,7 @@ public partial class ShellViewModel : BaseViewModel
         }
     }
 
-    public void SetRole(string role)
+    private void SetRole(string role)
     {
         var homePageKey = role switch
         {
@@ -88,18 +92,23 @@ public partial class ShellViewModel : BaseViewModel
             {
                 new() { PageKey = "CustomerHomepage", Title = "Trang chủ", Icon = PackIconKind.ViewGridOutline },
                 new() { PageKey = "CustomerBookList", Title = "Tất cả sách", Icon = PackIconKind.BookMultipleOutline },
+                new() { PageKey = "CustomerOrders", Title = "Đơn mua", Icon = PackIconKind.Receipt },
                 new() { PageKey = "CustomerCart", Title = "Giỏ hàng", Icon = PackIconKind.CartOutline },
                 new() { PageKey = "AccountSetting", Title = "Tài khoản", Icon = PackIconKind.AccountOutline, SectionHeader = "Cá nhân" }
             },
             "Staff" => new ObservableCollection<NavItemModel>
             {
                 new() { PageKey = "StaffHomepage", Title = "Tổng quan", Icon = PackIconKind.ViewDashboardOutline },
+                new() { PageKey = "StaffOrders", Title = "Đơn hàng", Icon = PackIconKind.Receipt },
+                new() { PageKey = "StockHistory", Title = "Lịch sử kho", Icon = PackIconKind.History },
                 new() { PageKey = "BookWarehouse", Title = "Kho sách", Icon = PackIconKind.BookMultipleOutline },
                 new() { PageKey = "AccountSetting", Title = "Tài khoản", Icon = PackIconKind.AccountOutline, SectionHeader = "Cá nhân" }
             },
             "Admin" => new ObservableCollection<NavItemModel>
             {
-                new() { PageKey = "AdminHomepage", Title = "Thống kê", Icon = PackIconKind.ChartBoxOutline },
+                new() { PageKey = "AdminHomepage", Title = "Tổng quan", Icon = PackIconKind.ChartBoxOutline },
+                new() { PageKey = "AdminReports", Title = "Báo cáo", Icon = PackIconKind.ChartBar },
+                new() { PageKey = "AdminCatalog", Title = "Phân loại sách", Icon = PackIconKind.TagMultipleOutline },
                 new() { PageKey = "ManageUsers", Title = "Người dùng", Icon = PackIconKind.AccountGroupOutline },
                 new() { PageKey = "AccountSetting", Title = "Tài khoản", Icon = PackIconKind.AccountOutline, SectionHeader = "Cá nhân" }
             },
@@ -107,19 +116,16 @@ public partial class ShellViewModel : BaseViewModel
         };
 
         if (!string.IsNullOrEmpty(homePageKey))
-            _ = Navigate(homePageKey);
+            Navigate(homePageKey);
     }
 
     [RelayCommand]
-    private async Task Navigate(string pageKey)
+    private void Navigate(string pageKey)
     {
         if (string.IsNullOrWhiteSpace(pageKey)) return;
 
-        if (pageKey == "CustomerCart")
-        {
-            await _serviceProvider.GetRequiredService<CustomerCartViewModel>().LoadCartAsync();
-        }
-
+        if (!NavigationItems.Any(n => n.PageKey == pageKey)) return;
+        Mail.IsOpen = false;
         CurrentPageKey = pageKey;
 
         CurrentPageViewModel = pageKey switch
@@ -127,28 +133,27 @@ public partial class ShellViewModel : BaseViewModel
             "CustomerHomepage" => _serviceProvider.GetRequiredService<CustomerHomepageViewModel>(),
             "CustomerBookList" => _serviceProvider.GetRequiredService<CustomerBookListViewModel>(),
             "AccountSetting" => _serviceProvider.GetRequiredService<AccountSettingViewModel>(),
+            "CustomerOrders" => _serviceProvider.GetRequiredService<CustomerOrdersViewModel>(),
             "CustomerCart" => _serviceProvider.GetRequiredService<CustomerCartViewModel>(),
+            "BookWarehouse" => _serviceProvider.GetRequiredService<WarehouseViewModel>(),
+            "StockHistory" => _serviceProvider.GetRequiredService<StockHistoryViewModel>(),
+            "StaffOrders" => _serviceProvider.GetRequiredService<StaffOrdersViewModel>(),
             "StaffHomepage" => _serviceProvider.GetRequiredService<StaffHomepageViewModel>(),
+            "ManageUsers" => _serviceProvider.GetRequiredService<AdminUsersViewModel>(),
+            "AdminCatalog" => _serviceProvider.GetRequiredService<AdminCatalogViewModel>(),
+            "AdminReports" => _serviceProvider.GetRequiredService<AdminReportsViewModel>(),
             "AdminHomepage" => _serviceProvider.GetRequiredService<AdminHomepageViewModel>(),
             _ => CurrentPageViewModel
         };
     }
 
     [RelayCommand]
-    private async Task OpenProfile()
+    private void OpenProfile()
     {
-        await Navigate("AccountSetting");
+        Navigate("AccountSetting");
     }
 
-    [RelayCommand]
-    private void SwitchRole(string role)
-    {
-        SetRole(role);
-    }
 
     [RelayCommand]
-    private void Logout()
-    {
-        _navigationService.NavigateTo<LoginSignupViewModel>();
-    }
+    private Task Logout() => _navigationService.LogoutAsync();
 }

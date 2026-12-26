@@ -365,3 +365,11 @@ FodyWeavers.xsd
 # Test xaml
 test.xaml
 test.xaml.cs
+.env
+*.local.log
+.env.*
+/secrets/
+*.key
+*.p12
+rclone.conf
+smtp.conf

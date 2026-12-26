@@ -1,0 +1,10 @@
+**
+!Libero.API/
+!Libero.Shared/
+!Libero.API/**/*.cs
+!Libero.Shared/**/*.cs
+!Libero.API/*.csproj
+!Libero.Shared/*.csproj
+!Libero.API/appsettings.json
+**/bin/
+**/obj/

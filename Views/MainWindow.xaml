@@ -1,10 +1,12 @@
-﻿<Window x:Class="Libero.Views.MainWindow"
+<Window x:Class="Libero.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Libero.Controls"
-        Title="Reni Cafe"
+        Title="Libero" Width="1280" Height="820" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True" Language="vi-VN"
         MinHeight="500"
-        MinWidth="500">
+        MinWidth="760">
     <Grid>
         <controls:SharedBackground/>
         <ContentControl Content="{Binding CurrentViewModel}"/>

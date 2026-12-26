@@ -1,4 +1,4 @@
-﻿using Libero.API.Data;
+using Libero.API.Data;
 using Libero.Shared.DTOs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,29 +16,40 @@ public class BooksController : ControllerBase
         _context = context;
     }
 
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Staff,Admin")]
+    [HttpGet("inventory")]
+    public async Task<IActionResult> Inventory(CancellationToken ct) =>
+        Ok(await _context.Books.OrderBy(b => b.Id)
+            .Select(b => new { b.Id, b.Title, b.StockQuantity, b.IsActive }).ToListAsync(ct));
+
     [HttpGet]
-    public async Task<ActionResult<List<BookDto>>> GetAllBooks()
+    public Task<List<BookDto>> GetAllBooks(CancellationToken ct) => Catalog.ToListAsync(ct);
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<BookDto>> GetBook(int id, CancellationToken ct)
     {
-        var books = await _context.Books
+        var book = await Catalog.SingleOrDefaultAsync(b => b.Id == id, ct);
+        return book == null ? NotFound() : book;
+    }
+
+    private IQueryable<BookDto> Catalog => _context.Books
             .AsNoTracking()
             .Where(b => b.IsActive)
-            .OrderByDescending(b => b.CreatedAt)
+            .OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id)
             .Select(b => new BookDto
             {
                 Id = b.Id,
                 CategoryId = b.CategoryId,
+                Category = b.Category.CategoryName,
+                Genres = b.Genres.OrderBy(g => g.Name).Select(g => g.Name).ToArray(),
                 Title = b.Title,
                 Author = b.Author,
-                Publisher = b.Publisher,
+                Publisher = b.Publisher ?? string.Empty,
                 Price = b.Price,
                 StockQuantity = b.StockQuantity,
                 ImageUrl = b.ImageUrl,
                 Description = b.Description,
                 IsActive = b.IsActive,
                 CreatedAt = b.CreatedAt
-            })
-            .ToListAsync();
-
-        return Ok(books);
-    }
+            });
 }

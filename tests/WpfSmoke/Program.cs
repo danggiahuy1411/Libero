@@ -1,0 +1,286 @@
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Libero;
+using Libero.Services;
+using Libero.Shared.DTOs;
+using Libero.ViewModels;
+using Libero.Views;
+
+internal sealed class Program : HttpMessageHandler
+{
+    private static readonly BookDto Book = new() { Id = 1, Author = "Author", Title = "Test book", Price = 12000, StockQuantity = 4, IsActive = true };
+
+    public BookDto[]? Inventory { get; set; }
+    public SalesReport? Report { get; set; }
+    private int? lastQuantity;
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        if (request.Method == HttpMethod.Put && request.RequestUri!.AbsolutePath == "/api/cart/1")
+        {
+            lastQuantity = request.Content!.ReadFromJsonAsync<QuantityRequest>().Result!.Quantity;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+        }
+        object result = request.RequestUri!.AbsolutePath switch
+        {
+            "/api/staff/overview" => new Overview(24, 99, 0, 5, 12, 1, 0),
+            "/api/staff/categories" => new[] { new CategoryChoice(1, "Fiction") },
+            "/api/staff/books" => new[] { new WarehouseBook(1, Book.Title, Book.Author, null, 1,
+                "Fiction", Book.Price, null, null, 4, true, Guid.NewGuid()) },
+            "/api/staff/movements" => new[] { new Movement(1, DateTime.UtcNow, 1, Book.Title, 4, 4, "staff", "Received", null) },
+            "/api/staff/orders" => new[] { new StaffOrder(new Purchase(10, DateTime.UtcNow, "Pending",
+                24000, "Customer", "0901234567", "HCM", null, "COD", [new OrderLine(1, Book.Title, 2, Book.Price)]),
+                "buyer", null, [new StatusEntry(DateTime.UtcNow, "buyer", "Pending", null)]) },
+            "/api/books" => Inventory ?? new[] { Book },
+            "/api/notifications" => new Inbox(1, [new Notice(1, "Cập nhật đơn #10",
+                "Nhà sách đã xác nhận đơn hàng.", "order", false, DateTime.UtcNow)]),
+            "/api/admin/reports" => Report!,
+            "/api/admin/catalog" => new CatalogSetup([new Taxon(1, "Sách tổng hợp", 24)],
+                [new Taxon(1, "Văn học", 1)], [new ClassifiedBook(1, Book.Title, 1, [1], Guid.NewGuid())]),
+            "/api/users" => new[] { new AdminUser(1, "demo.staff", "Nguyễn Hà My", "0901234567",
+                "staff@example.org", DateTime.UtcNow, "Staff", true, Guid.NewGuid()) },
+            "/api/cart" => new[] { new CartLine(Book, 2) },
+            "/api/orders" => new[] { new Purchase(10, DateTime.UtcNow, "Pending", 24000, "Customer",
+                "0901234567", "HCM", null, "COD", [new OrderLine(1, Book.Title, 2, Book.Price)]) },
+            _ => throw new InvalidOperationException(request.RequestUri.AbsolutePath)
+        };
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(result) });
+    }
+
+    private static IEnumerable<T> Find<T>(DependencyObject root) where T : DependencyObject
+    {
+        if (root is T element) yield return element;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            foreach (var child in Find<T>(VisualTreeHelper.GetChild(root, i))) yield return child;
+    }
+
+    private static void VerifyExports(SalesReport report)
+    {
+        var output = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            Task.Run(() => ReportWriter.Write(report, output + ".xlsx", false)).GetAwaiter().GetResult();
+            using var excel = new ClosedXML.Excel.XLWorkbook(output + ".xlsx");
+            if (excel.Worksheets.Count != 5 || excel.Worksheet(1).Cell("B5").GetValue<decimal>() != report.Revenue)
+                throw new Exception("Excel totals mismatch");
+            Task.Run(() => ReportWriter.Write(report, output + ".pdf", true)).GetAwaiter().GetResult();
+            using var pdf = PdfSharp.Pdf.IO.PdfReader.Open(output + ".pdf", PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+            if (pdf.PageCount < 5) throw new Exception("Missing PDF pages");
+            Console.WriteLine($"PASS XLSX {excel.Worksheets.Count} sheets and PDF {pdf.PageCount} pages");
+        }
+        finally
+        {
+            File.Delete(output + ".xlsx");
+            File.Delete(output + ".pdf");
+        }
+    }
+
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        try
+        {
+            var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.InitializeComponent();
+            using var handler = new Program();
+            using var http = new HttpClient(handler) { BaseAddress = new Uri("http://localhost/") };
+            var shop = new ShoppingService(http);
+            var books = new BookApiService(http);
+            var window = new Window { Width = 1100, Height = 760, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
+            window.Show();
+            void Render(object model, int commands, string? expected = null)
+            {
+                window.Content = model;
+                for (int i = 0; i < 300; i++)
+                {
+                    window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                    foreach (var expander in Find<Expander>(window).ToList()) expander.IsExpanded = true;
+                    window.UpdateLayout();
+                    if (Find<TextBlock>(window).Any(t => t.Text == (expected ?? Book.Title)) &&
+                        Find<Button>(window).Count(b => b.Command != null) >= commands)
+                    {
+                        Console.WriteLine($"PASS {model.GetType().Name}");
+                        return;
+                    }
+                    Thread.Sleep(20);
+                }
+                throw new Exception($"Missing content or commands: {model.GetType().Name}");
+            }
+            if (args.Contains("--admin-api"))
+            {
+                using var live = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:5189/") };
+                live.DefaultRequestHeaders.Authorization = new("Bearer",
+                    Environment.GetEnvironmentVariable("LIBERO_TEST_SESSION") ?? throw new Exception("Missing session"));
+                var api = new AdminService(live);
+                var users = new AdminUsersViewModel(api, new UserSessionService { UserId = 3 });
+                Render(users, 3, "Test Employee");
+                users.Query = "newemployee";
+                if (users.Rows.Single().RoleName != "Customer") throw new Exception("User search mismatch");
+                var setup = new AdminCatalogViewModel(api);
+                Render(setup, 5, "Khoa học viễn tưởng");
+                setup.Filter = "Thể loại";
+                setup.Query = "Edited";
+                if (setup.Rows.Single().Name != "History" || setup.Book?.Title != "Edited")
+                    throw new Exception("Book classification mismatch");
+                var overview = new AdminHomepageViewModel(api);
+                Render(overview, 1, "Đã bán 3 cuốn");
+                var reports = new AdminReportsViewModel(api);
+                Render(reports, 7, "Đã bán 3 cuốn");
+                var report = reports.Report ?? throw new Exception("Missing report");
+                if (report.Revenue <= 0 || report.Revenue != overview.Report?.Revenue ||
+                    report.Completed != 1 || reports.Bars.Sum(b => b.Revenue) != report.Revenue)
+                    throw new Exception("Summary mismatch");
+                VerifyExports(report);
+                window.Close();
+                app.Shutdown();
+                return 0;
+            }
+
+            if (args.Contains("--staff-api"))
+            {
+                using var live = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:5189/") };
+                live.DefaultRequestHeaders.Authorization = new("Bearer",
+                    Environment.GetEnvironmentVariable("LIBERO_TEST_SESSION") ?? throw new Exception("Missing session"));
+                var api = new StaffService(live);
+                var dashboard = new StaffHomepageViewModel(api);
+                Render(dashboard, 1, "25");
+                if (dashboard.Summary?.Titles != 25) throw new Exception("Unexpected dashboard");
+                var inventory = new WarehouseViewModel(api);
+                Render(inventory, 4, "Edited");
+                if (inventory.Selected?.StockQuantity != 5 || inventory.Draft.Title != "Edited")
+                    throw new Exception("Stock data mismatch");
+                var ledger = new StockHistoryViewModel(api);
+                Render(ledger, 1, "Edited");
+                if (ledger.Rows.First().Remaining != 5) throw new Exception("Stock history mismatch");
+                var queue = new StaffOrdersViewModel(api);
+                Render(queue, 3, "Edited");
+                if (queue.Selected?.Order.Status != "Cancelled" || queue.Selected.CanAdvance ||
+                    queue.Selected.Data.History.Last().Reason != "Customer request")
+                    throw new Exception("Order history mismatch");
+                window.Close();
+                app.Shutdown();
+                return 0;
+            }
+
+            var date = new DateOnly(2026, 1, 1);
+            var sample = new SalesReport(date, date.AddDays(30), DateTime.UtcNow, 12000, 0, 1, 1, 0, 3, 1, 1, 0,
+                Enumerable.Range(0, 31).Select(i => new SalesPoint(date.AddDays(i), i == 0 ? 12000 : 0, i == 0 ? 1 : 0)).ToList(),
+                [new ProductSales(1, "Tiếng Việt · Đường về nhà", 1, 12000)], [new StaffSales("employee", 1, 12000)],
+                [new StockSummary("Văn học", 1, 5, 1, 0, 60000)], []);
+            if (args.Contains("--preview"))
+            {
+                handler.Report = sample with
+                {
+                    Trend = sample.Trend.Select((p, i) => p with { Revenue = 50000 * (i * 7 % 13), Sales = i % 4 }).ToList()
+                };
+                handler.Inventory = System.Text.Json.JsonSerializer.Deserialize<BookDto[]>(File.ReadAllText("Libero.API/Data/books.json"))!;
+                int id = 0;
+                foreach (var b in handler.Inventory) { b.Id = ++id; b.Category = "Sách tổng hợp"; b.IsActive = true; }
+                Preview.Run(http);
+                window.Close();
+                app.Shutdown();
+                return 0;
+            }
+            var pager = new PageSlice<string>(2);
+            string? row = null;
+            pager.Reset(["first", "second", "third"], "third", item => row = item);
+            if (row != "third" || pager.NextAvailable || !pager.PreviousAvailable) throw new Exception("Selection across pages");
+            pager.PreviousCommand.Execute(null);
+            if (row != "first" || pager.Items.Count != 2) throw new Exception("Page navigation");
+            pager.Reset([]);
+            if (pager.Items.Count != 0 || pager.Multiple) throw new Exception("Empty results");
+            Console.WriteLine("PASS paged selection and empty state");
+            if (App.ApiAddress(null).Port != 5000 || App.ApiAddress("https://example.org/store").AbsolutePath != "/store/")
+                throw new Exception("Invalid API address normalization");
+            foreach (var url in new[] { "http://example.org", "ftp://localhost", "https://user@example.org", "invalid" })
+            {
+                try { App.ApiAddress(url); throw new Exception("Invalid address accepted"); }
+                catch (ArgumentException) { }
+            }
+            Console.WriteLine("PASS API address validation");
+            VerifyExports(sample);
+            Render(new CustomerHomepageViewModel(books, shop), 2);
+            var catalog = new CustomerBookListViewModel(books, shop);
+            Render(catalog, 2);
+            handler.Inventory = Enumerable.Range(1, 25).Select(i => new BookDto
+            {
+                Id = i, Title = $"Đường về {i}", Category = "Văn học", Genres = ["Truyện ngắn"],
+                Price = 10000 * i, StockQuantity = i % 2
+            }).ToArray();
+            var reload = catalog.LoadBooksCommand.ExecuteAsync(null);
+            for (var i = 0; i < 300 && !reload.IsCompleted; i++)
+            {
+                window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                Thread.Sleep(10);
+            }
+            if (!reload.IsCompletedSuccessfully) throw new Exception("Catalog reload");
+            if (catalog.Books.Count != 12 || !catalog.CanNext) throw new Exception("Pagination");
+            catalog.NextCommand.Execute(null);
+            catalog.NextCommand.Execute(null);
+            if (catalog.Books.Count != 1 || catalog.CanNext) throw new Exception("Last page");
+            catalog.SearchKeyword = "duong ve";
+            catalog.Available = true;
+            catalog.Sort = "Giá tăng dần";
+            catalog.Price = "Dưới 100.000 đ";
+            if (catalog.Books.Count != 5 || catalog.Books[0].Id != 1 || catalog.CanBack) throw new Exception("Catalog filters");
+            catalog.Field = "Thể loại";
+            catalog.SearchKeyword = "truyen ngan";
+            if (catalog.Books.Count != 5) throw new Exception("Genre filter");
+            catalog.SearchKeyword = "missing";
+            if (catalog.Books.Count != 0 || catalog.Message == "") throw new Exception("Empty search");
+            catalog.ResetCommand.Execute(null);
+            if (!catalog.CanNext || catalog.Books.Count != 12) throw new Exception("Reset filters");
+            handler.Inventory = null;
+            Console.WriteLine("PASS search, sort, price, availability, paging and reset");
+            var cart = new CustomerCartViewModel(shop, new UserSessionService { Token = "test" });
+            Render(cart, 6);
+            if (cart.TotalPrice != 24000 || !cart.CanCheckout) throw new Exception("Cart totals");
+            var stale = new CartLine(Book, 7);
+            cart.DecreaseQuantityCommand.Execute(stale);
+            if (handler.lastQuantity != Book.StockQuantity) throw new Exception("Stock adjustment");
+            Render(new CustomerOrdersViewModel(shop), 2);
+            var staff = new StaffService(http);
+            Render(new StaffHomepageViewModel(staff), 1, "99");
+            var warehouse = new WarehouseViewModel(staff);
+            Render(warehouse, 4);
+            if (!warehouse.Existing || warehouse.Draft.CategoryId != 1) throw new Exception("Book selection");
+            warehouse.Filter = "Sắp hết";
+            if (warehouse.Rows.Count() != 1) throw new Exception("Low stock filter");
+            warehouse.NewBookCommand.Execute(null);
+            if (warehouse.Existing || warehouse.Draft.Title != "") throw new Exception("New book");
+            Render(new StockHistoryViewModel(staff), 1);
+            var orders = new StaffOrdersViewModel(staff);
+            Render(orders, 3);
+            if (orders.Selected?.Next != "Confirmed" || !orders.Selected.CanCancel) throw new Exception("Order controls");
+            orders.Filter = "Hoàn thành";
+            if (orders.Rows.Any() || orders.Selected != null) throw new Exception("Order status filter");
+            var details = new BookDetailsWindow { DataContext = Book, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
+            details.Show();
+            details.UpdateLayout();
+            if (!Find<TextBlock>(details).Any(t => t.Text == Book.Title)) throw new Exception("Book title");
+            Console.WriteLine("PASS BookDetailsWindow");
+            details.Close();
+            var confirm = new ConfirmWindow("Xác nhận", "Kiểm tra số lượng trước khi lưu")
+                { Owner = window, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
+            confirm.Show();
+            confirm.UpdateLayout();
+            if (Find<Button>(confirm).Count() < 2) throw new Exception("Confirmation controls missing");
+            confirm.Close();
+            Console.WriteLine("PASS confirmation dialog");
+            window.Close();
+            app.Shutdown();
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(ex);
+            return 1;
+        }
+    }
+}

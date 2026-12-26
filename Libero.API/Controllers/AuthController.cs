@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Libero.API.Data;
 using Libero.Shared.DTOs;
 using Libero.Shared.Models;
@@ -14,21 +16,28 @@ public class AuthController : ControllerBase
     private readonly AppDbContext _context;
     private readonly IPasswordHasher<User> _passwordHasher;
 
-    public AuthController(AppDbContext context, IPasswordHasher<User> passwordHasher)
+    private readonly Sessions _sessions;
+
+    public AuthController(AppDbContext context, IPasswordHasher<User> passwordHasher, Sessions sessions)
     {
+        _sessions = sessions;
         _context = context;
         _passwordHasher = passwordHasher;
     }
 
+    [AllowAnonymous]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("credentials")]
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequestDto request)
     {
         var username = request.Username.Trim();
         var phone = request.Phone.Trim();
+        await using var tx = await _context.Database.BeginTransactionAsync();
+        await _context.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(803, 1)");
 
-        if (await _context.Users.AnyAsync(user => user.Username == username))
+        if (await _context.Users.AnyAsync(user => user.Username == username || user.Phone == phone || user.Username == phone || user.Phone == username))
         {
-            return Conflict(new { message = "Tên đăng nhập đã tồn tại." });
+            return Conflict(new { message = "Tên đăng nhập hoặc số điện thoại đã tồn tại." });
         }
 
         var customerRole = await _context.Roles
@@ -49,11 +58,28 @@ public class AuthController : ControllerBase
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
 
         _context.Users.Add(user);
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        {
+            return Conflict();
+        }
 
+        await tx.CommitAsync();
         return StatusCode(StatusCodes.Status201Created);
     }
 
+    [HttpPost("logout")]
+    public IActionResult Logout()
+    {
+        _sessions.Revoke((string)HttpContext.Items[typeof(Sessions)]!);
+        return NoContent();
+    }
+
+    [AllowAnonymous]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("credentials")]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
     {
@@ -63,7 +89,7 @@ public class AuthController : ControllerBase
             .Include(u => u.Role)
             .FirstOrDefaultAsync(u => u.Username == account || u.Phone == account);
 
-        if (user is null)
+        if (user is null || !user.IsActive)
         {
             return Unauthorized(new { message = "Tài khoản hoặc mật khẩu không đúng." });
         }
@@ -76,6 +102,7 @@ public class AuthController : ControllerBase
 
         return Ok(new LoginResponseDto
         {
+            AccessToken = _sessions.Create(user),
             UserId = user.Id,
             Username = user.Username,
             FullName = user.FullName,
@@ -91,6 +118,7 @@ public class AuthController : ControllerBase
     [HttpPut("{userId:int}/profile")]
     public async Task<IActionResult> UpdateProfile(int userId, UpdateProfileRequestDto request)
     {
+        if (User.FindFirstValue(ClaimTypes.NameIdentifier) != userId.ToString()) return Forbid();
         var user = await _context.Users.FindAsync(userId);
         if (user is null)
         {
@@ -101,8 +129,14 @@ public class AuthController : ControllerBase
             user, user.PasswordHash, request.CurrentPassword);
         if (verificationResult == PasswordVerificationResult.Failed)
         {
-            return Unauthorized(new { message = "Mật khẩu hiện tại không đúng." });
+            return UnprocessableEntity(new { message = "Mật khẩu hiện tại không đúng." });
         }
+
+        var phone = request.Phone.Trim();
+        await using var tx = await _context.Database.BeginTransactionAsync();
+        await _context.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(803, 1)");
+        if (await _context.Users.AnyAsync(u => u.Id != userId && (u.Phone == phone || u.Username == phone)))
+            return Conflict();
 
         user.FullName = request.FullName.Trim();
         user.Email = request.Email.Trim();
@@ -110,13 +144,16 @@ public class AuthController : ControllerBase
         user.Address = request.Address.Trim();
         user.IdentityCard = request.IdentityCard.Trim();
 
-        await _context.SaveChangesAsync();
+        try { await _context.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException) { return Conflict(); }
+        await tx.CommitAsync();
         return NoContent();
     }
 
     [HttpPut("{userId:int}/password")]
     public async Task<IActionResult> ChangePassword(int userId, ChangePasswordRequestDto request)
     {
+        if (User.FindFirstValue(ClaimTypes.NameIdentifier) != userId.ToString()) return Forbid();
         var user = await _context.Users.FindAsync(userId);
         if (user is null)
         {
@@ -127,11 +164,12 @@ public class AuthController : ControllerBase
             user, user.PasswordHash, request.CurrentPassword);
         if (verificationResult == PasswordVerificationResult.Failed)
         {
-            return Unauthorized(new { message = "Mật khẩu hiện tại không đúng." });
+            return UnprocessableEntity(new { message = "Mật khẩu hiện tại không đúng." });
         }
 
         user.PasswordHash = _passwordHasher.HashPassword(user, request.NewPassword);
-        await _context.SaveChangesAsync();
+        try { await _context.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException) { return Conflict(); }
         return NoContent();
     }
 }

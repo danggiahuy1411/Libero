@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Libero.Shared.DTOs;
 using Libero.Services;
@@ -61,6 +61,7 @@ public partial class LoginSignupViewModel : BaseViewModel
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Nhập mật khẩu")]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = "Mật khẩu cần từ 8 đến 128 ký tự")]
     private string _regPassword = string.Empty;
 
     [ObservableProperty]
@@ -114,6 +115,7 @@ public partial class LoginSignupViewModel : BaseViewModel
                 return;
             }
 
+            _userSession.Token = response.AccessToken;
             _userSession.UserId = response.UserId;
             _userSession.CurrentRole = role;
             _userSession.UserInitials = role switch
@@ -131,11 +133,18 @@ public partial class LoginSignupViewModel : BaseViewModel
             _userSession.Address = response.Address ?? string.Empty;
             _userSession.IdentityCard = response.IdentityCard ?? string.Empty;
 
+            _operatingTimer.Stop();
+            Password = string.Empty;
             _navigationService.NavigateTo<ShellViewModel>();
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
         {
             ToastQueue.Enqueue("❌ Tài khoản hoặc mật khẩu không đúng!");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            ToastQueue.Enqueue("Đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau một phút.");
+            return;
         }
         catch (HttpRequestException)
         {
@@ -204,6 +213,11 @@ public partial class LoginSignupViewModel : BaseViewModel
             ToastQueue.Enqueue("Thông tin đăng ký không hợp lệ.");
             return;
         }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            ToastQueue.Enqueue("Đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau một phút.");
+            return;
+        }
         catch (HttpRequestException)
         {
             ToastQueue.Enqueue("Không thể kết nối hoặc lưu tài khoản. Vui lòng thử lại.");
@@ -241,14 +255,14 @@ public partial class LoginSignupViewModel : BaseViewModel
     [NotifyPropertyChangedFor(nameof(StatusText))]
     private bool _isOperating;
 
-    public string StatusText => IsOperating ? "Active" : "Inactive";
+    public string StatusText => IsOperating ? "Đang mở" : "Đã đóng";
 
     partial void OnOpenHoursChanged(string value) => CheckOperatingStatus();
     partial void OnCloseHoursChanged(string value) => CheckOperatingStatus();
 
     private void CheckOperatingStatus()
     {
-        DateTime now = DateTime.Now;
+        DateTime now = DateTime.UtcNow.AddHours(7);
 
         if (now.DayOfWeek == DayOfWeek.Sunday)
         {

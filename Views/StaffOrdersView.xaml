@@ -1,0 +1,106 @@
+<UserControl x:Class="Libero.Views.StaffOrdersView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:controls="clr-namespace:Libero.Controls"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+    Foreground="{DynamicResource TextPrimaryBrush}" Background="{DynamicResource BackgroundBrush}">
+    <DockPanel Margin="24,20" IsEnabled="{Binding Ready}">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button DockPanel.Dock="Right" Content="Tải lại" Command="{Binding RefreshCommand}"/>
+            <TextBlock Text="Xử lý đơn hàng" FontFamily="Georgia" FontSize="23" FontWeight="Bold"/>
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" Style="{StaticResource PageMessage}"/>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <ComboBox DockPanel.Dock="Right" Width="165" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}"/>
+            <TextBox md:HintAssist.Hint="Tìm mã đơn, người nhận hoặc điện thoại" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,0"/>
+        </DockPanel>
+        <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="3*"/>
+                </Grid.ColumnDefinitions>
+                <DockPanel Margin="0,0,14,0">
+
+                    <controls:PageBar DockPanel.Dock="Bottom" DataContext="{Binding Pager}"/>
+                    <ListBox ItemsSource="{Binding Pager.Items}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                             HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="4,8">
+                                    <TextBlock Text="{Binding Heading}" FontWeight="Bold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Recipient}" TextTrimming="CharacterEllipsis" Margin="0,4"/>
+                                    <TextBlock Text="{Binding Order.TotalPrice, StringFormat={}{0:N0} đ}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+                <Border Grid.Column="1" CornerRadius="14" Background="{DynamicResource SurfaceBrush}" Padding="16">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Chọn đơn hàng để xem chi tiết" Margin="0,4,0,12">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Selected}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <StackPanel>
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Selected}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock Text="{Binding Selected.Heading}" FontSize="20" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding Selected.Order.OrderDate, Converter={StaticResource StoreTime}}" Margin="0,4,0,14"/>
+                                <TextBlock Text="{Binding Selected.Recipient}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Selected.Order.Phone}"/>
+                                <TextBlock Text="{Binding Selected.Order.ShippingAddress}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Selected.Order.Note}" TextWrapping="Wrap" FontStyle="Italic" Margin="0,6"/>
+                                <Separator Margin="0,10"/>
+                                <ItemsControl ItemsSource="{Binding Selected.Order.Items}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,6">
+                                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                                <WrapPanel>
+                                                    <TextBlock Text="{Binding Quantity, StringFormat={}{0} × }"/>
+                                                    <TextBlock Text="{Binding UnitPrice, StringFormat={}{0:N0} đ}"/>
+                                                    <TextBlock Margin="16,0" Text="{Binding Subtotal, StringFormat={}{0:N0} đ}"/>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding Selected.Order.TotalPrice, StringFormat=Tổng COD · {0:N0} đ}" FontSize="18" FontWeight="Bold" Margin="0,12"/>
+                                <Button Content="{Binding Selected.Action}" IsEnabled="{Binding Selected.CanAdvance}" Command="{Binding AdvanceCommand}"/>
+                                <Expander Header="Hủy đơn và hoàn kho" Margin="0,12" IsEnabled="{Binding Selected.CanCancel}" HorizontalContentAlignment="Stretch">
+                                    <StackPanel>
+                                        <TextBox md:HintAssist.Hint="Lý do hủy" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" Margin="0,8"/>
+                                        <Button Content="Hủy đơn" Command="{Binding CancelCommand}" Background="#A54235" Foreground="White"/>
+                                    </StackPanel>
+                                </Expander>
+                                <TextBlock Text="Lịch sử xử lý" FontWeight="Bold" Margin="0,10"/>
+                                <ItemsControl ItemsSource="{Binding Selected.Timeline}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,5"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

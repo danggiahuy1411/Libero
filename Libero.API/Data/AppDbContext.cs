@@ -1,4 +1,4 @@
-﻿using Libero.Shared.Models;
+using Libero.Shared.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Libero.API.Data
@@ -10,6 +10,7 @@ namespace Libero.API.Data
 
         }
         public DbSet<Role> Roles { get; set; }
+        public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
         public DbSet<User> Users { get; set; }
         public DbSet<Category> Categories { get; set; }
         public DbSet<Genre> Genres { get; set; }
@@ -17,6 +18,7 @@ namespace Libero.API.Data
         public DbSet<InventoryLog> InventoryLogs { get; set; }
         public DbSet<Cart> Carts { get; set; }
         public DbSet<CartItem> CartItems { get; set; }
+        public DbSet<OrderEvent> OrderEvents => Set<OrderEvent>();
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderDetail> OrderDetails { get; set; }
         public DbSet<Notification> Notifications { get; set; }
@@ -25,6 +27,17 @@ namespace Libero.API.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            modelBuilder.Entity<Book>().ToTable(t => t.HasCheckConstraint("CK_Books_Stock", "\"StockQuantity\" >= 0"));
+            modelBuilder.Entity<OrderEvent>().HasOne(e => e.Actor).WithMany()
+                .HasForeignKey(e => e.ActorId).OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AdminActivity>().HasOne(a => a.Actor).WithMany()
+                .HasForeignKey(a => a.ActorId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<OrderEvent>().HasIndex(e => new { e.Status, e.CreatedAt });
+            modelBuilder.Entity<Order>().HasIndex(o => o.OrderDate);
+            modelBuilder.Entity<Order>().HasIndex(o => new { o.CustomerId, o.Id });
+            modelBuilder.Entity<Notification>().HasIndex(n => new { n.UserId, n.Id });
+            modelBuilder.Entity<Notification>().HasIndex(n => n.UserId).HasFilter("NOT \"IsRead\"");
             modelBuilder.Entity<Role>().HasData(
                 new Role { Id = 1, RoleName = "Customer" },
                 new Role { Id = 2, RoleName = "Staff" },
@@ -58,6 +71,10 @@ namespace Libero.API.Data
             modelBuilder.Entity<User>()
                 .HasIndex(u => u.Username)
                 .IsUnique();
+
+            modelBuilder.Entity<CartItem>().HasIndex(i => new { i.CartId, i.BookId }).IsUnique();
+            modelBuilder.Entity<Order>().Property(o => o.PaymentMethod).HasDefaultValue("COD");
+            modelBuilder.Entity<InventoryLog>().HasOne<Order>().WithMany().HasForeignKey(i => i.OrderId);
 
             modelBuilder.Entity<Cart>()
                 .HasIndex(c => c.UserId)
