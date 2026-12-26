@@ -5,6 +5,7 @@
  Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
  <DockPanel Margin="24" Name="Form">
   <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+   <Button Name="Operations" Content="Vận hành" DockPanel.Dock="Right" Click="Manage" Margin="8,0"/>
    <Button Content="Tải lại" DockPanel.Dock="Right" Click="Reload"/>
    <TextBlock Name="Heading" FontFamily="Georgia" FontWeight="Bold" FontSize="24" VerticalAlignment="Center"/>
   </DockPanel>
@@ -14,11 +15,18 @@
     <DockPanel Margin="8">
      <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Name="Guide" Margin="0,8"/>
      <StackPanel DockPanel.Dock="Bottom">
+      <WrapPanel>
+       <Button Content="Chi tiết sách · PDF · In" Click="Invoice" Style="{StaticResource MaterialDesignFlatButton}"/>
+       <StackPanel Name="Lookup" Orientation="Horizontal">
+        <TextBox Width="90" Name="BillId" ToolTip="Mã đơn hoàn thành"/>
+        <Button Content="Tra phiếu theo mã" Click="LookupInvoice" Style="{StaticResource MaterialDesignFlatButton}"/>
+       </StackPanel>
+      </WrapPanel>
       <TextBlock Name="Prompt" Margin="0,12,0,0"/>
       <TextBox MaxLength="200" Name="Note"/>
       <WrapPanel Name="Buyer" Margin="0,12,0,0">
        <Button Content="Thanh toán VNPAY" Click="Pay"/>
-       <Button Content="Trả cả đơn" Tag="Return" Click="Process" Margin="8,0"/>
+       <Button Content="Trả sách" Tag="Return" Click="Process" Margin="8,0"/>
        <Button Content="Đổi cùng đầu sách" Tag="Exchange" Click="Process"/>
       </WrapPanel>
       <WrapPanel Name="Team" Margin="0,12,0,0">
@@ -36,6 +44,14 @@
    <TabItem Header="Ưu đãi">
     <DockPanel Margin="8">
      <StackPanel DockPanel.Dock="Bottom" Name="Editor">
+      <StackPanel Orientation="Horizontal">
+       <TextBlock Text="Áp dụng cho" VerticalAlignment="Center"/>
+       <ComboBox Name="Scope" SelectedIndex="0" Width="140" Margin="10,0">
+        <ComboBoxItem Content="Toàn cửa hàng"/><ComboBoxItem Content="Sách theo mã"/><ComboBoxItem Content="Danh mục"/>
+       </ComboBox>
+       <TextBlock Text="Mã sách / danh mục" VerticalAlignment="Center"/>
+       <TextBox Name="TargetId" Width="90" Margin="10,0"/>
+      </StackPanel>
       <TextBlock Margin="0,8" Text="Mã mới hoặc mã cần cập nhật · % giảm · Đơn tối thiểu (đ) · Ngày cuối áp dụng"/>
       <WrapPanel>
        <TextBox Name="Code" MaxLength="20" Width="120" CharacterCasing="Upper"/>

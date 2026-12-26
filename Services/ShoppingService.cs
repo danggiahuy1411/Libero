@@ -7,6 +7,15 @@ namespace Libero.Services;
 
 public sealed class ShoppingService(HttpClient http)
 {
+    public Task<Bill> Invoice(int id) => Read<Bill>($"api/commerce/orders/{id}/bill");
+    public Task<List<Supplier>> Suppliers() => Read<List<Supplier>>("api/operations/suppliers");
+    public Task SaveSupplier(Supplier value) => Send(HttpMethod.Put,"api/operations/suppliers",value);
+    public Task Receive(Receive value) => Send(HttpMethod.Post,"api/operations/receipts",value);
+    public Task<List<StockChoice>> Stock(string query) => Read<List<StockChoice>>($"api/operations/stock?q={Uri.EscapeDataString(query)}");
+    public Task<Margin> Profit(DateTime from,DateTime to) => Read<Margin>($"api/operations/margin?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
+    public Task<List<ReceiptRow>> Receipts(long? before) => Read<List<ReceiptRow>>($"api/operations/receipts?before={before}");
+    public Task<List<AuditRow>> Audit(long? before) => Read<List<AuditRow>>($"api/operations/audit?before={before}");
+
     public Task<BookDto> Book(int id) => Read<BookDto>($"api/books/{id}");
     public Task<List<CartLine>> Cart() => Read<List<CartLine>>("api/cart");
     public Task<List<Purchase>> Orders() => Read<List<Purchase>>("api/orders");

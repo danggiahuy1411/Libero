@@ -55,6 +55,10 @@ internal sealed class Program : HttpMessageHandler
             "/api/commerce/offers" => Array.Empty<Promotion>(),
             "/api/commerce/reviews" => Array.Empty<Moderation>(),
             "/api/orders/quote" => new Pricing(24000,0,0,123,"Bạc"),
+            "/api/operations/suppliers" => new[] { new Supplier { Id=1,Name="ABC",Contact="test" } },
+            "/api/operations/stock" => new[] { new StockChoice(1,"Test",1,"Books",20,null) },
+            "/api/operations/receipts" => Array.Empty<ReceiptRow>(),
+            "/api/operations/audit" => Array.Empty<AuditRow>(),
             "/api/cart" => new[] { new CartLine(Book, 2) },
             "/api/orders" => new[] { new Purchase(10, DateTime.UtcNow, "Pending", 24000, "Customer",
                 "0901234567", "HCM", null, "COD", [new OrderLine(1, Book.Title, 2, Book.Price)]) },
@@ -309,6 +313,27 @@ internal sealed class Program : HttpMessageHandler
                 commerce.Close();
                 Console.WriteLine("PASS commerce " + role);
             }
+            foreach (bool admin in new[]{false,true})
+            {
+                var ops=new OperationsWindow(shop,admin) { Opacity=0,ShowInTaskbar=false,ShowActivated=false };
+                ops.Show();
+                ops.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                if (((TabItem)ops.FindName("AuditTab")).Visibility == Visibility.Visible != admin ||
+                    ((ComboBox)ops.FindName("Books")).Items.Count != 1) throw new Exception("Operations permissions");
+                ops.Close();
+            }
+            var testBill=new Bill(1, DateTime.UtcNow, "Độc giả", "COD",0,0,500000,10000,
+                Enumerable.Range(1,50).Select(i => new BillLine(i,"Đường về",1,10000,0,0)).ToList());
+            var file=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".pdf");
+            try
+            {
+                InvoiceWriter.Pdf(testBill,file);
+                using var invoice=PdfSharp.Pdf.IO.PdfReader.Open(file,PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+                if (invoice.PageCount < 4 || !InvoiceWriter.Rows(testBill).Any(s=>s.Contains($"{490000:N0}")))
+                    throw new Exception("Invoice totals or pages");
+                Console.WriteLine("PASS operations and multi-page sales invoice");
+            }
+            finally { File.Delete(file); }
             var details = new BookDetailsWindow { DataContext = Book, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
             details.Configure(shop, new BookExtras(true, [new ReaderReview(5, "Rất hay", DateTime.UtcNow)], [Book.Id]), [Book]);
             details.Show();

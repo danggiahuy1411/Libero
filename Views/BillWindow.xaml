@@ -1,0 +1,15 @@
+<Window x:Class="Libero.Views.BillWindow" Title="Phiếu bán hàng" Width="720" Height="540"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ WindowStartupLocation="CenterOwner" Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
+ <DockPanel Margin="24">
+  <StackPanel DockPanel.Dock="Bottom">
+   <TextBlock Name="Info" TextWrapping="Wrap" Margin="0,12"/>
+   <WrapPanel>
+    <Button Content="Lưu PDF" Click="Pdf"/>
+    <Button Content="In phiếu" Margin="10,0" Click="Print"/>
+    <Button Name="Accept" Content="Dùng số lượng đã chọn" Click="Choose"/>
+   </WrapPanel>
+  </StackPanel>
+  <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="Body"/></ScrollViewer>
+ </DockPanel>
+</Window>

@@ -18,13 +18,34 @@ public partial class CommerceWindow : Window
         buyer = role == "Customer";
         admin = role == "Admin";
         Buyer.Visibility = buyer ? Visibility.Visible : Visibility.Collapsed;
-        Team.Visibility = buyer ? Visibility.Collapsed : Visibility.Visible;
+        Operations.Visibility = Lookup.Visibility = Team.Visibility = buyer ? Visibility.Collapsed : Visibility.Visible;
         Editor.Visibility = Refund.Visibility = ModerationTab.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
-        Guide.Text = buyer ? "Thanh toán trong 15 phút. Đổi hoặc trả toàn bộ đơn trong 7 ngày kể từ khi giao thành công."
+        Guide.Text = buyer ? "Thanh toán trong 15 phút. Chọn số lượng đổi hoặc trả từng đầu sách trong 7 ngày kể từ khi giao thành công."
             : "Chỉ xác nhận sau khi nhận và kiểm tra đủ sách. Sách hỏng không nhập lại kho bán.";
         Prompt.Text = buyer ? "Lý do đổi trả" : "Ghi chú kiểm nhận, lý do từ chối hoặc mã chứng từ hoàn tiền";
         Heading.Text = "Dịch vụ đơn hàng";
         Loaded += Reload;
+    }
+
+    private void Manage(object sender,RoutedEventArgs e) =>
+        new OperationsWindow(shop,admin) { Owner=this }.ShowDialog();
+
+    private async Task ShowBill(int id)
+    {
+        try { new BillWindow(await shop.Invoice(id),false) { Owner=this }.ShowDialog(); }
+        catch (Exception) { Message.Text="Chỉ xem được phiếu của đơn đã giao thành công và có quyền truy cập."; }
+    }
+
+    private async void Invoice(object sender,RoutedEventArgs e)
+    {
+        if (Cases.SelectedItem is ServiceCase item) await ShowBill(item.Id);
+        else Message.Text="Chọn đơn đã hoàn thành.";
+    }
+
+    private async void LookupInvoice(object sender,RoutedEventArgs e)
+    {
+        if (int.TryParse(BillId.Text,out int id)) await ShowBill(id);
+        else Message.Text="Nhập mã đơn hoàn thành.";
     }
 
     private async void Reload(object sender, RoutedEventArgs e) => await Run();
@@ -67,8 +88,19 @@ public partial class CommerceWindow : Window
         }
         var button = (Button)sender;
         var action = new CaseAction((string)button.Tag, Note.Text.Trim());
+        if (buyer)
+        {
+            if (item.Status != "Completed" || item.State != "") { Message.Text="Chỉ gửi một yêu cầu cho đơn đã hoàn thành."; return; }
+            try
+            {
+                var window = new BillWindow(await shop.Invoice(item.Id),true) { Owner=this };
+                if (window.ShowDialog() != true) return;
+                action = action with { Quantities=window.Selected };
+            }
+            catch (Exception ex) { Message.Text=ShoppingService.Error(ex); return; }
+        }
         var warning = action.Action == "Refund" ? "\nChỉ ghi nhận khoản đã chuyển bên ngoài Libero." : "";
-        if (MessageBox.Show(this, $"{button.Content} · #{item.Id} · {item.Total:N0} đ?{warning}", "Xác nhận",
+        if (MessageBox.Show(this, $"{button.Content} · #{item.Id} · {(item.Refund > 0 ? $"Hoàn {item.Refund:N0} đ" : $"Giá trị đơn {item.Total:N0} đ")}?{warning}", "Xác nhận",
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
             await Run(() => shop.Process(item.Id, action));
     }
@@ -76,6 +108,8 @@ public partial class CommerceWindow : Window
     private void SelectOffer(object sender, SelectionChangedEventArgs e)
     {
         if (Offers.SelectedItem is not Promotion offer) return;
+        Scope.SelectedIndex = offer.BookId != null ? 1 : offer.CategoryId != null ? 2 : 0;
+        TargetId.Text = (offer.BookId ?? offer.CategoryId)?.ToString() ?? "";
         Code.Text = offer.Code;
         Percent.Text = offer.Percent.ToString();
         Minimum.Text = offer.Minimum.ToString();
@@ -92,7 +126,10 @@ public partial class CommerceWindow : Window
             Message.Text = "Nhập mức giảm 1–90%, giá trị đơn tối thiểu và ngày hết hạn.";
             return;
         }
-        await Run(() => shop.Save(new Promotion { Code = Code.Text.Trim(), Percent = percent, Minimum = minimum,
+        int.TryParse(TargetId.Text,out var target);
+        if (Scope.SelectedIndex != 0 && target <= 0) { Message.Text="Nhập mã sách hoặc danh mục."; return; }
+        await Run(() => shop.Save(new Promotion { BookId=Scope.SelectedIndex == 1 ? target : null,
+            CategoryId=Scope.SelectedIndex == 2 ? target : null, Code = Code.Text.Trim(), Percent = percent, Minimum = minimum,
             Active = Active.IsChecked == true, EndsUtc = DateTime.SpecifyKind(date.Date.AddHours(17), DateTimeKind.Utc) }));
     }
 
