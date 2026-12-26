@@ -29,7 +29,7 @@ public abstract class CustomerController(AppDbContext db) : ControllerBase
 }
 
 [Route("api/cart")]
-public sealed class CartController(AppDbContext db) : CustomerController(db)
+public sealed partial class CartController(AppDbContext db) : CustomerController(db)
 {
     [HttpGet]
     public async Task<List<CartLine>> Get(CancellationToken ct) =>

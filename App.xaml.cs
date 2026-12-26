@@ -38,6 +38,7 @@ public partial class App : Application
             Timeout = TimeSpan.FromSeconds(30)
         });
         services.AddSingleton<IBookApiService, BookApiService>();
+        services.AddSingleton<ICartApiService, CartApiService>();
         services.AddSingleton<IAccountApiService, AccountApiService>();
 
         services.AddSingleton<MainViewModel>();

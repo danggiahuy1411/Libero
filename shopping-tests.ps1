@@ -60,7 +60,20 @@ try {
     Assert-Equal $catalog.Count 24
     Assert-Equal @($catalog.category | Sort-Object -Unique).Count 8
     Test-Api POST auth/register 201 $null @{username='customer2';phone='0901234567';password=$conf.DemoPassword}
-    $b = Get-SessionToken customer2
+    $second = Test-Api POST auth/login 200 $null @{account='customer2';password=$conf.DemoPassword}
+    $b = $second.accessToken
+    $legacy = "carts/$($second.userId)"
+    Test-Api GET $legacy 403 $a
+    Test-Api POST "$legacy/items" 403 $a @{bookId=1;quantity=1}
+    Test-Api POST "$legacy/items" 400 $b @{bookId=1;quantity=0}
+    Test-Api POST "$legacy/items" 204 $b @{bookId=1;quantity=1}
+    Test-Api PUT "$legacy/items/1" 403 $a @{quantity=2}
+    Test-Api PUT "$legacy/items/1" 204 $b @{quantity=2}
+    Test-Api DELETE "$legacy/items" 403 $a
+    Assert-Equal (Test-Api GET $legacy 200 $b).quantity 2
+    Assert-Equal (Test-Api GET cart 200 $b).quantity 2
+    Test-Api DELETE "$legacy/items/1" 204 $b
+    Test-Api DELETE "$legacy/items" 204 $b
     Test-Api GET cart 403 (Get-SessionToken demo.staff)
     Test-Api GET orders 403 (Get-SessionToken demo.admin)
     $book = Test-Api GET books/1 200 $a
