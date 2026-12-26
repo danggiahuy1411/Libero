@@ -108,7 +108,7 @@ dotnet build Libero.slnx
 ./dev.ps1
 ```
 
-Lần chạy đầu, script tạo mật khẩu trong `.env`, khởi động PostgreSQL tại `127.0.0.1:55432`, áp dụng migration và nạp 24 sách mẫu nếu danh mục trống. Chờ API lắng nghe tại `http://localhost:5000` và giữ cửa sổ này mở.
+Lần chạy đầu, script tạo mật khẩu trong `.env`, khởi động PostgreSQL tại `127.0.0.1:55432`, áp dụng migration và nạp 24 sách mẫu thuộc 8 danh mục nếu chưa có sách. Chờ API lắng nghe tại `http://localhost:5000` và giữ cửa sổ này mở.
 
 ### 2. Mở ứng dụng
 
@@ -127,3 +127,47 @@ dotnet run --project Libero.csproj
 ### 3. Dừng ứng dụng
 
 Đóng WPF, nhấn Ctrl+C ở cửa sổ API rồi chạy `docker compose stop`. Docker giữ dữ liệu trong volume của dự án `libero-it008`. Giữ lại file `.env` để kết nối trong lần chạy sau và không chia sẻ file này.
+
+## Chạy bản phát hành Windows x64
+
+Trên máy chủ có Docker Compose, dùng thư mục mã nguồn và dừng API phát triển nếu đang dùng cổng 5000. Bản phát hành chạy API .NET 10 và PostgreSQL trong dự án Docker `libero-release`, dùng volume riêng. Cổng cơ sở dữ liệu chỉ mở trong mạng Docker.
+
+### Khởi tạo nhà sách
+
+Chạy một lần trong PowerShell 7. Lưu hai mật khẩu trong trình quản lý mật khẩu và chỉ cấp quyền đọc `.env.release` cho người vận hành.
+
+```powershell
+if (Test-Path .env.release) { throw 'Đã có cấu hình phát hành' }
+"LIBERO_DB_PASSWORD=$([guid]::NewGuid().ToString('N'))", "LIBERO_INITIAL_ADMIN_PASSWORD=$([guid]::NewGuid().ToString('N'))" | Set-Content .env.release -Encoding ascii
+docker compose --env-file .env.release -f compose.release.yaml up -d --build --wait
+Invoke-RestMethod http://127.0.0.1:5000/health
+```
+
+Khi nhận trạng thái `ready`, đăng nhập bằng `admin` và mật khẩu `LIBERO_INITIAL_ADMIN_PASSWORD`. Tài khoản chỉ được khởi tạo khi bảng người dùng trống. Đổi mật khẩu trong ứng dụng, xóa dòng `LIBERO_INITIAL_ADMIN_PASSWORD` khỏi `.env.release`, rồi chạy lại lệnh `up` ở trên. Giữ nguyên mật khẩu cơ sở dữ liệu. Phiên đăng nhập lưu trong bộ nhớ của một API nên người dùng cần đăng nhập lại khi API khởi động lại.
+
+Admin tạo danh mục và cấp quyền Staff cho tài khoản đã đăng ký. Staff thêm sách và nhập kho trước khi khách mua hàng. Môi trường này không nạp tài khoản hay sách mẫu.
+
+### Cài ứng dụng cho người dùng
+
+Giải nén toàn bộ `Libero-win-x64-standalone.zip` rồi mở `Libero.exe`. Gói đã chứa .NET Desktop Runtime. Để tạo lại gói và mã SHA-256 trong thư mục `out`, chạy `./package.ps1` trên Windows có .NET 10 SDK.
+
+Mặc định ứng dụng gọi API cùng máy tại `http://localhost:5000`. Để dùng từ máy khác, cấu hình reverse proxy HTTPS trên máy chủ chuyển tiếp tới `127.0.0.1:5000`. Giữ cổng HTTP ở phạm vi máy chủ. Trên máy khách, thay địa chỉ ví dụ bằng tên miền thực rồi mở ứng dụng từ cùng cửa sổ PowerShell.
+
+```powershell
+$env:LIBERO_API_URL = 'https://books.example.org/'
+./Libero.exe
+```
+
+### Vận hành và cập nhật
+
+API tự áp dụng migration khi khởi động. Sao lưu trước khi cập nhật và kiểm tra khả năng phục hồi trên cơ sở dữ liệu riêng. Lưu bản sao lưu ở nơi bảo mật ngoài kho mã nguồn.
+
+```powershell
+$stack = @('--env-file','.env.release','-f','compose.release.yaml')
+docker compose @stack exec -T db pg_dump -U libero -Fc -f /tmp/libero.dump libero
+if ($LASTEXITCODE) { throw 'Sao lưu thất bại' }
+docker compose @stack cp db:/tmp/libero.dump "$HOME/libero-$(Get-Date -Format yyyyMMdd-HHmmss).dump"
+docker compose @stack logs --tail 50 api
+```
+
+Dùng `docker compose @stack stop` để dừng và `docker compose @stack up -d --build --wait` để cập nhật hoặc khởi động lại. Nhật ký API dùng định dạng JSON. Khi gặp lỗi máy chủ, ghi lại thời điểm và mã `traceId` trong phản hồi để đối chiếu nhật ký.
