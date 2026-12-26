@@ -149,7 +149,9 @@ Admin tạo danh mục và cấp quyền Staff cho tài khoản đã đăng ký.
 
 ### Cài ứng dụng cho người dùng
 
-Giải nén toàn bộ `Libero-win-x64-standalone.zip` rồi mở `Libero.exe`. Gói đã chứa .NET Desktop Runtime. Để tạo lại gói và mã SHA-256 trong thư mục `out`, chạy `./package.ps1` trên Windows có .NET 10 SDK.
+Chạy `Libero-1.0.0-x64.msi` bằng tài khoản có quyền cài đặt. Windows Installer đặt ứng dụng trong Program Files và tạo lối tắt Libero trong Start. Gỡ ứng dụng từ Settings → Apps. MSI chỉ cài máy khách. Có thể tạo MSI trên Windows bằng cách chạy `./package.ps1` rồi `./installer.ps1 -Version 1.0.0`. Tăng phiên bản khi phát hành bản nâng cấp. Kiểm tra SHA-256 của bộ cài với tệp `.msi.sha256` đi kèm.
+
+Nếu dùng bản di động, giải nén toàn bộ `Libero-win-x64-standalone.zip` rồi mở `Libero.exe`. Gói đã chứa .NET Desktop Runtime. Để tạo lại gói và mã SHA-256 trong thư mục `out`, chạy `./package.ps1` trên Windows có .NET 10 SDK.
 
 Mặc định ứng dụng gọi API cùng máy tại `http://localhost:5000`. Để dùng từ máy khác, cấu hình reverse proxy HTTPS trên máy chủ chuyển tiếp tới `127.0.0.1:5000`. Giữ cổng HTTP ở phạm vi máy chủ. Trên máy khách, thay địa chỉ ví dụ bằng tên miền thực rồi mở ứng dụng từ cùng cửa sổ PowerShell.
 
@@ -171,3 +173,33 @@ docker compose @stack logs --tail 50 api
 ```
 
 Dùng `docker compose @stack stop` để dừng và `docker compose @stack up -d --build --wait` để cập nhật hoặc khởi động lại. Nhật ký API dùng định dạng JSON. Khi gặp lỗi máy chủ, ghi lại thời điểm và mã `traceId` trong phản hồi để đối chiếu nhật ký.
+
+### Sao lưu tự động và giám sát
+
+Khi khởi động bằng `compose.release.yaml`, dịch vụ `backup` tạo bản sao PostgreSQL đầu tiên sau khi API sẵn sàng. Dịch vụ kiểm tra mỗi 5 phút, tạo bản mới khi bản gần nhất đã đủ 24 giờ và giữ 14 bản mới nhất trong volume `backups`. Chỉ công bố tệp sau khi `pg_dump` thành công và `pg_restore` đọc được danh mục. Tệp dùng giờ UTC. Hãy sao chép định kỳ sang máy khác vì mất ổ đĩa hoặc xóa volume có thể làm mất cả dữ liệu và bản sao lưu.
+
+Dùng biến `$stack` ở phần trên để xem trạng thái, nhật ký, tạo bản sao ngay và xuất bản mới nhất.
+
+```powershell
+docker compose @stack ps
+docker compose @stack stats --no-stream
+docker compose @stack logs --tail 20 monitor backup
+docker compose @stack exec -T backup sh /ops/backup.sh now
+$latest = @(docker compose @stack exec -T backup ls -t /backups)[0]
+docker compose @stack cp "backup:/backups/$latest" "$HOME/$latest"
+```
+
+Lệnh `stats` hiển thị CPU, bộ nhớ và lưu lượng từng container. API mặc định dùng tối đa 60 kết nối PostgreSQL cho một tiến trình để chừa dung lượng cho sao lưu và quản trị. Có thể đặt `Maximum Pool Size` trong chuỗi kết nối. Khi thay đổi, tính tổng các nhóm kết nối theo số tiến trình và đối chiếu với `max_connections` của PostgreSQL.
+
+Dịch vụ `monitor` kiểm tra PostgreSQL, API và tuổi bản sao lưu mỗi 30 giây. Xem nhật ký để phân biệt `db_down`, `api_down` và `backup_missing_or_stale` (thiếu bản sao hoặc đã đủ 25 giờ). Docker hiển thị `unhealthy` sau các lần kiểm tra lỗi liên tiếp. Cảnh báo được ghi tại máy chủ. Khi lỗi, xem thêm nhật ký dịch vụ tương ứng, kiểm tra dung lượng ổ đĩa và xác nhận trạng thái trở về `healthy` sau khi xử lý.
+
+Để kiểm tra phục hồi, dùng tên cơ sở dữ liệu mới và giữ nguyên cơ sở dữ liệu đang chạy. Lệnh dưới đây tạo một bản phục hồi riêng để đối chiếu.
+
+```powershell
+$check = 'restore_' + [guid]::NewGuid().ToString('N')
+docker compose @stack exec -T backup createdb $check
+if ($LASTEXITCODE) { throw 'Không tạo được cơ sở dữ liệu kiểm tra' }
+docker compose @stack exec -T backup pg_restore -e -d $check "/backups/$latest"
+if ($LASTEXITCODE) { throw 'Phục hồi thất bại' }
+docker compose @stack exec -T backup psql -d $check -c 'SELECT count(*) FROM "Orders"'
+```
