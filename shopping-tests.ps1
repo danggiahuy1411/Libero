@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([switch]$WithWpf, [switch]$AuthOnly, [switch]$LoadTest)
+param([switch]$WithWpf, [switch]$AuthOnly, [switch]$LoadTest, [switch]$CustomerOnly)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $db = 'shoptest_' + [guid]::NewGuid().ToString('N')
@@ -41,6 +41,8 @@ try {
     $start.Environment['ASPNETCORE_ENVIRONMENT'] = 'Development'
     $start.Environment['ASPNETCORE_URLS'] = 'http://127.0.0.1:5189'
     $start.Environment['Logging__LogLevel__Default'] = 'Critical'
+    $start.Environment['Mail__Host'] = '127.0.0.1'
+    $start.Environment['Mail__Port'] = '11025'
     $start.Environment['SeedDemo'] = 'true'
     $start.Environment['DemoPassword'] = $conf.DemoPassword
     $start.Environment['ConnectionStrings__DefaultConnection'] = "Host=127.0.0.1;Port=55432;Database=$db;Username=libero;Password=$($conf.POSTGRES_PASSWORD)"
@@ -52,6 +54,10 @@ try {
     }
     if ($api.HasExited -or $i -eq 60) { throw 'Test API unavailable' }
     Assert-Equal (Test-Api GET /health 200).status ready
+    if ($CustomerOnly) {
+        & "$PSScriptRoot/tests/customer.ps1"
+        return
+    }
     if ($LoadTest) {
         & "$PSScriptRoot/tests/load.ps1"
         return

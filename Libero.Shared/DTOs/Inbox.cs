@@ -4,4 +4,4 @@ public record Notice(int Id, string Title, string Message, string? Type, bool Is
 {
     public string Time => CreatedAt.ToUniversalTime().AddHours(7).ToString("HH:mm · dd/MM/yyyy");
 }
-public record Inbox(int Unread, List<Notice> Items);
+public record Inbox(int Unread, List<Notice> Items, bool HasMore = false);

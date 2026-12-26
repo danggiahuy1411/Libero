@@ -28,6 +28,8 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
 });
 builder.Services.AddSingleton<Sessions>();
+builder.Services.AddSingleton<CustomerMail>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<CustomerMail>());
 builder.Services.AddAuthentication("Bearer")
     .AddScheme<AuthenticationSchemeOptions, SessionAuthentication>("Bearer", _ => { });
 builder.Services.AddAuthorization(options =>

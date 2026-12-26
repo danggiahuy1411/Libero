@@ -32,6 +32,7 @@ public class BooksController : ControllerBase
         return book == null ? NotFound() : book;
     }
 
+    private int Viewer => int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
     private IQueryable<BookDto> Catalog => _context.Books
             .AsNoTracking()
             .Where(b => b.IsActive)
@@ -39,6 +40,11 @@ public class BooksController : ControllerBase
             .Select(b => new BookDto
             {
                 Id = b.Id,
+                IsFavorite = _context.Favorites.Any(f => f.UserId == Viewer && f.BookId == b.Id),
+                Sold = _context.OrderDetails.Where(d => d.BookId == b.Id && d.Order.Status == "Completed")
+                    .Sum(d => (long)d.Quantity),
+                ReviewCount = _context.Reviews.Count(r => r.BookId == b.Id),
+                Rating = _context.Reviews.Where(r => r.BookId == b.Id).Average(r => (double?)r.Stars) ?? 0,
                 CategoryId = b.CategoryId,
                 Category = b.Category.CategoryName,
                 Genres = b.Genres.OrderBy(g => g.Name).Select(g => g.Name).ToArray(),

@@ -13,12 +13,12 @@ public sealed class NotificationsController(AppDbContext db) : ControllerBase
     private int Recipient => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpGet]
-    public async Task<Inbox> Get(CancellationToken ct)
+    public async Task<Inbox> Get(CancellationToken ct, [FromQuery] int? before = null)
     {
         var mine = db.Notifications.Where(n => n.UserId == Recipient);
-        var items = await mine.OrderByDescending(n => n.Id).Take(50)
+        var items = await mine.Where(n => before == null || n.Id < before).OrderByDescending(n => n.Id).Take(51)
             .Select(n => new Notice(n.Id, n.Title, n.Message, n.Type, n.IsRead, n.CreatedAt)).ToListAsync(ct);
-        return new Inbox(await mine.CountAsync(n => !n.IsRead, ct), items);
+        return new Inbox(await mine.CountAsync(n => !n.IsRead, ct), items.Take(50).ToList(), items.Count > 50);
     }
 
     [HttpPut("{id:int}/read")]

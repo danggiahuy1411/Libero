@@ -140,6 +140,7 @@ public class AuthController : ControllerBase
 
         user.FullName = request.FullName.Trim();
         user.Email = request.Email.Trim();
+        if (user.VerifiedEmail != user.Email.ToLowerInvariant()) user.VerifiedEmail = null;
         user.Phone = request.Phone.Trim();
         user.Address = request.Address.Trim();
         user.IdentityCard = string.IsNullOrWhiteSpace(request.IdentityCard) ? null : request.IdentityCard.Trim();

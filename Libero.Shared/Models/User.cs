@@ -22,6 +22,7 @@ namespace Libero.Shared.Models
 
         [Required]
         [MaxLength(255)]
+        [ConcurrencyCheck]
         public string PasswordHash { get; set; } = string.Empty;
 
         [Required]
@@ -32,7 +33,11 @@ namespace Libero.Shared.Models
         public string? Phone { get; set; }
 
         [MaxLength(255)]
+        [ConcurrencyCheck]
         public string? Email { get; set; }
+
+        [MaxLength(255), ConcurrencyCheck]
+        public string? VerifiedEmail { get; set; }
 
         [MaxLength(30)]
         public string? IdentityCard { get; set; }

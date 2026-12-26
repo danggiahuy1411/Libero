@@ -31,6 +31,36 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
         return order == null ? NotFound() : order;
     }
 
+    [HttpPost("{id:int}/reorder")]
+    public async Task<IActionResult> Reorder(int id, CancellationToken ct)
+    {
+        await using var tx = await LockCustomer(ct);
+        var lines = await Db.OrderDetails.Where(d => d.OrderId == id && d.Order.CustomerId == CustomerId)
+            .ToDictionaryAsync(d => d.BookId, d => d.Quantity, ct);
+        if (lines.Count == 0) return NotFound();
+        var books = await Db.LockBooks(lines.Keys.ToArray(), ct);
+        if (books.Count != lines.Count) return Conflict("Có sách không còn trong danh mục.");
+        var cart = await Db.Carts.Include(c => c.CartItems).SingleOrDefaultAsync(c => c.UserId == CustomerId, ct);
+        if (cart == null)
+        {
+            cart = new Cart { UserId = CustomerId };
+            Db.Carts.Add(cart);
+        }
+        foreach (var book in books)
+        {
+            var item = cart.CartItems.SingleOrDefault(i => i.BookId == book.Id);
+            long quantity = (long)(item?.Quantity ?? 0) + lines[book.Id];
+            if (!book.IsActive || quantity > book.StockQuantity || !ShopRules.IsWholeVnd(book.Price))
+                return Conflict($"Không đủ sách hoặc sách ngừng bán: {book.Title}. Giỏ hàng chưa thay đổi.");
+            if (item == null) cart.CartItems.Add(new CartItem { BookId = book.Id, Quantity = (int)quantity });
+            else item.Quantity = (int)quantity;
+        }
+        cart.UpdatedAt = DateTime.UtcNow;
+        await Db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return NoContent();
+    }
+
     [HttpPost]
     public async Task<IActionResult> Checkout(CheckoutRequest request, CancellationToken ct)
     {
@@ -61,6 +91,8 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
         };
         Db.Orders.Add(order);
         await Db.SaveChangesAsync(ct);
+        var email = await Db.Users.Where(u => u.Id == CustomerId).Select(u => u.VerifiedEmail).SingleAsync(ct);
+        if (email != null) Db.OrderEmails.Add(new OrderEmail { Order = order, Recipient = email });
         Db.OrderEvents.Add(new OrderEvent { OrderId = order.Id, ActorId = CustomerId, Status = "Pending" });
         foreach (var book in books)
             if (!Db.Move(book, -lines[book.Id].Quantity, "Đặt hàng", order.Id))

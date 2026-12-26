@@ -9,6 +9,10 @@ namespace Libero.API.Data
         {
 
         }
+        public DbSet<Favorite> Favorites => Set<Favorite>();
+        public DbSet<BookReview> Reviews => Set<BookReview>();
+        public DbSet<DeliveryAddress> Addresses => Set<DeliveryAddress>();
+        public DbSet<OrderEmail> OrderEmails => Set<OrderEmail>();
         public DbSet<Role> Roles { get; set; }
         public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
         public DbSet<User> Users { get; set; }
@@ -27,6 +31,9 @@ namespace Libero.API.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            modelBuilder.Entity<User>().HasIndex(u => u.VerifiedEmail).IsUnique();
+            modelBuilder.Entity<OrderEmail>().HasIndex(m => m.OrderId).IsUnique();
+            modelBuilder.Entity<DeliveryAddress>().HasIndex(a => a.UserId).IsUnique().HasFilter("\"IsDefault\"");
             modelBuilder.Entity<Book>().ToTable(t => t.HasCheckConstraint("CK_Books_Stock", "\"StockQuantity\" >= 0"));
             modelBuilder.Entity<OrderEvent>().HasOne(e => e.Actor).WithMany()
                 .HasForeignKey(e => e.ActorId).OnDelete(DeleteBehavior.Restrict);
