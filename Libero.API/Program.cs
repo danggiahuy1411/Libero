@@ -80,6 +80,17 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+if (app.Configuration["GatewayIP"] is { Length: > 0 } gateway)
+{
+    var headers = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor |
+                           Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto,
+        ForwardLimit = 1
+    };
+    headers.KnownProxies.Add(System.Net.IPAddress.Parse(gateway));
+    app.UseForwardedHeaders(headers);
+}
 app.UseExceptionHandler();
 if (!app.Environment.IsDevelopment() && !app.Configuration.GetValue<bool>("LocalProxy"))
     app.UseHttpsRedirection();
