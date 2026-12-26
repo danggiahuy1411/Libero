@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:vm="clr-namespace:Libero.ViewModels"
+             xmlns:conv="clr-namespace:Libero.Converters"
              xmlns:views="clr-namespace:Libero.Views">
     <Application.Resources>
         <ResourceDictionary>
@@ -66,6 +67,7 @@
                 <views:AccountSettingView/>
             </DataTemplate>
 
+            <conv:VietnamTimeConverter x:Key="StoreTime"/>
             <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
             <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignRaisedButton}">
                 <Setter Property="Background" Value="{DynamicResource ActionBrush}"/>

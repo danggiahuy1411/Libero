@@ -8,7 +8,7 @@
             <Button DockPanel.Dock="Right" Content="Tải lại" Command="{Binding RefreshCommand}"/>
             <TextBlock Text="Tổng quan tháng này" FontFamily="Georgia" FontSize="23" FontWeight="Bold"/>
         </DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" Style="{StaticResource PageMessage}"/>
 
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -102,7 +102,7 @@
                                     <TextBlock Text="{Binding Action}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                     <WrapPanel Margin="0,4,0,0">
                                         <TextBlock Text="{Binding Username, StringFormat={}{0}}" Margin="0,0,18,0"/>
-                                        <TextBlock Text="{Binding CreatedAt, StringFormat={}{0:HH:mm dd/MM/yyyy} UTC}" Margin="0,0,18,0"/>
+                                        <TextBlock Text="{Binding CreatedAt, Converter={StaticResource StoreTime}}" Margin="0,0,18,0"/>
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>

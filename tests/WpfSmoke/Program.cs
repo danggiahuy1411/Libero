@@ -187,6 +187,15 @@ internal sealed class Program : HttpMessageHandler
                 app.Shutdown();
                 return 0;
             }
+            var pager = new PageSlice<string>(2);
+            string? row = null;
+            pager.Reset(["first", "second", "third"], "third", item => row = item);
+            if (row != "third" || pager.NextAvailable || !pager.PreviousAvailable) throw new Exception("Selection across pages");
+            pager.PreviousCommand.Execute(null);
+            if (row != "first" || pager.Items.Count != 2) throw new Exception("Page navigation");
+            pager.Reset([]);
+            if (pager.Items.Count != 0 || pager.Multiple) throw new Exception("Empty results");
+            Console.WriteLine("PASS paged selection and empty state");
             VerifyExports(sample);
             Render(new CustomerHomepageViewModel(books, shop), 2);
             var catalog = new CustomerBookListViewModel(books, shop);
@@ -249,6 +258,13 @@ internal sealed class Program : HttpMessageHandler
             if (!Find<TextBlock>(details).Any(t => t.Text == Book.Title)) throw new Exception("Book title");
             Console.WriteLine("PASS BookDetailsWindow");
             details.Close();
+            var confirm = new ConfirmWindow("Xác nhận", "Kiểm tra số lượng trước khi lưu")
+                { Owner = window, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
+            confirm.Show();
+            confirm.UpdateLayout();
+            if (Find<Button>(confirm).Count() < 2) throw new Exception("Confirmation controls missing");
+            confirm.Close();
+            Console.WriteLine("PASS confirmation dialog");
             window.Close();
             app.Shutdown();
             return 0;

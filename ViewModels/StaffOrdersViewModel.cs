@@ -30,7 +30,7 @@ public record StaffOrderRow(StaffOrder Data)
     public bool CanAdvance => Next != null;
     public bool CanCancel => Order.Status is "Pending" or "Confirmed";
     public IEnumerable<string> Timeline => Data.History.Select(e =>
-        $"{e.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}   ·   {Label(e.Status)}   ·   {e.Actor}" +
+        $"{e.CreatedAt.ToUniversalTime().AddHours(7):dd/MM/yyyy HH:mm}   ·   {Label(e.Status)}   ·   {e.Actor}" +
         (string.IsNullOrWhiteSpace(e.Reason) ? "" : $"\n{e.Reason}"));
 }
 
@@ -42,6 +42,7 @@ public partial class StaffOrdersViewModel : StaffPage
     [ObservableProperty] private string query = "";
     [ObservableProperty] private string filter = "Tất cả";
     public string[] Filters { get; } = ["Tất cả", "Chờ xác nhận", "Đã xác nhận", "Đang giao", "Hoàn thành", "Đã hủy"];
+    public PageSlice<StaffOrderRow> Pager { get; } = new();
     public IEnumerable<StaffOrderRow> Rows => all.Where(r => (Filter == Filters[0] || r.Status == Filter)
         && Matches(Query.TrimStart('#'), r.Recipient, r.Order.Phone, r.Order.Id.ToString(), r.Data.Customer));
 
@@ -52,8 +53,7 @@ public partial class StaffOrdersViewModel : StaffPage
 
     private void Refilter(int? id)
     {
-        OnPropertyChanged(nameof(Rows));
-        Selected = Rows.FirstOrDefault(r => r.Order.Id == id) ?? Rows.FirstOrDefault();
+        Pager.Reset(Rows, Rows.FirstOrDefault(row => row.Order.Id == id), value => Selected = value);
     }
 
     protected override async Task Load()

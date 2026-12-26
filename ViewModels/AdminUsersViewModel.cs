@@ -25,6 +25,7 @@ public partial class AdminUsersViewModel : RemotePage
     public string[] Roles { get; } = ["Customer", "Staff", "Admin"];
     public string[] Filters { get; } = ["Tất cả", "Customer", "Staff", "Admin", "Đã khóa"];
     public bool Editable => Selected != null && Selected.Id != actor;
+    public PageSlice<AdminUser> Pager { get; } = new();
     public IEnumerable<AdminUser> Rows => users.Where(u =>
         Matches(Query, u.Username, u.FullName, u.Phone, u.Email) &&
         (Filter == "Tất cả" || Filter == u.RoleName || (Filter == "Đã khóa" && !u.IsActive)));
@@ -47,8 +48,7 @@ public partial class AdminUsersViewModel : RemotePage
 
     private void Select(int? id)
     {
-        OnPropertyChanged(nameof(Rows));
-        Selected = Rows.FirstOrDefault(u => u.Id == id) ?? Rows.FirstOrDefault();
+        Pager.Reset(Rows, Rows.FirstOrDefault(row => row.Id == id), value => Selected = value);
         OnSelectedChanged(Selected);
     }
 

@@ -8,7 +8,7 @@
             <Button DockPanel.Dock="Right" Content="Tải lại" Command="{Binding RefreshCommand}"/>
             <TextBlock Text="Báo cáo kinh doanh" FontFamily="Georgia" FontSize="23" FontWeight="Bold"/>
         </DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" Style="{StaticResource PageMessage}"/>
 
         <StackPanel DockPanel.Dock="Top">
             <WrapPanel>

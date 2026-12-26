@@ -141,6 +141,11 @@ public partial class LoginSignupViewModel : BaseViewModel
         {
             ToastQueue.Enqueue("❌ Tài khoản hoặc mật khẩu không đúng!");
         }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            ToastQueue.Enqueue("Đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau một phút.");
+            return;
+        }
         catch (HttpRequestException)
         {
             ToastQueue.Enqueue("❌ Không thể kết nối đến máy chủ. Vui lòng thử lại.");
@@ -208,6 +213,11 @@ public partial class LoginSignupViewModel : BaseViewModel
             ToastQueue.Enqueue("Thông tin đăng ký không hợp lệ.");
             return;
         }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            ToastQueue.Enqueue("Đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau một phút.");
+            return;
+        }
         catch (HttpRequestException)
         {
             ToastQueue.Enqueue("Không thể kết nối hoặc lưu tài khoản. Vui lòng thử lại.");
@@ -252,7 +262,7 @@ public partial class LoginSignupViewModel : BaseViewModel
 
     private void CheckOperatingStatus()
     {
-        DateTime now = DateTime.Now;
+        DateTime now = DateTime.UtcNow.AddHours(7);
 
         if (now.DayOfWeek == DayOfWeek.Sunday)
         {

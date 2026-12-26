@@ -24,6 +24,7 @@ public partial class WarehouseViewModel : StaffPage
     public string[] Filters { get; } = ["Tất cả", "Đang bán", "Sắp hết", "Hết hàng", "Ngừng bán"];
     public bool Existing => Selected != null;
     public string Heading => Selected == null ? "Thêm sách mới" : $"Sách #{Selected.Id}   ·   Tồn {Selected.StockQuantity} cuốn";
+    public PageSlice<WarehouseBook> Pager { get; } = new();
     public IEnumerable<WarehouseBook> Rows => books.Where(b =>
         Matches(Query, b.Title, b.Author, b.Publisher, b.Category, b.Id.ToString()) && Filter switch
         {
@@ -32,8 +33,8 @@ public partial class WarehouseViewModel : StaffPage
         });
 
     public WarehouseViewModel(StaffService service) : base(service) => _ = Refresh();
-    partial void OnQueryChanged(string value) => OnPropertyChanged(nameof(Rows));
-    partial void OnFilterChanged(string value) => OnPropertyChanged(nameof(Rows));
+    partial void OnQueryChanged(string value) => Pager.Reset(Rows, null, row => Selected = row);
+    partial void OnFilterChanged(string value) => Pager.Reset(Rows, null, row => Selected = row);
     partial void OnSelectedChanged(WarehouseBook? value) => Populate(value);
 
     private void Populate(WarehouseBook? book)
@@ -62,8 +63,7 @@ public partial class WarehouseViewModel : StaffPage
     private async Task Reload(int? id)
     {
         books = await Api.Books();
-        OnPropertyChanged(nameof(Rows));
-        Selected = Rows.FirstOrDefault(b => b.Id == id) ?? Rows.FirstOrDefault();
+        Pager.Reset(Rows, Rows.FirstOrDefault(row => row.Id == id), value => Selected = value);
         Populate(Selected);
     }
 

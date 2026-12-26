@@ -8,13 +8,12 @@
             <Button DockPanel.Dock="Right" Content="Tải lại" Command="{Binding RefreshCommand}"/>
             <TextBlock Text="Phân loại sách" FontFamily="Georgia" FontSize="23" FontWeight="Bold"/>
         </DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" Style="{StaticResource PageMessage}"/>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
             <ComboBox DockPanel.Dock="Right" Width="165" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}"/>
             <TextBox md:HintAssist.Hint="Tìm sách theo tên hoặc mã" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,0"/>
         </DockPanel>
-        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-            <Grid MinWidth="615">
+        <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="2*"/>
                     <ColumnDefinition Width="3*"/>
@@ -22,11 +21,11 @@
                 <DockPanel Margin="0,0,14,0">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock Text="{Binding Filter}" FontWeight="Bold"/>
-                        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" md:HintAssist.Hint="Tên mục" Margin="0,8"/>
+                        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" md:HintAssist.Hint="Tên mục" Margin="0,6,0,18"/>
                         <Button Content="{Binding SaveLabel}" Command="{Binding SaveCommand}"/>
                         <WrapPanel Margin="0,8">
                             <Button Content="Tạo mới" Command="{Binding NewTermCommand}" Margin="0,0,6,0"/>
-                            <Button Content="Xóa" Command="{Binding DeleteCommand}" Background="{DynamicResource ErrorBrush}"/>
+                            <Button Content="Xóa" Command="{Binding DeleteCommand}" Background="#A54235" Foreground="White"/>
                         </WrapPanel>
                     </StackPanel>
                     <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected, Mode=TwoWay}"
@@ -61,7 +60,6 @@
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
-            </Grid>
-        </ScrollViewer>
+        </Grid>
     </DockPanel>
 </UserControl>

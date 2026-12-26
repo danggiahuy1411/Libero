@@ -171,7 +171,7 @@
                                              materialDesign:HintAssist.Hint="Mật khẩu"/>
                             </StackPanel>
 
-                            <Button Content="Đăng nhập"
+                            <Button Content="Đăng nhập" IsDefault="{Binding IsChecked, ElementName=TabLogin}"
                                     Command="{Binding LoginCommand}"
                                     Style="{StaticResource AuthPrimaryButtonStyle}"/>
                         </StackPanel>
@@ -183,7 +183,7 @@
                                 <TextBox x:Name="txtRegAccount"
                                          Style="{StaticResource AuthTextBoxStyle}"
                                          Text="{Binding RegAccount, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"
-                                         materialDesign:HintAssist.Hint="Tên đăng nhập hoặc số điện thoại"
+                                         materialDesign:HintAssist.Hint="Tên đăng nhập"
                                          materialDesign:TextFieldAssist.LeadingIcon="AccountOutline"/>
 
                                 <Label Content="_Số điện thoại" Style="{StaticResource FormLabelStyle}" Target="{Binding ElementName=txtRegPhone}"/>
@@ -197,7 +197,7 @@
                                 <PasswordBox x:Name="txtRegPassword"
                                              Style="{StaticResource AuthPasswordBoxStyle}"
                                              materialDesign:PasswordBoxAssist.Password="{Binding RegPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"
-                                             materialDesign:HintAssist.Hint="Mật khẩu"/>
+                                             materialDesign:HintAssist.Hint="8–128 ký tự"/>
 
                                 <Label Content="_Nhập lại mật khẩu" Style="{StaticResource FormLabelStyle}" Target="{Binding ElementName=txtConfirmPassword}"/>
                                 <PasswordBox x:Name="txtConfirmPassword"
@@ -206,7 +206,7 @@
                                              materialDesign:HintAssist.Hint="Mật khẩu"/>
                             </StackPanel>
 
-                            <Button Content="Tạo tài khoản"
+                            <Button Content="Tạo tài khoản" IsDefault="{Binding IsChecked, ElementName=TabRegister}"
                                     Command="{Binding RegisterCommand}"
                                     Style="{StaticResource AuthPrimaryButtonStyle}"/>
                         </StackPanel>

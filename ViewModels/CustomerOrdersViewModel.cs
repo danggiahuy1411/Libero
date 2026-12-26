@@ -9,7 +9,7 @@ namespace Libero.ViewModels;
 public record OrderCard(Purchase Order)
 {
     public bool CanCancel => Order.Status == "Pending";
-    public string Heading => $"Đơn #{Order.Id}    ·    {Order.OrderDate.ToLocalTime():dd/MM/yyyy HH:mm}";
+    public string Heading => $"Đơn #{Order.Id}    ·    {Order.OrderDate.ToUniversalTime().AddHours(7):dd/MM/yyyy HH:mm}";
     public string State => Order.Status switch
     {
         "Pending" => "Chờ xác nhận",
@@ -24,7 +24,20 @@ public record OrderCard(Purchase Order)
 public partial class CustomerOrdersViewModel : BaseViewModel
 {
     private readonly ShoppingService _shop;
-    [ObservableProperty] private List<OrderCard> orders = [];
+    private List<OrderCard> orders = [];
+    [ObservableProperty] private string query = "";
+    [ObservableProperty] private string filter = "Tất cả";
+    public string[] Filters { get; } = ["Tất cả", "Chờ xác nhận", "Đã xác nhận", "Đang giao", "Hoàn thành", "Đã hủy"];
+    public PageSlice<OrderCard> Pager { get; } = new(8);
+    partial void OnQueryChanged(string value) => Apply();
+    partial void OnFilterChanged(string value) => Apply();
+    private void Apply()
+    {
+        var key = Query.Trim().TrimStart('#');
+        Pager.Reset(orders.Where(o => (Filter == Filters[0] || Filter == o.State) &&
+            (o.Order.Id.ToString().Contains(key) ||
+             o.Order.Items.Any(i => i.Title.Contains(key, StringComparison.OrdinalIgnoreCase)))));
+    }
     [ObservableProperty] private string message = "";
     public override bool Busy => !Ready;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Busy))] private bool ready = true;
@@ -51,8 +64,10 @@ public partial class CustomerOrdersViewModel : BaseViewModel
         try
         {
             if (cancelId.HasValue) await _shop.Cancel(cancelId.Value);
-            Orders = (await _shop.Orders()).Select(o => new OrderCard(o)).ToList();
-            Message = Orders.Count == 0 ? "Bạn chưa có đơn mua." : "";
+            orders = (await _shop.Orders()).Select(o => new OrderCard(o)).ToList();
+            Apply();
+            if (cancelId.HasValue) Feedback.Show($"Đã hủy đơn #{cancelId}.");
+            Message = orders.Count == 0 ? "Bạn chưa có đơn mua." : "";
         }
         catch (Exception ex) { Message = ShoppingService.Error(ex); }
         finally { Ready = true; }
