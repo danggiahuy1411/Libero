@@ -123,7 +123,7 @@ internal sealed class Program : HttpMessageHandler
                 users.Query = "newemployee";
                 if (users.Rows.Single().RoleName != "Customer") throw new Exception("User search mismatch");
                 var setup = new AdminCatalogViewModel(api);
-                Render(setup, 5, "Sách tổng hợp");
+                Render(setup, 5, "Khoa học viễn tưởng");
                 setup.Filter = "Thể loại";
                 setup.Query = "Edited";
                 if (setup.Rows.Single().Name != "History" || setup.Book?.Title != "Edited")

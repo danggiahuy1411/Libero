@@ -23,7 +23,7 @@ public static class DataSeeder
 
     private sealed class BookSeedItem
     {
-        public int CategoryId { get; set; }
+        public string CategoryName { get; set; } = "Sách tổng hợp";
         public string Title { get; set; } = string.Empty;
         public string Author { get; set; } = string.Empty;
         public string? Publisher { get; set; }
@@ -37,18 +37,6 @@ public static class DataSeeder
 
     public static async Task SeedBooksFromJsonAsync(AppDbContext context, string jsonFilePath)
     {
-        var defaultCategory = await context.Categories.OrderBy(c => c.Id).FirstOrDefaultAsync();
-        if (defaultCategory == null)
-        {
-            defaultCategory = new Category
-            {
-                CategoryName = "Sách tổng hợp",
-                Description = "Danh mục mẫu"
-            };
-            context.Categories.Add(defaultCategory);
-            await context.SaveChangesAsync();
-        }
-
         if (await context.Books.AnyAsync()) return;
 
         var jsonString = await File.ReadAllTextAsync(jsonFilePath);
@@ -57,6 +45,7 @@ public static class DataSeeder
 
         if (seedItems == null || seedItems.Count == 0) return;
 
+        var categories = await context.Categories.ToDictionaryAsync(c => c.CategoryName);
         var booksToInsert = new List<Book>();
 
         foreach (var item in seedItems)
@@ -83,9 +72,15 @@ public static class DataSeeder
                 ? "Đang cập nhật"
                 : item.Publisher.Trim();
 
+            if (!categories.TryGetValue(item.CategoryName, out var category))
+            {
+                category = new Category { CategoryName = item.CategoryName, Description = "Danh mục mẫu" };
+                categories.Add(item.CategoryName, category);
+            }
+
             booksToInsert.Add(new Book
             {
-                CategoryId = defaultCategory.Id,
+                Category = category,
                 Title = item.Title.Trim(),
                 Author = string.IsNullOrWhiteSpace(item.Author) ? "Đang cập nhật" : item.Author.Trim(),
                 Publisher = publisher,

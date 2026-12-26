@@ -1,11 +1,13 @@
 #requires -Version 7.0
+param([ValidatePattern('^shoptest_[a-f0-9]{32}$')][string]$TestDatabase)
+$baseUrl = if ($TestDatabase) { 'http://127.0.0.1:5189' } else { 'http://localhost:5000' }
 $ErrorActionPreference = 'Stop'
 $demo = (ConvertFrom-StringData (Get-Content "$PSScriptRoot/.env" -Raw)).DemoPassword
 function Test-Endpoint($method, $path, $status, $token, $payload) {
     $params = @{}
     if ($token) { $params.Headers = @{ Authorization = "Bearer $token" } }
     if ($payload) { $params.Body = ConvertTo-Json $payload }
-    $result = Invoke-WebRequest "http://localhost:5000/api/$path" -Method $method -ContentType application/json -SkipHttpErrorCheck @params
+    $result = Invoke-WebRequest "$baseUrl/api/$path" -Method $method -ContentType application/json -SkipHttpErrorCheck @params
     if ($result.StatusCode -ne $status) { throw "$method $path expected $status got $($result.StatusCode)" }
     Write-Host "PASS $method $path $status"
     if ($result.Content -and $status -eq 200) { $result.Content | ConvertFrom-Json }
@@ -52,7 +54,9 @@ try {
     if ($updated.fullName -ne 'Test') { throw 'Profile mismatch' }
     Test-Endpoint POST auth/logout 204 $updated.accessToken
 } finally {
-    $sql = 'DELETE FROM "Users" WHERE "Username" = ''{0}'' AND "RoleId" = 1;' -f $name
-    $sql | docker compose --project-directory $PSScriptRoot exec -T db psql -v ON_ERROR_STOP=1 -U libero
-    if ($LASTEXITCODE) { throw 'Test account cleanup failed' }
+    if (!$TestDatabase) {
+        $sql = 'DELETE FROM "Users" WHERE "Username" = ''{0}'' AND "RoleId" = 1;' -f $name
+        $sql | docker compose --project-directory $PSScriptRoot exec -T db psql -v ON_ERROR_STOP=1 -U libero
+        if ($LASTEXITCODE) { throw 'Test account cleanup failed' }
+    }
 }

@@ -2,4 +2,5 @@
   <Project Path="Libero.API/Libero.API.csproj" />
   <Project Path="Libero.csproj" />
   <Project Path="Libero.Shared/Libero.Shared.csproj" />
+  <Project Path="tests/WpfSmoke/WpfSmoke.csproj" />
 </Solution>

@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([switch]$WithWpf)
+param([switch]$WithWpf, [switch]$AuthOnly)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $db = 'shoptest_' + [guid]::NewGuid().ToString('N')
@@ -50,7 +50,15 @@ try {
         Start-Sleep -Milliseconds 500
     }
     if ($api.HasExited -or $i -eq 60) { throw 'Test API unavailable' }
+    Assert-Equal (Test-Api GET /health 200).status ready
+    if ($AuthOnly) {
+        & "$PSScriptRoot/smoke.ps1" -TestDatabase $db
+        return
+    }
     $a = Get-SessionToken demo.customer
+    $catalog = @(Test-Api GET books 200 $a)
+    Assert-Equal $catalog.Count 24
+    Assert-Equal @($catalog.category | Sort-Object -Unique).Count 8
     Test-Api POST auth/register 201 $null @{username='customer2';phone='0901234567';password=$conf.DemoPassword}
     $b = Get-SessionToken customer2
     Test-Api GET cart 403 (Get-SessionToken demo.staff)
@@ -183,7 +191,7 @@ try {
     if ($WithWpf) {
         $env:LIBERO_TEST_SESSION = $staff
         try {
-            dotnet run --project tests/WpfSmoke -- --staff-api
+            dotnet run --project tests/WpfSmoke --no-restore -- --staff-api
             if ($LASTEXITCODE) { throw 'Staff WPF integration failed' }
         } finally {
             Remove-Item Env:LIBERO_TEST_SESSION
@@ -264,7 +272,8 @@ try {
     Assert-Equal $report.trend[0].sales 1
     Assert-Equal $report.products[0].units 2
     Assert-Equal $report.byStaff[0].revenue $purchase.totalPrice
-    Assert-Equal $report.stock[0].titles 25
+    Assert-Equal $report.stock.Count 8
+    Assert-Equal ($report.stock | Measure-Object titles -Sum).Sum 25
     Assert-Equal $report.created 4
     Assert-Equal $report.cancelled $(if ($expectedStatus -eq 'Cancelled') { 3 } else { 2 })
     if (!$report.recent.Count) { throw 'Missing audit' }
@@ -274,7 +283,7 @@ try {
     if ($WithWpf) {
         $env:LIBERO_TEST_SESSION = $admin
         try {
-            dotnet run --project tests/WpfSmoke -- --admin-api
+            dotnet run --project tests/WpfSmoke --no-restore -- --admin-api
             if ($LASTEXITCODE) { throw 'Admin WPF integration failed' }
         } finally {
             Remove-Item Env:LIBERO_TEST_SESSION
