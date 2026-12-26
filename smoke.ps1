@@ -36,6 +36,7 @@ $name = "test_$([guid]::NewGuid().ToString('N'))"
 $phone = "09$(Get-Random -Minimum 10000000 -Maximum 99999999)"
 $password = [guid]::NewGuid().ToString('N')
 $registration = @{username=$name;phone=$phone;password=$password;roleId=3}
+Test-Endpoint POST auth/register 400 $null @{username=$name;phone='abc';password=$password}
 Test-Endpoint POST auth/register 201 $null $registration
 try {
     Test-Endpoint POST auth/register 409 $null $registration
@@ -46,6 +47,10 @@ try {
     $profile = @{currentPassword=$password;fullName='Test';email='test@example.org';phone=$phone;address='Test';identityCard='000000000001'}
     Test-Endpoint PUT 'auth/999999/profile' 403 $account.accessToken $profile
     Test-Endpoint PUT "$path/profile" 204 $account.accessToken $profile
+    $profile.identityCard = ''
+    Test-Endpoint PUT "$path/profile" 204 $account.accessToken $profile
+    $profile.phone = 'abc'
+    Test-Endpoint PUT "$path/profile" 400 $account.accessToken $profile
     $new = [guid]::NewGuid().ToString('N')
     Test-Endpoint PUT "$path/password" 204 $account.accessToken @{currentPassword=$password;newPassword=$new}
     Test-Endpoint GET books 401 $account.accessToken

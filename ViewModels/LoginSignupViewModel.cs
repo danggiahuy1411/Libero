@@ -55,7 +55,7 @@ public partial class LoginSignupViewModel : BaseViewModel
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Nhập số điện thoại")]
-    [MaxLength(20, ErrorMessage = "Số điện thoại không được vượt quá 20 ký tự")]
+    [RegularExpression(ShopRules.PhonePattern, ErrorMessage = ShopRules.PhoneMessage)]
     private string _regPhone = string.Empty;
 
     [ObservableProperty]

@@ -79,9 +79,9 @@ public partial class WarehouseViewModel : StaffPage
     private Task Save() => Run(async () =>
     {
         if (!decimal.TryParse(Price.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.CurrentCulture, out var price)
-            || price != decimal.Round(price, 2))
+            || !ShopRules.IsWholeVnd(price))
         {
-            Message = "Nhập đơn giá bằng số, không dùng dấu phân cách hàng nghìn.";
+            Message = "Nhập đơn giá VND nguyên, không dùng dấu phân cách hàng nghìn.";
             return;
         }
         Draft.Price = price;

@@ -17,14 +17,13 @@ public class UpdateProfileRequestDto
     public string Email { get; set; } = string.Empty;
 
     [Required]
-    [MaxLength(20)]
+    [RegularExpression(ShopRules.PhonePattern, ErrorMessage = ShopRules.PhoneMessage)]
     public string Phone { get; set; } = string.Empty;
 
     [Required]
     [MaxLength(255)]
     public string Address { get; set; } = string.Empty;
 
-    [Required]
     [MaxLength(30)]
-    public string IdentityCard { get; set; } = string.Empty;
+    public string? IdentityCard { get; set; } = string.Empty;
 }

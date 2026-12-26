@@ -28,7 +28,7 @@ public partial class CustomerCartViewModel : BaseViewModel
     public decimal TotalPrice => CartItems.Sum(i => i.Subtotal);
     public int TotalQuantity => CartItems.Sum(i => i.Quantity);
     public bool CanCheckout => CartItems.Count > 0 &&
-        CartItems.All(i => i.Book.IsActive && i.Quantity <= i.Book.StockQuantity);
+        CartItems.All(i => i.Book.IsActive && ShopRules.IsWholeVnd(i.Book.Price) && i.Quantity <= i.Book.StockQuantity);
 
     public CustomerCartViewModel(ShoppingService shop, IUserSessionService session)
     {
@@ -58,6 +58,7 @@ public partial class CustomerCartViewModel : BaseViewModel
             if (_token != _session.Token) return;
             CartItems = await _shop.Cart();
             Message = CartItems.Count == 0 ? "Giỏ hàng đang trống." :
+                CartItems.Any(i => !ShopRules.IsWholeVnd(i.Book.Price)) ? "Giá sách đang chờ cập nhật." :
                 CanCheckout ? "" : "Có sách ngừng bán hoặc không đủ tồn kho. Hãy giảm số lượng hoặc xóa sách.";
         }
         catch (Exception ex)

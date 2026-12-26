@@ -79,7 +79,7 @@
                                     Style="{StaticResource AppTextBoxStyle}"
                                     Text="{Binding Address, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"/>
 
-                            <Label Content="Thẻ CCCD" Style="{StaticResource FormLabelStyle}" Target="{Binding ElementName=txtIdCard}"/>
+                            <Label Content="CCCD (không bắt buộc)" Style="{StaticResource FormLabelStyle}" Target="{Binding ElementName=txtIdCard}"/>
                             <TextBox x:Name="txtIdCard"
                                      Style="{StaticResource AppTextBoxStyle}"
                                      Text="{Binding IdentityCard, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"/>

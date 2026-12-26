@@ -38,6 +38,8 @@ public sealed class OrdersController(AppDbContext db) : CustomerController(db)
             lines[b.Id].Quantity > b.StockQuantity))
             return Conflict("Sách đã ngừng bán hoặc không đủ số lượng.");
 
+        if (books.Any(b => !ShopRules.IsWholeVnd(b.Price)))
+            return Conflict("Giá sách cần được nhà sách cập nhật theo đơn vị đồng.");
         var quote = books.Select(b => new QuoteLine(b.Id, lines[b.Id].Quantity, b.Price)).ToList();
         if (request.Items.Any(i => i == null) || !quote.SequenceEqual(request.Items.OrderBy(i => i.BookId)))
             return Conflict("Giá hoặc giỏ hàng đã thay đổi. Vui lòng kiểm tra lại.");

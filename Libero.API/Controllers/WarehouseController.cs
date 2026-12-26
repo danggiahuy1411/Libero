@@ -46,7 +46,7 @@ public sealed class WarehouseController(AppDbContext db) : ControllerBase
 
     private async Task<IActionResult> Save(int? id, BookEdit body, CancellationToken ct)
     {
-        if (body.Price != decimal.Round(body.Price, 2) ||
+        if (!ShopRules.IsWholeVnd(body.Price) ||
             !await db.Categories.AnyAsync(c => c.Id == body.CategoryId, ct)) return BadRequest();
         if (!string.IsNullOrWhiteSpace(body.ImageUrl) &&
             (!Uri.TryCreate(body.ImageUrl.Trim(), UriKind.Absolute, out var url) || url.Scheme != "https"))

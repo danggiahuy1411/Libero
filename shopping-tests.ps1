@@ -160,6 +160,9 @@ try {
 
     $cat = @(Test-Api GET staff/categories 200 $staff)[0].id
     $edit = @{title='New title';author='Author';price=45000;categoryId=$cat;isActive=$true}
+    $edit.price = 10000.49
+    Test-Api POST staff/books 400 $staff $edit
+    $edit.price = 45000
     $newId = Test-Api POST staff/books 200 $staff $edit
     function Get-TestBook { Test-Api GET staff/books 200 $staff | Where-Object id -eq $newId }
     $edit.revision = (Get-TestBook).revision

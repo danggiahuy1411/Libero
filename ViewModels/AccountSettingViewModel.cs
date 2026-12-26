@@ -52,7 +52,7 @@ public partial class AccountSettingViewModel : BaseViewModel
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Vui lòng nhập số điện thoại")]
-    [MaxLength(20, ErrorMessage = "Số điện thoại không được vượt quá 20 ký tự")]
+    [RegularExpression(ShopRules.PhonePattern, ErrorMessage = ShopRules.PhoneMessage)]
     private string phoneNumber = string.Empty;
 
     [ObservableProperty]
