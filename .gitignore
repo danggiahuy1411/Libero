@@ -367,3 +367,4 @@ test.xaml
 test.xaml.cs
 .env
 *.local.log
+.env.*
