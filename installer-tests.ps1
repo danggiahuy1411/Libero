@@ -1,8 +1,9 @@
 #requires -Version 7.0
-param([string]$Version = '1.0.0')
+param([string]$Version = '1.0.0', [ValidateSet('unsigned','signed','TEST')][string]$Variant = 'unsigned')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-$msi = Join-Path $PWD "out/Libero-$Version-x64.msi"
+$suffix = if ($Variant -eq 'unsigned') { '' } else { "-$Variant" }
+$msi = Join-Path $PWD "out/Libero-$Version-x64$suffix.msi"
 if ((Get-FileHash $msi).Hash -ne (Get-Content "$msi.sha256" -Raw).Split(' ')[0]) { throw 'MSI checksum mismatch' }
 $work = Join-Path $PWD "obj/verify-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory $work | Out-Null
