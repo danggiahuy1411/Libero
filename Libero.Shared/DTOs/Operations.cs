@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Libero.Shared.DTOs;
 
+public record CatalogPage(int Total, List<BookDto> Books);
 public sealed class Supplier
 {
     public int Id { get; set; }

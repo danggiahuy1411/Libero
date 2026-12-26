@@ -30,6 +30,52 @@ public class BooksController : ControllerBase
             .Take(Math.Clamp(limit.Value,1,250)).ToListAsync(ct);
     }
 
+    [HttpGet("search")]
+    public async Task<ActionResult<CatalogPage>> Search(CancellationToken ct, string? q = null,
+        int field = 0, int price = 0, int sort = 0, bool available = false, bool favorites = false,
+        bool home = false, int page = 0)
+    {
+        if (page is < 0 or > 10000000 || q?.Length > 250) return BadRequest();
+        var source = _context.Books.AsNoTracking().Where(b => b.IsActive);
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var keyword = q.Trim().ToLowerInvariant();
+            if (field is 0 or 5)
+                source = source.Where(b => (field == 0 &&
+                    EF.Functions.Unaccent((b.Title+" "+b.Author+" "+b.Publisher+" "+b.Category.CategoryName).ToLower())
+                        .Contains(EF.Functions.Unaccent(keyword))) ||
+                    b.Genres.Any(g => EF.Functions.Unaccent(g.Name.ToLower()).Contains(EF.Functions.Unaccent(keyword))));
+            else source = source.Where(b => EF.Functions.Unaccent((field == 1 ? b.Title : field == 2 ?
+                b.Author : field == 3 ? b.Publisher ?? "" : b.Category.CategoryName).ToLower())
+                .Contains(EF.Functions.Unaccent(keyword)));
+        }
+        if (available) source = source.Where(b => b.StockQuantity > 0);
+        if (favorites) source = source.Where(b => _context.Favorites.Any(f => f.UserId == Viewer && f.BookId == b.Id));
+        source = price switch
+        {
+            1 => source.Where(b => b.Price < 100000),
+            2 => source.Where(b => b.Price >= 100000 && b.Price <= 200000),
+            3 => source.Where(b => b.Price > 200000),
+            _ => source
+        };
+        var filtered = Project(source);
+        if (sort == 1) filtered = filtered.Where(b => b.Sold > 0);
+        var ordered = sort switch
+        {
+            1 => filtered.OrderByDescending(b => b.Sold).ThenByDescending(b => b.Id),
+            2 => filtered.OrderBy(b => b.Price).ThenBy(b => b.Id),
+            3 => filtered.OrderByDescending(b => b.Price).ThenBy(b => b.Id),
+            4 => filtered.OrderBy(b => b.Title).ThenBy(b => b.Id),
+            _ => filtered.OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id)
+        };
+        if (home && !favorites && string.IsNullOrWhiteSpace(q))
+        {
+            var top = await ordered.Take(10).ToListAsync(ct);
+            return new CatalogPage(top.Count,top);
+        }
+        return new CatalogPage(await filtered.CountAsync(ct),await ordered.Skip(page*12).Take(12).ToListAsync(ct));
+    }
+
     [HttpGet("{id:int}")]
     public async Task<ActionResult<BookDto>> GetBook(int id, CancellationToken ct)
     {
@@ -38,7 +84,8 @@ public class BooksController : ControllerBase
     }
 
     private int Viewer => int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
-    private IQueryable<BookDto> Catalog => _context.Books
+    private IQueryable<BookDto> Catalog => Project(_context.Books);
+    private IQueryable<BookDto> Project(IQueryable<Libero.Shared.Models.Book> source) => source
             .AsNoTracking()
             .Where(b => b.IsActive)
             .OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id)

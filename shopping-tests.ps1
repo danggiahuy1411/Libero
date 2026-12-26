@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([switch]$WithWpf, [switch]$AuthOnly, [switch]$LoadTest, [switch]$CustomerOnly)
+param([switch]$WithWpf, [switch]$AuthOnly, [switch]$LoadTest, [switch]$CatalogTest, [switch]$CustomerOnly)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $db = 'shoptest_' + [guid]::NewGuid().ToString('N')
@@ -60,6 +60,10 @@ try {
     }
     if ($api.HasExited -or $i -eq 60) { throw 'Test API unavailable' }
     Assert-Equal (Test-Api GET /health 200).status ready
+    if ($CatalogTest) {
+        & "$PSScriptRoot/tests/catalog-scale.ps1"
+        return
+    }
     if ($CustomerOnly) {
         & "$PSScriptRoot/tests/customer.ps1"
         return

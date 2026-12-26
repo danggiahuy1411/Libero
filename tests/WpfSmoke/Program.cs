@@ -42,6 +42,7 @@ internal sealed class Program : HttpMessageHandler
                     : new[] { "Pending", "Confirmed", "Shipping", "DeliveryFailed", "Returning" }
                         .Select((status, i) => new StatusEntry(DateTime.UtcNow.AddHours(i - 4), i == 0 ? "buyer" : "staff",
                             status, status == "DeliveryFailed" ? "Khách từ chối nhận" : null, i + 1)).ToList()) },
+            "/api/books/search" => new CatalogPage(240, Inventory!.Skip(request.RequestUri.Query.Contains("page=1") ? 12 : 0).Take(12).ToList()),
             "/api/books" => Inventory ?? new[] { Book },
             "/api/notifications" => new Inbox(1, [new Notice(1, "Cập nhật đơn #10",
                 "Nhà sách đã xác nhận đơn hàng.", "order", false, DateTime.UtcNow)]),
@@ -261,6 +262,23 @@ internal sealed class Program : HttpMessageHandler
             if (catalog.Books.Count != 2 || catalog.Books[0].Sold != 8) throw new Exception("Best sellers");
             catalog.FavoritesOnly = true;
             if (catalog.Books.Single().Sold != 3) throw new Exception("Favorites");
+            catalog.ResetCommand.Execute(null);
+            handler.Inventory=Enumerable.Range(1,240).Select(i => new BookDto { Id=i,Title=$"Book {i}" }).ToArray();
+            var large=catalog.LoadBooksCommand.ExecuteAsync(null);
+            for(int i=0; i<200 && !large.IsCompleted; i++)
+            {
+                window.Dispatcher.Invoke(() => { },DispatcherPriority.ApplicationIdle);
+                Thread.Sleep(10);
+            }
+            if (!large.IsCompletedSuccessfully || !catalog.CanNext) throw new Exception("Large catalog");
+            catalog.NextCommand.Execute(null);
+            for(int i=0; i<200 && !catalog.CanBack; i++)
+            {
+                window.Dispatcher.Invoke(() => { },DispatcherPriority.ApplicationIdle);
+                Thread.Sleep(10);
+            }
+            if (catalog.Books[0].Id != 13) throw new Exception("Server paging");
+            Console.WriteLine("PASS large catalog paging");
             handler.Inventory = null;
             Console.WriteLine("PASS search, sort, price, availability, paging and reset");
             var cart = new CustomerCartViewModel(shop, new UserSessionService { Token = "test" });
