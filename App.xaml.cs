@@ -28,6 +28,7 @@ public partial class App : Application
             BaseAddress = new Uri("http://localhost:5000/")
         });
         services.AddSingleton<IBookApiService, BookApiService>();
+        services.AddSingleton<ICartApiService, CartApiService>();
         services.AddSingleton<IAccountApiService, AccountApiService>();
 
         services.AddSingleton<MainViewModel>();

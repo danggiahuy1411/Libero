@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Threading.Tasks;
 
 namespace Libero.ViewModels;
 
@@ -116,16 +117,21 @@ public partial class ShellViewModel : BaseViewModel
         };
 
         if (!string.IsNullOrEmpty(homePageKey))
-            Navigate(homePageKey);
+            _ = Navigate(homePageKey);
     }
 
     [RelayCommand]
-    private void Navigate(string pageKey)
+    private async Task Navigate(string pageKey)
     {
         if (string.IsNullOrWhiteSpace(pageKey)) return;
 
         if (!NavigationItems.Any(n => n.PageKey == pageKey)) return;
         Mail.IsOpen = false;
+        if (pageKey == "CustomerCart")
+        {
+            await _serviceProvider.GetRequiredService<CustomerCartViewModel>().LoadCartAsync();
+        }
+
         CurrentPageKey = pageKey;
 
         CurrentPageViewModel = pageKey switch
@@ -148,9 +154,9 @@ public partial class ShellViewModel : BaseViewModel
     }
 
     [RelayCommand]
-    private void OpenProfile()
+    private async Task OpenProfile()
     {
-        Navigate("AccountSetting");
+        await Navigate("AccountSetting");
     }
 
 

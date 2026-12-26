@@ -43,11 +43,22 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding CartItems.Count}" Value="0">
                                         <Setter Property="Visibility" Value="Visible"/>
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="#FFE05252"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,12">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ErrorMessage}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
+
                     <ItemsControl ItemsSource="{Binding CartItems}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

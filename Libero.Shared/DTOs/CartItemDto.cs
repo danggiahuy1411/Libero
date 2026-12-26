@@ -1,10 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace Libero.Shared.DTOs;
 
-namespace Libero.Shared.DTOs
+public class CartItemDto
 {
-    internal class CartItemDto
-    {
-    }
+    public BookDto Book { get; set; } = new();
+    public int Quantity { get; set; }
 }
