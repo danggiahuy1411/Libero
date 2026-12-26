@@ -18,7 +18,7 @@ Libero là ứng dụng bán sách trên Windows. Khách hàng có thể tra c�
 
 ### Tài khoản và quyền truy cập
 
-Khách đăng ký bằng tên đăng nhập, số điện thoại và mật khẩu từ 8 đến 128 ký tự. Có thể đăng nhập bằng tên hoặc số điện thoại. Mỗi tài khoản chỉ được sửa hồ sơ và mật khẩu của mình.
+Khách đăng ký bằng tên đăng nhập, số điện thoại và mật khẩu từ 8 đến 128 ký tự. Số điện thoại gồm 9–15 chữ số, có thể bắt đầu bằng dấu +. Hồ sơ cho phép để trống CCCD. Có thể đăng nhập bằng tên hoặc số điện thoại. Mỗi tài khoản chỉ được sửa hồ sơ và mật khẩu của mình.
 
 | Vai trò | Phạm vi hiện có |
 | --- | --- |
@@ -42,9 +42,9 @@ Biểu tượng chuông hiển thị số thông báo chưa đọc. Ngăn thông
 
 1. **Chọn sách.** Trang chủ giới thiệu 10 sách mới nhất. Khách tìm theo tên sách, tác giả, nhà xuất bản, danh mục hoặc thể loại và nhấn bìa sách để xem giá, mô tả và số lượng còn bán. Có thể tìm không dấu, lọc khoảng giá và sách còn hàng, sắp xếp theo tên, giá hoặc ngày thêm. **Tất cả sách** hiển thị 12 đầu sách mỗi trang. Nếu chưa có ảnh bìa, ứng dụng tự hiển thị bìa chữ theo tên sách và tác giả.
 2. **Chuẩn bị giỏ hàng.** Thêm lại cùng một sách sẽ tăng số lượng. Khách có thể tăng, giảm, bỏ từng đầu sách hoặc xóa cả giỏ. Sách trong giỏ chưa được giữ chỗ.
-3. **Xác nhận giao hàng.** Trong **Giỏ hàng**, khách kiểm tra người nhận, số điện thoại, địa chỉ, ghi chú và tổng tiền. Thông tin chỉnh tại đây chỉ áp dụng cho đơn hiện tại. Khách thanh toán khi nhận hàng (COD). Hệ thống nhân đơn giá với số lượng của từng đầu sách rồi cộng lại để tính tổng tiền. Hệ thống chưa tính phí vận chuyển riêng.
+3. **Xác nhận giao hàng.** Trong **Giỏ hàng**, khách kiểm tra người nhận, số điện thoại, địa chỉ, ghi chú và tổng tiền. Thông tin chỉnh tại đây chỉ áp dụng cho đơn hiện tại. Khách thanh toán khi nhận hàng (COD). Giá mới phải là số nguyên đồng. Nếu sách cũ còn giá lẻ, nhân viên cần cập nhật giá trước khi khách đặt. Giá đã chốt trong các đơn cũ được giữ nguyên. Hệ thống nhân đơn giá với số lượng của từng đầu sách rồi cộng lại để tính tổng tiền. Hệ thống chưa tính phí vận chuyển riêng.
 4. **Đặt đơn.** API đối chiếu toàn bộ giỏ với giá và tồn kho hiện hành. Nếu có thay đổi ảnh hưởng đến đơn, khách cần cập nhật giỏ và xác nhận lại. Khi thành công, hệ thống lưu tên và giá sách lúc mua, tạo đơn chờ xác nhận, trừ tồn kho, ghi nhật ký và dọn giỏ trong cùng một giao dịch.
-5. **Theo dõi đơn.** Mục **Đơn mua** hiển thị đơn mới nhất trước và hỗ trợ tìm theo mã đơn, tên sách hoặc lọc trạng thái. Mở **Chi tiết đơn hàng** để xem từng cuốn, thành tiền, địa chỉ và trạng thái. Khách chỉ được hủy đơn đang chờ xác nhận. Khi hủy, hệ thống hoàn số lượng từng sách vào kho một lần.
+5. **Theo dõi đơn.** Mục **Đơn mua** hiển thị đơn mới nhất trước và hỗ trợ tìm theo mã đơn, tên sách hoặc lọc trạng thái. Mở **Chi tiết đơn hàng** để xem từng cuốn, thành tiền, địa chỉ và hành trình theo thời gian. Khách chỉ được hủy đơn đang chờ xác nhận. Khi hủy, hệ thống hoàn số lượng từng sách vào kho một lần.
 
 ### Vận hành tại nhà sách
 
@@ -71,9 +71,15 @@ Trong **Đơn hàng**, nhân viên tìm theo mã đơn, người nhận, tài kh
 | Chờ xác nhận | Kiểm tra thông tin và xác nhận đơn | Đã xác nhận |
 | Đã xác nhận | Bàn giao sách cho đơn vị vận chuyển | Đang giao |
 | Đang giao | Xác nhận đã giao và thu đủ tiền COD | Hoàn thành |
+| Đang giao | Báo giao thất bại và ghi lý do | Giao thất bại |
+| Giao thất bại | Thử giao lại | Đang giao |
+| Giao thất bại | Chuyển hàng về kho | Đang hoàn về |
+| Đang hoàn về | Nhận đủ kiện, kiểm đếm và xác nhận | Đã nhận hoàn |
 | Chờ xác nhận hoặc đã xác nhận | Nhập lý do và xác nhận hủy | Đã hủy |
 
 Hệ thống đã trừ kho khi khách đặt hàng. Các bước xác nhận và giao hàng không trừ thêm. Hủy đơn trước khi giao sẽ hoàn kho một lần. Mỗi lần chuyển trạng thái đều lưu thời gian và tài khoản thực hiện. Khách có thể kiểm tra trạng thái mới trong **Đơn mua**.
+
+Khi giao thất bại, nhân viên chọn giao lại hoặc chuyển hàng về. Cả hai thao tác đều giữ nguyên tồn kho và chưa ghi nhận doanh thu. Khi nhận đủ kiện, nhập số cuốn còn bán được của từng đầu sách. Nếu có sách hỏng, ghi lý do và chỉ cộng những cuốn đạt yêu cầu. Nhật ký kho lưu kết quả kiểm đếm. Báo cáo đếm đơn nhận hoàn theo ngày nhập lại, tách khỏi đơn hủy và doanh thu COD. Quy trình này áp dụng cho đơn chưa thu tiền.
 
 ### Quản trị cửa hàng
 
@@ -149,9 +155,9 @@ Admin tạo danh mục và cấp quyền Staff cho tài khoản đã đăng ký.
 
 ### Cài ứng dụng cho người dùng
 
-Chạy `Libero-1.0.0-x64.msi` bằng tài khoản có quyền cài đặt. Windows Installer đặt ứng dụng trong Program Files và tạo lối tắt Libero trong Start. Gỡ ứng dụng từ Settings → Apps. MSI chỉ cài máy khách. Có thể tạo MSI trên Windows bằng cách chạy `./package.ps1` rồi `./installer.ps1 -Version 1.0.0`. Tăng phiên bản khi phát hành bản nâng cấp. Kiểm tra SHA-256 của bộ cài với tệp `.msi.sha256` đi kèm.
+Chạy `Libero-1.1.0-x64.msi` bằng tài khoản có quyền cài đặt. Windows Installer đặt ứng dụng trong Program Files và tạo lối tắt Libero trong Start. Gỡ ứng dụng từ Settings → Apps. MSI chỉ cài máy khách. Có thể tạo MSI trên Windows bằng cách chạy `./package.ps1` rồi `./installer.ps1 -Version 1.1.0`. Khi phát hành bản nâng cấp, truyền cùng một giá trị `-Version` cho các bước đóng gói, tạo MSI, kiểm tra và ký. Cập nhật API trước khi cài ứng dụng khách để hiển thị đầy đủ hành trình đơn hàng và xử lý đơn hoàn. Kiểm tra SHA-256 của bộ cài với tệp `.msi.sha256` đi kèm.
 
-Nếu dùng bản di động, giải nén toàn bộ `Libero-win-x64-standalone.zip` rồi mở `Libero.exe`. Gói đã chứa .NET Desktop Runtime. Để tạo lại gói và mã SHA-256 trong thư mục `out`, chạy `./package.ps1` trên Windows có .NET 10 SDK.
+Nếu dùng bản di động, giải nén toàn bộ `Libero-1.1.0-win-x64-standalone.zip` rồi mở `Libero.exe`. Gói đã chứa .NET Desktop Runtime. Để tạo lại gói và mã SHA-256 trong thư mục `out`, chạy `./package.ps1` trên Windows có .NET 10 SDK.
 
 Mặc định ứng dụng gọi API cùng máy tại `http://localhost:5000`. Để dùng từ máy khác, cấu hình reverse proxy HTTPS trên máy chủ chuyển tiếp tới `127.0.0.1:5000`. Giữ cổng HTTP ở phạm vi máy chủ. Trên máy khách, thay địa chỉ ví dụ bằng tên miền thực rồi mở ứng dụng từ cùng cửa sổ PowerShell.
 
@@ -215,7 +221,7 @@ Cài Windows SDK có SignTool. Sau khi tạo MSI, dùng chứng thư Code Signin
 ./installer-tests.ps1 -Variant signed
 ```
 
-Phát hành tệp `out/Libero-1.0.0-x64-signed.msi` kèm mã SHA-256 sau khi xác minh chữ ký và dấu thời gian. Lệnh `./sign-msi.ps1 -TestOnly` tạo bản `-TEST.msi` bằng chứng thư tạm, không có dấu thời gian và không được Windows tin cậy. Chỉ dùng bản này để kiểm thử.
+Phát hành tệp `out/Libero-1.1.0-x64-signed.msi` kèm mã SHA-256 sau khi xác minh chữ ký và dấu thời gian. Lệnh `./sign-msi.ps1 -TestOnly` tạo bản `-TEST.msi` bằng chứng thư tạm, không có dấu thời gian và không được Windows tin cậy. Chỉ dùng bản này để kiểm thử.
 
 ### Chuẩn bị máy chủ
 

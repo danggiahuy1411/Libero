@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([string]$Version = '1.0.0', [ValidateSet('unsigned','signed','TEST')][string]$Variant = 'unsigned')
+param([string]$Version = '1.1.0', [ValidateSet('unsigned','signed','TEST')][string]$Variant = 'unsigned')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $suffix = if ($Variant -eq 'unsigned') { '' } else { "-$Variant" }
@@ -11,7 +11,7 @@ $process = Start-Process msiexec.exe -WindowStyle Hidden -PassThru -Wait -Argume
 if ($process.ExitCode) { throw "MSI extraction failed ($($process.ExitCode)): $work/install.log" }
 $exe = Get-ChildItem $work -Recurse -File -Filter Libero.exe
 if ($exe.Count -ne 1) { throw 'Expected one executable' }
-$zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path out/Libero-win-x64-standalone.zip).Path)
+$zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path "out/Libero-$Version-win-x64-standalone.zip").Path)
 try {
     foreach ($entry in $zip.Entries) {
         if (!$entry.Name) { continue }

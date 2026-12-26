@@ -1,7 +1,7 @@
 #requires -Version 7.0
 [CmdletBinding(DefaultParameterSetName='Production')]
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version='1.0.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version='1.1.0',
     [Parameter(Mandatory,ParameterSetName='Test')][switch]$TestOnly,
     [Parameter(Mandatory,ParameterSetName='Production')][ValidatePattern('^[0-9A-Fa-f]{40}$')][string]$Thumbprint,
     [Parameter(Mandatory,ParameterSetName='Production')][ValidatePattern('^https://')][string]$TimestampUrl

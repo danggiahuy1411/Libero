@@ -1,8 +1,8 @@
 #requires -Version 7.0
-param([string]$Version = '1.0.0')
+param([string]$Version = '1.1.0')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-$archive = Join-Path $PWD 'out/Libero-win-x64-standalone.zip'
+$archive = Join-Path $PWD "out/Libero-$Version-win-x64-standalone.zip"
 if ((Get-FileHash $archive).Hash -ne (Get-Content "$archive.sha256" -Raw).Split(' ')[0]) {
     throw 'Package checksum mismatch'
 }
