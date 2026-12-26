@@ -310,7 +310,6 @@ try {
             Remove-Item Env:LIBERO_TEST_SESSION
         }
     }
-    # Fixed UTC timestamps straddling midnight in Vietnam, on the isolated test database only.
     # Two failed attempts, a partial return, and two concurrent warehouse receipts.
     Test-Api DELETE cart 204 $a
     $before = Test-Api GET books/1 200 $a
@@ -350,6 +349,28 @@ try {
     Assert-Equal $after.revenue $report.revenue
     Assert-Equal $after.returned 1
     Assert-Equal $after.completed 1
+
+    # A fully damaged delivery must close without adding a single sellable book.
+    Test-Api POST cart/1 204 $a @{quantity=1}
+    $payload.items[0].quantity = 1
+    $returnId = Test-Api POST orders 201 $a $payload
+    $change = "staff/orders/$returnId/status"
+    Test-Api POST $change 204 $staff @{from='Pending';to='Confirmed'}
+    Test-Api POST $change 204 $staff @{from='Confirmed';to='Shipping'}
+    Test-Api POST $change 204 $staff @{from='Shipping';to='DeliveryFailed';reason='damaged'}
+    Test-Api POST $change 204 $staff @{from='DeliveryFailed';to='Returning';eventId=(Get-EventId)}
+    $receipt.eventId = Get-EventId
+    $receipt.sellable = @{'1'=0}
+    Test-Api POST $change 204 $staff $receipt
+    Assert-Equal (Test-Api GET books/1 200 $a).stockQuantity ($before.stockQuantity-2)
+    $log = Test-Api GET staff/movements 200 $staff | Where-Object { $_.orderId -eq $returnId }
+    Assert-Equal $log[0].change 0
+    Assert-Equal $log[0].remaining ($before.stockQuantity-2)
+    $after = Test-Api GET "admin/reports?from=$day&to=$day" 200 $admin
+    Assert-Equal $after.returned 2
+    Assert-Equal $after.revenue $report.revenue
+
+    # Fixed UTC timestamps straddling midnight in Vietnam, on the isolated test database only.
     $null = Invoke-TestSql 'UPDATE "OrderEvents" SET "CreatedAt" = ''2024-01-31 17:00:00+00'' WHERE "Status" = ''Completed'''
     $feb = Test-Api GET 'admin/reports?from=2024-02-01&to=2024-02-01' 200 $admin
     Assert-Equal $feb.revenue $purchase.totalPrice
