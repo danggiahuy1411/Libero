@@ -8,7 +8,7 @@ namespace Libero.API.Migrations;
 public sealed class CatalogSearch : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder) =>
-        migrationBuilder.Sql("CREATE EXTENSION IF NOT EXISTS unaccent");
+        migrationBuilder.Sql("CREATE EXTENSION IF NOT EXISTS unaccent;");
     protected override void Down(MigrationBuilder migrationBuilder)
     {
         // Other database consumers may also use this extension.
