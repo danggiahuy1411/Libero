@@ -65,6 +65,16 @@ Test-Api POST customer/books/1/reviews 204 $a $review
 Test-Api POST customer/books/1/reviews 409 $a $review
 Assert-Equal (Test-Api GET customer/books/1 200 $a).reviews[0].stars 5
 Assert-Equal (Test-Api GET books/1 200 $a).sold 1
+$null = Invoke-TestSql ('INSERT INTO "Notifications" ("UserId","Title","Message","IsRead","CreatedAt") SELECT {0},''History'',n::text,false,now() FROM generate_series(1,55) n' -f $user.userId)
+$first = Test-Api GET notifications 200 $a
+Assert-Equal $first.items.Count 50
+Assert-Equal $first.hasMore $true
+$cursor = $first.items[-1].id
+$older = Test-Api GET "notifications?before=$cursor" 200 $a
+Assert-Equal $older.hasMore $false
+Assert-Equal $older.items[0].message '5'
+Assert-Equal ($older.items[0].id -lt $cursor) $true
+Test-Api PUT "notifications/$cursor/read" 404 $b
 Test-Api POST auth/forgot-password 202 $null @{email=$email}
 $reset = @{email=$email;password=[guid]::NewGuid().ToString('N');code=(Read-Code 'Đặt lại')}
 Test-Api POST auth/reset-password 204 $null $reset

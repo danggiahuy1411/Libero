@@ -9,6 +9,7 @@ Libero là ứng dụng bán sách trên Windows. Khách hàng có thể tra c�
 | Libero | WPF, .NET 10, MVVM, CommunityToolkit.Mvvm, Material Design | Hiển thị danh mục, giỏ hàng, đơn mua, kho sách và các màn hình quản trị theo vai trò |
 | Libero.API | ASP.NET Core 10, Entity Framework Core, Npgsql | Xác thực, kiểm tra quyền, xử lý đơn hàng và cập nhật tồn kho |
 | Libero.Shared | C# và .NET 10 | Định nghĩa dữ liệu và quy tắc kiểm tra thông tin dùng chung |
+| Email | MailKit, SMTP, Mailpit | Gửi mã xác minh, mã đặt lại mật khẩu và thư xác nhận đơn hàng |
 | Báo cáo | ClosedXML, PDFsharp WPF | Xuất bảng tính Excel và tài liệu PDF từ cùng một bộ số liệu |
 | Cơ sở dữ liệu | PostgreSQL 16, Docker Compose | Lưu tài khoản, sách, giỏ hàng, đơn mua và nhật ký kho |
 
@@ -20,19 +21,27 @@ Libero là ứng dụng bán sách trên Windows. Khách hàng có thể tra c�
 
 Khách đăng ký bằng tên đăng nhập, số điện thoại và mật khẩu từ 8 đến 128 ký tự. Số điện thoại gồm 9–15 chữ số, có thể bắt đầu bằng dấu +. Hồ sơ cho phép để trống CCCD. Có thể đăng nhập bằng tên hoặc số điện thoại. Mỗi tài khoản chỉ được sửa hồ sơ và mật khẩu của mình.
 
+Lưu email trong hồ sơ rồi chọn xác minh. Mã gồm 6 chữ số, có hiệu lực 5 phút và tối đa 5 lần thử. Sau 60 giây có thể yêu cầu gửi lại. Mã được lưu tạm trên máy chủ và hết hiệu lực khi API khởi động lại. Nếu quên mật khẩu, dùng email đã xác minh để nhận mã đặt lại từ màn hình đăng nhập. Khi đổi địa chỉ email, cần xác minh lại.
+
 | Vai trò | Phạm vi hiện có |
 | --- | --- |
-| Khách hàng | Tra cứu sách, quản lý giỏ, đặt và hủy đơn của mình |
+| Khách hàng | Tra cứu, lưu và đánh giá sách, quản lý giỏ và địa chỉ, đặt hàng, hủy đơn và mua lại |
 | Nhân viên | Theo dõi tổng quan, quản lý sách, nhập xuất và kiểm kê kho, xử lý đơn hàng |
 | Quản trị viên | Quản lý tài khoản, phân loại sách, xem tổng quan và xuất báo cáo kinh doanh |
 
 API kiểm tra phiên và vai trò trên từng yêu cầu. Phiên có hiệu lực tối đa hai giờ và kết thúc khi người dùng đăng xuất hoặc API khởi động lại. Đổi mật khẩu làm mất hiệu lực các phiên cũ.
 
+### Trải nghiệm mua sách
+
+- Chọn **Bán chạy** để xếp sách theo số bản đã giao thành công. Dùng **Yêu thích** để xem các sách đã lưu. Chi tiết sách hiển thị sách liên quan và tối đa 50 đánh giá mới nhất. Sau khi đơn hoàn thành, mỗi khách có thể chấm từ 1 đến 5 sao kèm nhận xét một lần cho mỗi đầu sách.
+- Trong giỏ hàng, khách có thể lưu nhiều địa chỉ, chọn địa chỉ mặc định hoặc nhập thông tin cho riêng lần giao này. Sau khi đặt đơn, hệ thống xếp thư xác nhận vào hàng đợi nếu email đã xác minh.
+- **Mua lại** thêm sách từ đơn cũ vào giỏ để khách kiểm tra giá hiện tại trước khi đặt. Nếu có sách ngừng bán hoặc không đủ hàng, giỏ được giữ nguyên.
+
 ### Điều hướng và thông báo
 
 Thanh bên hiển thị các chức năng của vai trò đang đăng nhập và tự thu gọn khi cửa sổ hẹp. Dùng nút menu để mở rộng lại. Nút mặt trời và mặt trăng đổi giao diện sáng, tối và lưu lựa chọn trên máy.
 
-Biểu tượng chuông hiển thị số thông báo chưa đọc. Ngăn thông báo hiển thị 50 mục gần nhất, làm mới khi mở và định kỳ 45 giây. Chọn từng thông báo để đánh dấu đã đọc, hoặc dùng **Đánh dấu đã đọc tất cả**. Nhấn Esc để đóng ngăn.
+Biểu tượng chuông hiển thị số thông báo chưa đọc. Ngăn thông báo tải 50 mục mỗi lần và cho phép xem tiếp lịch sử, làm mới khi mở và định kỳ 45 giây. Chọn từng thông báo để đánh dấu đã đọc, hoặc dùng **Đánh dấu đã đọc tất cả**. Nhấn Esc để đóng ngăn.
 
 - Khách hàng nhận cập nhật khi đặt, hủy hoặc chuyển trạng thái đơn.
 - Nhân viên nhận đơn mới, thông tin khách hủy và cảnh báo khi sách giảm xuống ngưỡng sắp hết hoặc hết hàng.
@@ -113,6 +122,8 @@ Cần .NET 10 SDK, PowerShell 7 và Docker Desktop ở chế độ Linux contain
 dotnet build Libero.slnx
 ./dev.ps1
 ```
+
+Khi chạy bằng `dev.ps1`, mở [Mailpit](http://localhost:18025) để đọc thư thử nghiệm. Mailpit nhận thư ở cổng 11025 và không chuyển thư ra ngoài. Chỉ dùng dữ liệu thử nghiệm vì các thư dùng chung hộp thư cục bộ.
 
 Lần chạy đầu, script tạo mật khẩu trong `.env`, khởi động PostgreSQL tại `127.0.0.1:55432`, áp dụng migration và nạp 24 sách mẫu thuộc 8 danh mục nếu chưa có sách. Chờ API lắng nghe tại `http://localhost:5000` và giữ cửa sổ này mở.
 
@@ -224,6 +235,8 @@ Cài Windows SDK có SignTool. Sau khi tạo MSI, dùng chứng thư Code Signin
 Phát hành tệp `out/Libero-1.1.0-x64-signed.msi` kèm mã SHA-256 sau khi xác minh chữ ký và dấu thời gian. Lệnh `./sign-msi.ps1 -TestOnly` tạo bản `-TEST.msi` bằng chứng thư tạm, không có dấu thời gian và không được Windows tin cậy. Chỉ dùng bản này để kiểm thử.
 
 ### Chuẩn bị máy chủ
+
+Để gửi thư tài khoản và đơn hàng qua Docker Compose, đặt `LIBERO_SMTP_HOST`, `LIBERO_SMTP_PORT`, `LIBERO_SMTP_USER`, `LIBERO_SMTP_PASSWORD` và `LIBERO_MAIL_FROM` trong môi trường riêng của máy chủ. Cổng 465 dùng TLS ngay khi kết nối, các cổng khác dùng STARTTLS. Giữ thông tin đăng nhập ngoài Git. Cấu hình này độc lập với email cảnh báo vận hành.
 
 Dùng máy Linux chạy Docker Compose hỗ trợ `!reset` và `!override`. Trỏ DNS của tên miền tới máy chủ, mở cổng TCP 80 và 443 cho Caddy. Mạng nội bộ `172.29.83.0/24` phải còn trống. Lấy mã nguồn nhánh `huong`. Tạo `.env.release` với hai mật khẩu ngẫu nhiên riêng như ở phần khởi tạo nhà sách. Bổ sung ba dòng sau với thông tin thật.
 
