@@ -34,8 +34,8 @@ $link = (Test-Api GET "vnpay/$online" 200 $a).url
 if ($link -notmatch '^https://sandbox.vnpayment.vn/.*vnp_TxnRef=([a-f0-9]{32})') { throw 'Bad sandbox URL' }
 $refNo = $Matches[1]
 Test-Api POST "staff/orders/$online/status" 409 $staff @{from='Pending';to='Confirmed'}
-function Send-Receipt($amount,$expected) {
-    $query = "vnp_Amount=$amount&vnp_ResponseCode=00&vnp_TmnCode=TEST0001&vnp_TransactionNo=123456&vnp_TransactionStatus=00&vnp_TxnRef=$refNo"
+function Send-Receipt($amount,$expected,$number=123456) {
+    $query = "vnp_Amount=$amount&vnp_ResponseCode=00&vnp_TmnCode=TEST0001&vnp_TransactionNo=$number&vnp_TransactionStatus=00&vnp_TxnRef=$refNo"
     $mac = [Security.Cryptography.HMACSHA512]::HashData([Text.Encoding]::UTF8.GetBytes($testSecret),[Text.Encoding]::UTF8.GetBytes($query))
     $reply = (Send-Api GET "vnpay/ipn?${query}&vnp_SecureHash=$([Convert]::ToHexString($mac))").Result
     Assert-Equal ($reply.Content.ReadAsStringAsync().Result | ConvertFrom-Json).RspCode $expected
@@ -53,4 +53,27 @@ foreach ($target in 'Confirmed','Shipping','Completed') {
 Test-Api POST "commerce/orders/$online" 204 $a @{action='Exchange';note='Torn'}
 Test-Api POST "commerce/orders/$online" 204 $staff @{action='Damaged';note='Replaced'}
 Assert-Equal (Test-Api GET orders/quote 200 $a).points ([math]::Floor(($q.total-$q.shipping)/10000))
+$before = (Test-Api GET books/1 200 $a).stockQuantity
+Test-Api POST cart/1 204 $a @{quantity=1}
+$payload.Remove('coupon')
+$payload.express=$false
+$payload.expectedTotal=$book.price
+$expired = Test-Api POST orders 201 $a $payload
+$link = (Test-Api GET "vnpay/$expired" 200 $a).url
+if ($link -notmatch 'vnp_TxnRef=([a-f0-9]{32})') { throw 'Missing reference' }
+$refNo = $Matches[1]
+$null = Invoke-TestSql ('UPDATE "Orders" SET "OrderDate"=now()-interval ''20 minutes'' WHERE "Id"={0}' -f $expired)
+for ($i=0; $i -lt 20; $i++) {
+    if ((Test-Api GET "orders/$expired" 200 $a).status -eq 'Cancelled') { break }
+    Start-Sleep 1
+}
+Assert-Equal (Test-Api GET "orders/$expired" 200 $a).status Cancelled
+Assert-Equal (Test-Api GET books/1 200 $a).stockQuantity $before
+Send-Receipt ($book.price*100) '00' 987654
+$late = (Test-Api GET commerce/orders 200 $a)[0]
+Assert-Equal $late.state RefundDue
+Assert-Equal $late.evidence $null
+$check = (Test-Api GET commerce/orders 200 $admin)[0]
+if ($check.evidence -notlike '*987654*') { throw 'Missing reconciliation reference' }
+Assert-Equal (Test-Api GET books/1 200 $a).stockQuantity $before
 Write-Host 'PASS commerce'

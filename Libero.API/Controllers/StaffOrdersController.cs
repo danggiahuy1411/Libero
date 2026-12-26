@@ -51,9 +51,9 @@ public sealed class StaffOrdersController(AppDbContext db) : ControllerBase
 
         // The conditional update holds the order lock. A second delivery attempt can
         // have the same status as the first but must not accept the old screen's action.
-        if (request.To is "Cancelled" or "Returned")
+        var refundDue = request.To is "Cancelled" or "Returned" &&
             await db.Orders.Where(o => o.Id == id && o.TransactionNo != null)
-                .ExecuteUpdateAsync(s => s.SetProperty(o => o.CaseState, "RefundDue"), ct);
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.CaseState, "RefundDue"), ct) == 1;
         var events = db.OrderEvents.Where(e => e.OrderId == id);
         if (request.EventId is int expected
             ? await events.MaxAsync(e => (int?)e.Id, ct) != expected
@@ -96,6 +96,11 @@ public sealed class StaffOrdersController(AppDbContext db) : ControllerBase
             "Completed" => "Giao hàng thành công và đã thanh toán.",
             _ => $"Đơn đã hủy. Lý do: {request.Reason?.Trim()}"
         };
+        if (refundDue)
+        {
+            message += " Đơn VNPAY đang chờ hoàn tiền.";
+            await db.NotifyRole("Admin", "order", $"Cần hoàn tiền #{id}", "Kiểm tra giao dịch VNPAY trong Dịch vụ.", ct);
+        }
         db.Notify(recipient, "order", $"Cập nhật đơn #{id}", message);
         db.OrderEvents.Add(new OrderEvent
         {

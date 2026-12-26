@@ -69,6 +69,8 @@ public sealed class Gateway(AppDbContext db, IConfiguration config) : Controller
         if (!data.TryGetValue("vnp_TransactionNo", out var number) || string.IsNullOrWhiteSpace(number)) return Reply("99","Missing transaction");
         order.TransactionNo = number;
         if (order.Status == "Cancelled") order.CaseState = "RefundDue";
+        if (order.CaseState == "RefundDue")
+            await db.NotifyRole("Admin","order",$"Cần hoàn tiền #{order.Id}",$"VNPAY đã thu {order.TotalPrice:N0} đ sau khi hủy.",ct);
         db.Notify(order.CustomerId, "order", $"VNPAY #{order.Id}", order.CaseState == "RefundDue" ? "Đã nhận tiền sau hủy, chờ hoàn tiền." : "Thanh toán thành công.");
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

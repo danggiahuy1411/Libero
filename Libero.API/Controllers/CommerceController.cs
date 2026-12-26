@@ -52,11 +52,13 @@ public sealed class CommerceController(AppDbContext db) : ControllerBase
     {
         bool customer = User.IsInRole("Customer");
         int actor = Actor;
+        bool admin = User.IsInRole("Admin");
         return await db.Orders.Where(o => customer ? o.CustomerId == actor : o.CaseState != null)
             .OrderByDescending(o => o.Id).Select(o => new ServiceCase(o.Id, o.Status, o.TotalPrice,
                 (o.Express ? "Nhanh · " : "Chuẩn · ") + (o.PaymentMethod == "COD" ? "COD" :
                 o.TransactionNo == null ? "VNPAY chưa thu" : "VNPAY đã thu"),
-                o.CaseState ?? "", o.CaseReason, customer ? null : o.Evidence, o.Coupon, o.Discount, o.ShippingFee)).ToListAsync(ct);
+                o.CaseState ?? "", o.CaseReason, customer ? null :
+                (admin && o.TransactionNo != null ? "VNPAY " + o.TransactionNo + " · " + o.PaymentRef + " " : "") + o.Evidence, o.Coupon, o.Discount, o.ShippingFee)).ToListAsync(ct);
     }
 
     [HttpPost("orders/{id:int}")]
