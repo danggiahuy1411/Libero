@@ -196,6 +196,14 @@ internal sealed class Program : HttpMessageHandler
             pager.Reset([]);
             if (pager.Items.Count != 0 || pager.Multiple) throw new Exception("Empty results");
             Console.WriteLine("PASS paged selection and empty state");
+            if (App.ApiAddress(null).Port != 5000 || App.ApiAddress("https://example.org/store").AbsolutePath != "/store/")
+                throw new Exception("Invalid API address normalization");
+            foreach (var url in new[] { "http://example.org", "ftp://localhost", "https://user@example.org", "invalid" })
+            {
+                try { App.ApiAddress(url); throw new Exception("Invalid address accepted"); }
+                catch (ArgumentException) { }
+            }
+            Console.WriteLine("PASS API address validation");
             VerifyExports(sample);
             Render(new CustomerHomepageViewModel(books, shop), 2);
             var catalog = new CustomerBookListViewModel(books, shop);

@@ -2,7 +2,7 @@ using System.Net.Http;
 
 namespace Libero.Services;
 
-internal sealed class SessionHandler(IUserSessionService session, INavigationService navigation) : DelegatingHandler(new HttpClientHandler())
+internal sealed class SessionHandler(IUserSessionService session, INavigationService navigation) : DelegatingHandler(new HttpClientHandler { AllowAutoRedirect = false })
 {
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {

@@ -10,6 +10,15 @@ namespace Libero;
 public partial class App : Application
 {
     private ServiceProvider _serviceProvider;
+    public static Uri ApiAddress(string? value)
+    {
+        if (!Uri.TryCreate((value ?? "http://localhost:5000").Trim().TrimEnd('/') + "/", UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback))
+            || uri.UserInfo.Length + uri.Query.Length + uri.Fragment.Length != 0)
+            throw new ArgumentException("LIBERO_API_URL cần dùng HTTPS hoặc HTTP trên máy cục bộ.");
+        return uri;
+    }
+
     public App()
     {
         ServiceCollection services = new();
@@ -25,7 +34,8 @@ public partial class App : Application
         services.AddSingleton(sp => new HttpClient(new SessionHandler(
             sp.GetRequiredService<IUserSessionService>(), sp.GetRequiredService<INavigationService>()))
         {
-            BaseAddress = new Uri("http://localhost:5000/")
+            BaseAddress = ApiAddress(Environment.GetEnvironmentVariable("LIBERO_API_URL")),
+            Timeout = TimeSpan.FromSeconds(30)
         });
         services.AddSingleton<IBookApiService, BookApiService>();
         services.AddSingleton<IAccountApiService, AccountApiService>();
@@ -57,6 +67,13 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        try { _serviceProvider.GetRequiredService<HttpClient>(); }
+        catch (ArgumentException ex)
+        {
+            MessageBox.Show(ex.Message, "Libero", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
         var mainWindow = _serviceProvider
             .GetRequiredService<MainWindow>();
 
