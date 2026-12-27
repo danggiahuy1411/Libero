@@ -64,6 +64,26 @@ Assert-Equal $report.statement.net (Test-Api GET "finance/statement?$range" 200 
 Assert-Equal $report.statement.margin.sales 320000
 Assert-Equal $report.statement.settlements 100000
 Write-Host 'PASS members, six concurrent tills and reconciliation'
+# Restore the healthy fixture without touching application data or the normal backup rotation.
+$restore='shoptest_'+[guid]::NewGuid().ToString('N')
+docker compose exec -T db createdb -U libero $restore
+if ($LASTEXITCODE) { throw 'Cannot create recovery database' }
+try {
+    docker compose exec -T db sh -ec 'pg_dump -U libero -Fc "$1" | pg_restore --exit-on-error -U libero -d "$2"' sh $db $restore
+    if ($LASTEXITCODE) { throw 'Retail restore failed' }
+    $check=@"
+SELECT (SELECT count(*) FROM "Shifts")=9
+   AND (SELECT sum("Sales") FROM "Shifts")=320000
+   AND (SELECT sum("TotalPrice") FROM "Orders" WHERE "PaymentMethod"='Cash')=320000
+   AND (SELECT sum("Amount") FROM "Money" WHERE "Kind"='Supplier')=100000
+   AND (SELECT "StockQuantity" FROM "Books" WHERE "Id"=$($book.id))=0
+   AND (SELECT count(*) FROM "Users" WHERE "Phone"='0901122234')=1;
+"@
+    $restored=$check | docker compose exec -T db psql -U libero -d $restore -At -v ON_ERROR_STOP=1
+    Assert-Equal $restored 't'
+    Write-Host 'PASS isolated restore of customers, shifts, counter sales, supplier payments and stock'
+}
+finally { docker compose exec -T db dropdb -U libero $restore }
 # Only the disposable fixture is modified to verify alarm detection.
 $null=Invoke-TestSql ('UPDATE "Books" SET "StockQuantity"=1 WHERE "Id"={0}; UPDATE "Shifts" SET "Sales"="Sales"+1 WHERE "Id"={1};' -f $book.id,$shift.id)
 $issues=(Test-Api GET "finance/report?$range" 200 $admin).issues
