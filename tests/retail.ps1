@@ -81,4 +81,25 @@ Test-Api PUT "finance/staff/$staffId" 204 $admin 16
 Test-Api GET "commerce/orders/$($ids[0])/bill" 404 $staff
 Test-Api GET "commerce/orders/$($sale.id)/bill" 200 $staff | Out-Null
 Assert-Equal (Test-Api POST "register/$($adminShift.id)/close" 200 $admin @{amount=80000}).sales 80000
+$payments=@(1..2 | ForEach-Object {
+    Send-Api POST finance/entries $admin @{token=[guid]::NewGuid();kind='Supplier';amount=50000;note="settle $_";receiptId=$receipt}
+})
+$results=@($payments | ForEach-Object { [int]$_.GetAwaiter().GetResult().StatusCode } | Sort-Object)
+Assert-Equal ($results -join ',') '200,409'
+Assert-Equal (Test-Api GET finance/debts 200 $admin).due 0
+$after=Test-Api GET "finance/statement?from=$day&to=$day" 200 $admin
+Assert-Equal $after.settlements 100000
+$account='retailmember'
+Test-Api POST auth/register 201 $null @{username=$account;phone='0901122233';password=$conf.DemoPassword}
+$member=Get-SessionToken $account
+$memberShift=Test-Api POST register/open 200 $staff @{amount=0}
+$req.shiftId=$memberShift.id
+$req.token=[guid]::NewGuid()
+$req.phone='0901122233'
+$linked=Test-Api POST register/sell 200 $staff $req
+Assert-Equal (Test-Api GET orders 200 $member).id $linked.id
+Assert-Equal (Test-Api GET orders/quote 200 $member).points 8
+Test-Api GET "orders/$($linked.id)" 404 $buyer
+Assert-Equal (Test-Api POST "register/$($memberShift.id)/close" 200 $staff @{amount=79000;note='counted shortage'}).counted 79000
+Write-Host 'PASS concurrent supplier settlement and member counter sale'
 Write-Host 'PASS retail'
