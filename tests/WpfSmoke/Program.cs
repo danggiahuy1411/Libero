@@ -58,6 +58,12 @@ internal sealed class Program : HttpMessageHandler
             "/api/commerce/offers" => Array.Empty<Promotion>(),
             "/api/commerce/reviews" => Array.Empty<Moderation>(),
             "/api/orders/quote" => new Pricing(24000,0,0,123,"Bạc"),
+            "/api/retail/access" => new Assignment(5,"staff",Capability.All),
+            "/api/register/shifts" => new[] { new TillShift { Id=12, OperatorId=5, Opening=50000 } },
+            "/api/retail/restock" => Array.Empty<Restock>(),
+            "/api/finance/staff" => new[] { new Assignment(7,"cashier",Capability.Register) },
+            "/api/finance/debts" => Array.Empty<Debt>(),
+            "/api/finance/entries" => Array.Empty<MoneyEntry>(),
             "/api/operations/suppliers" => new[] { new Supplier { Id=1,Name="ABC",Contact="test" } },
             "/api/operations/stock" => new[] { new StockChoice(1,"Test",1,"Books",20,null) },
             "/api/operations/receipts" => Array.Empty<ReceiptRow>(),
@@ -342,6 +348,33 @@ internal sealed class Program : HttpMessageHandler
                     ((ComboBox)ops.FindName("Books")).Items.Count != 1) throw new Exception("Operations permissions");
                 ops.Close();
             }
+            foreach (bool admin in new[]{false,true})
+            {
+                var till=new RetailWindow(shop,admin) { Opacity=0,ShowInTaskbar=false,ShowActivated=false };
+                till.Show();
+                for(int spin=0;spin<150 && !((DockPanel)till.FindName("Body")).IsEnabled;spin++)
+                {
+                    till.Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
+                    Thread.Sleep(10);
+                }
+                if (((TabItem)till.FindName("MoneyTab")).Visibility==Visibility.Visible != admin ||
+                    ((TabItem)till.FindName("AccessTab")).Visibility==Visibility.Visible != admin ||
+                    ((ListBox)till.FindName("Shifts")).Items.Count!=1 ||
+                    !((Button)till.FindName("Pay")).IsEnabled) throw new Exception("Register role");
+                till.Close();
+            }
+            if (IsbnCode.Normalize("0-306-40615-2")!="9780306406157" ||
+                IsbnCode.Normalize("9780306406158")!=null || IsbnCode.Normalize("080442957X")!="9780804429573")
+                throw new Exception("ISBN check");
+            string sheetPath=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".xlsx");
+            try
+            {
+                var rows=new List<ImportRow> { new("0306406152","Đường về","Tác giả",1,20000,8,15000) };
+                BookSheet.Write(sheetPath,rows);
+                if (!BookSheet.Read(sheetPath).SequenceEqual(rows)) throw new Exception("Workbook changed data");
+            }
+            finally { File.Delete(sheetPath); }
+            Console.WriteLine("PASS retail roles, ISBN check digits and workbook round trip");
             var testBill = new Bill(1, DateTime.UtcNow, "Độc giả", "COD", 0, 0, 500000, 10000,
                 Enumerable.Range(1, 50).Select(i => new BillLine(i, "Đường về", 1, 10000, 0, 0)).ToList());
             var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pdf");

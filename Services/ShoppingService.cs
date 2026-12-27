@@ -5,7 +5,7 @@ using Libero.Shared.DTOs;
 
 namespace Libero.Services;
 
-public sealed class ShoppingService(HttpClient http)
+public sealed partial class ShoppingService(HttpClient http)
 {
     public Task<Bill> Invoice(int id) => Read<Bill>($"api/commerce/orders/{id}/bill");
     public Task<List<Supplier>> Suppliers() => Read<List<Supplier>>("api/operations/suppliers");
@@ -94,6 +94,7 @@ public sealed class ShoppingService(HttpClient http)
     public static string Error(Exception error) => error switch
     {
         HttpRequestException { StatusCode: HttpStatusCode.Conflict } => error.Message,
+        HttpRequestException { StatusCode: HttpStatusCode.Forbidden } => "Bạn chưa được cấp quyền sử dụng chức năng này.",
         HttpRequestException { StatusCode: HttpStatusCode.BadRequest } => "Vui lòng kiểm tra lại thông tin đã nhập.",
         HttpRequestException { StatusCode: HttpStatusCode.NotFound } => "Sách hoặc đơn hàng không còn khả dụng.",
         HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } => "Phiên đã hết hạn. Vui lòng đăng nhập lại.",
