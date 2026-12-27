@@ -8,7 +8,8 @@ case "$sha" in *[!a-f0-9]*) exit 64 ;; esac
 cd /srv/libero
 exec 9>.git/deploy.lock
 flock -n 9 || exit 75
-test -z "$(git status --porcelain)" || { echo 'Dirty checkout' >&2; exit 1; }
+changes=$(git status --porcelain)
+test -z "$changes" || { echo 'Dirty checkout' >&2; exit 1; }
 git fetch --no-tags origin refs/heads/huong
 test "$(git rev-parse FETCH_HEAD)" = "$sha" || { echo 'Stale revision' >&2; exit 1; }
 previous=$(git rev-parse HEAD)
@@ -19,7 +20,12 @@ stack() {
 }
 # Automated delivery is for an already bootstrapped installation.
 stack exec -T backup sh /ops/backup.sh now
-printf '%s\n' "$previous" > .git/previous-release
+if [ "$previous" != "$sha" ]; then
+    printf '%s\n' "$previous" > .git/previous-release
+fi
+# Allow read-only container users to read tracked scripts and build inputs.
+umask 022
 git checkout --detach "$sha"
+umask 077
 sh ops/deploy.sh
 printf '%s\n' "$sha" > .git/active-release
