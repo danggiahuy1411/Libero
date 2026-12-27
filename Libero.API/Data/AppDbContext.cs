@@ -1,4 +1,5 @@
 using Libero.Shared.Models;
+using Libero.Shared.DTOs;
 using Microsoft.EntityFrameworkCore;
 
 namespace Libero.API.Data
@@ -11,6 +12,8 @@ namespace Libero.API.Data
         }
         public DbSet<Libero.Shared.DTOs.Promotion> Promotions => Set<Libero.Shared.DTOs.Promotion>();
         public DbSet<Libero.Shared.DTOs.Supplier> Suppliers => Set<Libero.Shared.DTOs.Supplier>();
+        public DbSet<TillShift> Shifts => Set<TillShift>();
+        public DbSet<MoneyEntry> Money => Set<MoneyEntry>();
         public DbSet<Receipt> Receipts => Set<Receipt>();
         public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
         public DbSet<Favorite> Favorites => Set<Favorite>();
@@ -40,6 +43,14 @@ namespace Libero.API.Data
             modelBuilder.Entity<BookReview>().HasIndex(r => new { r.BookId, r.Hidden, r.Id });
             modelBuilder.Entity<OrderDetail>().HasIndex(d => new { d.BookId, d.OrderId });
             modelBuilder.Entity<OrderEvent>().HasIndex(e => new { e.Status, e.CreatedAt, e.OrderId });
+            modelBuilder.Entity<Book>().HasIndex(b => b.Isbn).IsUnique();
+            modelBuilder.Entity<User>().Property(u => u.Rights).HasDefaultValue(Capability.Legacy).HasSentinel(Capability.Legacy);
+            modelBuilder.Entity<TillShift>().HasIndex(s => s.OperatorId).IsUnique().HasFilter("\"Closed\" IS NULL");
+            modelBuilder.Entity<Order>().HasIndex(o => o.CounterToken).IsUnique();
+            modelBuilder.Entity<Order>().HasOne<TillShift>().WithMany().HasForeignKey(o => o.ShiftId);
+            modelBuilder.Entity<MoneyEntry>().HasIndex(m => m.Token).IsUnique();
+            modelBuilder.Entity<MoneyEntry>().HasOne<Receipt>().WithMany().HasForeignKey(m => m.ReceiptId);
+            modelBuilder.Entity<MoneyEntry>().HasIndex(m => m.CreatedAt);
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<User>().HasIndex(u => u.VerifiedEmail).IsUnique();

@@ -39,9 +39,11 @@ public sealed class WarehouseController(AppDbContext db) : ControllerBase
         .Select(b => new WarehouseBook(b.Id, b.Title, b.Author, b.Publisher, b.CategoryId, b.Category.CategoryName,
             b.Price, b.ImageUrl, b.Description, b.StockQuantity, b.IsActive, b.Revision)).ToListAsync(ct);
 
+    [StaffAccess(Capability.Catalog)]
     [HttpPost("books")]
     public Task<IActionResult> Create(BookEdit body, CancellationToken ct) => Save(null, body, ct);
 
+    [StaffAccess(Capability.Catalog)]
     [HttpPut("books/{id:int}")]
     public Task<IActionResult> Edit(int id, BookEdit body, CancellationToken ct) => Save(id, body, ct);
 
@@ -72,6 +74,7 @@ public sealed class WarehouseController(AppDbContext db) : ControllerBase
         return Ok(book.Id);
     }
 
+    [StaffAccess(Capability.Inventory)]
     [HttpPost("books/{id:int}/stock")]
     public async Task<IActionResult> Adjust(int id, StockChange change, CancellationToken ct)
     {
@@ -89,6 +92,7 @@ public sealed class WarehouseController(AppDbContext db) : ControllerBase
         return NoContent();
     }
 
+    [StaffAccess(Capability.Inventory)]
     [HttpGet("movements")]
     public Task<List<Movement>> Movements([FromQuery] int? bookId, CancellationToken ct) =>
         db.InventoryLogs.Where(m => bookId == null || m.BookID == bookId)

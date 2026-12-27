@@ -9,11 +9,13 @@ namespace Libero.Shared.Models
     {
         [Key]
         public int Id { get; set; }
-        [Required]
-        public int CustomerId { get; set; }
+        public Guid? CounterToken { get; set; }
+        public int? ShiftId { get; set; }
+        public decimal? CashTendered { get; set; }
+        public int? CustomerId { get; set; }
 
         [ForeignKey(nameof(CustomerId))]
-        public virtual User Customer { get; set; } = null!;
+        public virtual User? Customer { get; set; }
 
         public int? ProcessedByStaffId { get; set; }
 

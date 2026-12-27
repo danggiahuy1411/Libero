@@ -25,9 +25,9 @@ public sealed class PaymentExpiry(IServiceScopeFactory scopes, ILogger<PaymentEx
                     if (await expired.Where(o => o.Id == order.Id)
                         .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, "Cancelled"), ct) == 0) continue;
                     if (!await db.Restore(order.Id, null, ct)) throw new InvalidOperationException("Cannot release stock");
-                    db.OrderEvents.Add(new OrderEvent { ActorId = order.CustomerId, OrderId = order.Id,
+                    db.OrderEvents.Add(new OrderEvent { ActorId = order.CustomerId!.Value, OrderId = order.Id,
                         Status = "Cancelled", Reason = "Hệ thống tự hủy do hết hạn thanh toán VNPAY." });
-                    db.Notify(order.CustomerId,"order",$"Đã hủy đơn #{order.Id}","Đã hết hạn thanh toán VNPAY.");
+                    db.Notify(order.CustomerId!.Value,"order",$"Đã hủy đơn #{order.Id}","Đã hết hạn thanh toán VNPAY.");
                     await db.SaveChangesAsync(ct);
                     await tx.CommitAsync(ct);
                     db.ChangeTracker.Clear();
