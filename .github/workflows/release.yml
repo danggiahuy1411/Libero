@@ -1,0 +1,88 @@
+name: Libero delivery
+on:
+  push:
+    branches: [huong]
+  pull_request:
+    branches: [huong]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: ./release-tests.ps1
+        shell: pwsh
+      - run: ./public-tests.ps1
+        shell: pwsh
+
+  client:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build Libero.slnx -c Release
+      - run: dotnet run --project tests/WpfSmoke -c Release --no-build
+      - run: ./package.ps1
+      - run: ./installer.ps1
+      - run: ./installer-tests.ps1
+      - name: Build previous client from the 1.4.0 commit
+        shell: pwsh
+        run: |
+          $base = Join-Path $env:RUNNER_TEMP previous
+          git worktree add --detach $base b2cb7845fcee2f4b628b52a54a7243b094500f30
+          if ($LASTEXITCODE) { throw 'Baseline checkout failed' }
+          & "$base/package.ps1" -Version 1.4.0
+          & "$base/installer.ps1" -Version 1.4.0
+      - name: Install, remove, upgrade and reject downgrade
+        run: ./tests/installer-lifecycle.ps1 -Previous "$env:RUNNER_TEMP/previous/out/Libero-1.4.0-x64.msi"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: installer-diagnostics
+          path: obj/*.log
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: Libero-1.5.0-unsigned-${{ github.sha }}
+          path: |
+            out/Libero-1.5.0-x64.msi*
+            out/Libero-1.5.0-win-x64-standalone.zip*
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    needs: [server, client]
+    if: github.ref == 'refs/heads/huong' && github.event_name == 'workflow_dispatch' && vars.LIBERO_DEPLOY == 'enabled'
+    runs-on: ubuntu-24.04
+    environment: production
+    concurrency: libero-production
+    timeout-minutes: 20
+    steps:
+      - name: Deploy tested commit via restricted SSH command
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && -n "$KEY" && -n "$KNOWN" ]]
+          work=$(mktemp -d)
+          trap 'rm -f "$work/key" "$work/hosts"' EXIT
+          umask 077
+          printf '%s\n' "$KEY" > "$work/key"
+          printf '%s\n' "$KNOWN" > "$work/hosts"
+          ssh -i "$work/key" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/hosts" -o ConnectTimeout=15 "libero@$HOST" "deploy $GITHUB_SHA"
