@@ -73,11 +73,15 @@ public sealed class CommerceController(AppDbContext db) : ControllerBase
     {
         var actor = Actor;
         bool own = User.IsInRole("Customer");
-        var bill = await db.Orders.Where(o => o.Id == id && (!own || o.CustomerId == actor) && o.Status == "Completed")
+        var counterOnly=User.IsInRole("Staff") && !await db.Users.AnyAsync(u=>u.Id==actor &&
+            (u.Rights & Capability.Orders)!=0,ct);
+        var bill = await db.Orders.Where(o => o.Id == id && (!own || o.CustomerId == actor) && o.Status == "Completed" &&
+            (!counterOnly || o.ProcessedByStaffId==actor && o.ShiftId!=null))
             .Select(o => new Bill(o.Id,o.OrderDate,o.ReceiverName ?? "",o.PaymentMethod,o.ShippingFee,o.Discount,
                 o.TotalPrice,o.CaseState == "Refunded" ? o.TotalPrice : o.CaseState == "PartialRefund" ? o.RefundAmount : 0,
                 o.OrderDetails.OrderBy(d => d.BookId).Select(d =>
-                    new BillLine(d.BookId,d.BookTitle,d.Quantity,d.UnitPrice,d.AllocatedDiscount,d.Requested)).ToList()))
+                    new BillLine(d.BookId,d.BookTitle,d.Quantity,d.UnitPrice,d.AllocatedDiscount,d.Requested)).ToList())
+                { CashTendered=o.CashTendered,ShiftId=o.ShiftId })
             .SingleOrDefaultAsync(ct);
         return bill == null ? NotFound() : bill;
     }

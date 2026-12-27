@@ -31,7 +31,10 @@ public record CounterBook(int Id,string? Isbn,string Title,decimal Price,int Sto
 }
 public record SaleRequest(Guid Token,int ShiftId, decimal Cash, [Required,MinLength(1),MaxLength(200)] List<QuoteLine> Items,
     [MaxLength(20)] string? Phone=null);
-public record SaleResult(int Id,decimal Total,decimal Change);
+public record SaleResult(int Id,decimal Total,decimal Change)
+{
+    public override string ToString() => $"Đơn #{Id} · Thu {Total:N0} đ · Trả lại {Change:N0} đ";
+}
 public record MoneyRequest(Guid Token,[Required] string Kind,decimal Amount,[Required,MaxLength(160)] string Note,int? ReceiptId=null);
 public sealed class MoneyEntry
 {
@@ -43,7 +46,9 @@ public sealed class MoneyEntry
     public decimal Amount { get; set; }
     public required string Note { get; set; }
     public int? ReceiptId { get; set; }
-    public override string ToString() => $"{CreatedAt.AddHours(7):dd/MM/yyyy HH:mm} · NV #{ActorId} · {Kind} · {Amount:N0} đ · {Note}";
+    public string Label => Kind switch { "Supplier"=>$"Trả NCC · Phiếu #{ReceiptId}", "Income"=>"Thu khác",
+        "Expense"=>"Chi phí", "Tax"=>"Thuế", _=>Kind };
+    public override string ToString() => $"#{Id} · {CreatedAt.AddHours(7):dd/MM/yyyy HH:mm} · NV #{ActorId} · {Label} · {Amount:N0} đ · {Note}";
 }
 public record Debt(int Id,string Number,string Supplier,decimal Amount,decimal Paid)
 {

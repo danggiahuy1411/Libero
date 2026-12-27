@@ -27,6 +27,7 @@ public partial class RetailWindow : Window
         this.admin=admin;
         To.SelectedDate=DateTime.UtcNow.AddHours(7).Date;
         From.SelectedDate=To.SelectedDate.Value.AddDays(1-To.SelectedDate.Value.Day);
+        foreach (TabItem tab in Tabs.Items) tab.Visibility=Visibility.Collapsed;
         Loaded+=Reload;
     }
 
@@ -93,6 +94,23 @@ public partial class RetailWindow : Window
         await shop.CloseShift(chosen.Id,new ShiftCash(cash,ShiftNote.Text));
         await RefreshShift();
         ShiftNote.Clear();
+    });
+
+    private void ResetSales(object sender,SelectionChangedEventArgs e) => TillOrders.ItemsSource=null;
+
+    private async void ListSales(object sender,RoutedEventArgs e) => await Run(async () =>
+    {
+        if (Shifts.SelectedItem is not TillShift selected) { Message.Text="Chọn một ca."; return; }
+        TillOrders.ItemsSource=await shop.TillSales(selected.Id);
+        TillOrders.SelectedIndex=TillOrders.Items.Count>0?0:-1;
+        if (TillOrders.SelectedIndex<0) Message.Text="Ca chưa có giao dịch.";
+    });
+
+    private async void Reprint(object sender,RoutedEventArgs e) => await Run(async () =>
+    {
+        if (TillOrders.SelectedItem is SaleResult row)
+            new BillWindow(await shop.Invoice(row.Id),false) {Owner=this}.ShowDialog();
+        else Message.Text="Chọn đơn cần in.";
     });
 
     private async void Scan(object sender,KeyEventArgs e)

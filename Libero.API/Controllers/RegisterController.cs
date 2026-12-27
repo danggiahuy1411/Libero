@@ -30,6 +30,9 @@ public sealed class RegisterController(AppDbContext db) : ControllerBase
         if (!Money(cash.Amount)) return BadRequest();
         await using var tx=await db.Database.BeginTransactionAsync(ct);
         await Lock(Actor,ct);
+        if (!await db.Users.AnyAsync(u=>u.Id==Actor && u.IsActive &&
+            (u.Role.RoleName=="Admin" || u.Role.RoleName=="Staff" && (u.Rights & Capability.Register)!=0),ct))
+            return Forbid();
         if (await db.Shifts.AnyAsync(s=>s.OperatorId==Actor && s.Closed==null,ct)) return Conflict("Bạn đang có ca mở.");
         var shift=new TillShift { OperatorId=Actor, Opening=cash.Amount };
         db.Add(shift);
@@ -56,6 +59,15 @@ public sealed class RegisterController(AppDbContext db) : ControllerBase
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return Ok(shift);
+    }
+
+    [HttpGet("{id:int}/sales")]
+    public Task<List<SaleResult>> Sales(int id,CancellationToken ct)
+    {
+        var admin=User.IsInRole("Admin");
+        return db.Orders.Where(o=>o.ShiftId==id && (admin || o.ProcessedByStaffId==Actor))
+            .OrderByDescending(o=>o.Id).Select(o=>new SaleResult(o.Id,o.TotalPrice,(o.CashTendered ?? o.TotalPrice)-o.TotalPrice))
+            .ToListAsync(ct);
     }
 
     [HttpGet("books")]

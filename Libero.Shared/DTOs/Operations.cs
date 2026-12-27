@@ -34,4 +34,8 @@ public record AuditRow(long Id,int ActorId,string Role,string Action,int Status,
 }
 public record BillLine(int Id,string Title,int Qty,decimal Price,decimal Discount,int Requested);
 public record Bill(int Id,DateTime Date,string Buyer,string Method,decimal Shipping,decimal Discount,
-    decimal Total,decimal Refunded,List<BillLine> Lines);
+    decimal Total,decimal Refunded,List<BillLine> Lines)
+{
+    public decimal? CashTendered { get; init; }
+    public int? ShiftId { get; init; }
+}

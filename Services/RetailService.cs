@@ -19,6 +19,7 @@ public sealed partial class ShoppingService
     public Task<List<TillShift>> Shifts() => Read<List<TillShift>>("api/register/shifts");
     public Task<TillShift> OpenShift(ShiftCash cash) => Post<TillShift>("api/register/open",cash);
     public Task<TillShift> CloseShift(int id,ShiftCash cash) => Post<TillShift>($"api/register/{id}/close",cash);
+    public Task<List<SaleResult>> TillSales(int id) => Read<List<SaleResult>>($"api/register/{id}/sales");
     public Task<List<CounterBook>> FindBooks(string q) => Read<List<CounterBook>>($"api/register/books?q={Uri.EscapeDataString(q)}");
     public Task<SaleResult> Sell(SaleRequest request) => Post<SaleResult>("api/register/sell",request);
     public Task<List<Restock>> Restock() => Read<List<Restock>>("api/retail/restock");

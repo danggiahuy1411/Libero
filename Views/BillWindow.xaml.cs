@@ -27,7 +27,7 @@ public partial class BillWindow : Window
             fields.Add(line.Id,field);
             Body.Children.Add(field);
         }
-        foreach (var row in InvoiceWriter.Rows(bill).TakeLast(4)) Label(row);
+        foreach (var row in InvoiceWriter.Rows(bill).Skip(3+2*bill.Lines.Count)) Label(row);
         if (choose) Info.Text="Nhập số cuốn đổi trả từng dòng. Giữ 0 với sách muốn giữ lại. Mỗi đơn gửi một yêu cầu.";
     }
 

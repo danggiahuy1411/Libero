@@ -19,6 +19,8 @@ try {
     if ($LASTEXITCODE) { throw 'Cannot generate 1.2 schema' }
     & ./obj/tools/dotnet-ef migrations script Commerce CatalogSearch --no-build --project Libero.API --startup-project Libero.API -o obj/upgrade12.sql
     if ($LASTEXITCODE) { throw 'Cannot generate upgrade SQL' }
+    & ./obj/tools/dotnet-ef migrations script CatalogSearch Retail --no-build --project Libero.API --startup-project Libero.API -o obj/upgrade13.sql
+    if ($LASTEXITCODE) { throw 'Cannot generate 1.4 SQL' }
 }
 finally { $env:ConnectionStrings__DefaultConnection=$original }
 docker compose exec -T db createdb -U libero $db
@@ -36,13 +38,16 @@ VALUES (101,101,now(),54003,'Test','0900000000','Completed',6000);
 INSERT INTO "OrderDetails" ("OrderId","BookId","Quantity","UnitPrice") VALUES (101,101,1,10001),(101,102,1,50002);
 '@
     Send-Schema (Get-Content obj/upgrade12.sql -Raw)
+    Send-Schema (Get-Content obj/upgrade13.sql -Raw)
+    $rights=Send-Schema 'SELECT "Rights" FROM "Users" WHERE "Id"=101;'
+    if ($rights -ne '15') { throw 'Unexpected privileges on existing users' }
     $actual=Send-Schema @'
 SELECT sum(d."AllocatedDiscount")=6000 AND sum(d."UnitPrice"*d."Quantity"-d."AllocatedDiscount")=max(o."TotalPrice")
 AND count(d."UnitCost")=0 AND count(*)=2
 FROM "OrderDetails" d JOIN "Orders" o ON o."Id"=d."OrderId" WHERE o."Id"=101;
 '@
     if ($actual -ne 't') { throw 'Changed historical totals' }
-    Write-Host 'PASS upgrade 1.2 to 1.3 with legacy discounted order'
+    Write-Host 'PASS upgrade 1.2 via 1.3 to 1.4 with legacy discounted order'
 }
 finally {
     docker compose exec -T db dropdb -U libero $db

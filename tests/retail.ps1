@@ -39,6 +39,8 @@ Assert-Equal (Test-Api POST register/sell 200 $staff $req).id $sale.id
 Assert-Equal (Test-Api GET "books/$($book.id)" 200 $buyer).stockQuantity 2
 Test-Api GET "commerce/orders/$($sale.id)/bill" 404 $buyer
 Assert-Equal (Test-Api GET "commerce/orders/$($sale.id)/bill" 200 $staff).total 80000
+Assert-Equal (Test-Api GET "register/$($shift.id)/sales" 200 $staff).change 20000
+Assert-Equal (Test-Api GET "commerce/orders/$($sale.id)/bill" 200 $staff).cashTendered 100000
 Test-Api GET staff/orders 200 $staff | Out-Null
 $low=Test-Api GET retail/restock 200 $staff | Where-Object id -eq $book.id
 Assert-Equal $low.sold 2
@@ -64,4 +66,19 @@ $day=[datetime]::UtcNow.AddHours(7).ToString('yyyy-MM-dd')
 $result=Test-Api GET "finance/statement?from=$day&to=$day" 200 $admin
 Assert-Equal $result.net 49000
 Assert-Equal $result.settlements 50000
+$adminShift=Test-Api POST register/open 200 $admin @{amount=0}
+$req.shiftId=$adminShift.id
+$req.token=[guid]::NewGuid()
+$pending=@(1..6 | ForEach-Object { Send-Api POST register/sell $admin $req })
+$ids=foreach($task in $pending) {
+    $res=$task.GetAwaiter().GetResult()
+    Assert-Equal ([int]$res.StatusCode) 200
+    ($res.Content.ReadAsStringAsync().Result | ConvertFrom-Json).id
+}
+Assert-Equal @($ids | Sort-Object -Unique).Count 1
+Assert-Equal (Test-Api GET "books/$($book.id)" 200 $buyer).stockQuantity 4
+Test-Api PUT "finance/staff/$staffId" 204 $admin 16
+Test-Api GET "commerce/orders/$($ids[0])/bill" 404 $staff
+Test-Api GET "commerce/orders/$($sale.id)/bill" 200 $staff | Out-Null
+Assert-Equal (Test-Api POST "register/$($adminShift.id)/close" 200 $admin @{amount=80000}).sales 80000
 Write-Host 'PASS retail'
