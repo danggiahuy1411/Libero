@@ -1,6 +1,6 @@
 # Libero
 
-Libero là ứng dụng bán sách trên Windows. Khách hàng có thể tra cứu sách, chuẩn bị giỏ hàng, đặt mua và theo dõi đơn. Nhà sách dùng chung dữ liệu tồn kho với kênh bán hàng. Mỗi lần đặt hoặc hủy đơn đều có lịch sử thay đổi số lượng sách.
+Libero là ứng dụng bán sách trên Windows. Khách hàng có thể tra cứu sách, chuẩn bị giỏ hàng, đặt mua và theo dõi đơn. Quầy thu ngân và cửa hàng trực tuyến cùng sử dụng một kho sách. Nhà sách theo dõi ca bán, nhập hàng, công nợ và kết quả kinh doanh. Mỗi lần đặt hoặc hủy đơn đều có lịch sử thay đổi số lượng sách.
 
 ## Kiến trúc và công nghệ
 
@@ -26,8 +26,8 @@ Lưu email trong hồ sơ rồi chọn xác minh. Mã gồm 6 chữ số, có hi
 | Vai trò | Phạm vi hiện có |
 | --- | --- |
 | Khách hàng | Tra cứu, lưu và đánh giá sách, quản lý giỏ và địa chỉ, đặt hàng, hủy đơn và mua lại |
-| Nhân viên | Theo dõi tổng quan, quản lý sách, nhập xuất và kiểm kê kho, xử lý đơn hàng |
-| Quản trị viên | Quản lý tài khoản, phân loại sách, xem tổng quan và xuất báo cáo kinh doanh |
+| Nhân viên | Theo dõi tổng quan và làm việc theo quyền được cấp về danh mục, kho, mua hàng, đơn hàng, thu ngân và Excel |
+| Quản trị viên | Phân quyền, quản lý danh mục, kiểm soát ca bán, công nợ, thu chi, lãi ròng và báo cáo kinh doanh |
 
 API kiểm tra phiên và vai trò trên từng yêu cầu. Phiên có hiệu lực tối đa hai giờ và kết thúc khi người dùng đăng xuất hoặc API khởi động lại. Đổi mật khẩu làm mất hiệu lực các phiên cũ.
 
@@ -54,6 +54,32 @@ Mỗi 10.000 đ trên tổng tiền sách sau giảm của các đơn đã giao 
 - **Hoàn tiền** theo tiền sách sau ưu đãi, tính theo tỷ lệ số cuốn trả từng dòng và làm tròn xuống đến đồng. Trả cả đơn được hoàn cả phí giao. Admin chuyển tiền qua kênh bên ngoài, nhập mã chứng từ rồi chọn **Đã hoàn tiền** để ghi sổ. Báo cáo, số bán và điểm phản ánh khoản hoàn sau khi ghi sổ.
 - **Phiếu bán hàng** có trong **Dịch vụ → Chi tiết sách · PDF · In** sau khi giao thành công. Khách chỉ xem được đơn của mình. Nhân viên có thể tra theo mã đơn. Phiếu thể hiện từng đầu sách, giảm giá, phí giao và số tiền thực thu sau hoàn. Đây là chứng từ nội bộ, không thay thế hóa đơn thuế.
 - **Đánh giá** cho phép Admin ẩn hoặc hiện lại nhận xét. Nội dung bị ẩn được loại khỏi danh sách công khai và điểm trung bình.
+
+### Bán tại quầy và quản lý ca
+
+Admin mở **Tại quầy → Phân quyền**, chọn nhân viên, đánh dấu chức năng và lưu. Nhân viên mặc định có quyền sửa danh mục, điều chỉnh kho, xử lý đơn và nhập hàng từ nhà cung cấp. Quyền thu ngân và quyền nhập xuất Excel có giá vốn được cấp riêng. API kiểm tra quyền khi thực hiện thao tác. Chọn **Tải lại** để cập nhật các tab sau khi đổi quyền.
+
+1. Tại **Ca bán**, nhập tiền có sẵn trong két và mở ca. Mỗi thu ngân chỉ có một ca mở tại một thời điểm.
+2. Trong **Bán hàng**, đặt con trỏ vào ô tìm sách. Dùng máy quét ở chế độ bàn phím gửi ISBN và Enter. Mỗi lần quét thêm một cuốn. Có thể tìm theo mã nội bộ hoặc tên sách và nhập số lượng thủ công.
+3. Để trống số điện thoại khi bán cho khách lẻ hoặc nhập số điện thoại của tài khoản khách hàng đang hoạt động để liên kết đơn và tích điểm. Nhập tiền khách đưa, kiểm tra tiền thừa và chọn **Thu tiền mặt**. Quầy bán theo giá niêm yết, không tính phí giao. Hệ thống kiểm tra giá và tồn trước khi ghi đơn đã hoàn thành, trừ kho và cộng doanh số ca.
+4. Chọn **Xem và in phiếu** để lưu PDF hoặc in. Muốn in lại, vào **Ca bán**, chọn ca, mở **Đơn của ca** rồi chọn giao dịch. Khi mất kết nối trong lúc thu tiền, kiểm tra danh sách giao dịch trước khi tạo đơn mới.
+5. Đếm két và chốt ca. Tiền phải có bằng tiền đầu ca cộng số tiền bán thực thu tại quầy. Chênh lệch phải có giải trình. Admin có thể chốt thay. Cần đóng ca trước khi thu hồi quyền thu ngân hoặc khóa tài khoản.
+
+### ISBN, bảng tính và dự trữ sách
+
+**Tại quầy → Danh mục** cho phép gán ISBN-10 hoặc ISBN-13 hợp lệ cho sách có sẵn. Hệ thống quy đổi về ISBN-13 và kiểm tra trùng. Một ISBN có thể dùng cho nhiều cuốn cùng đầu sách.
+
+Chọn **Tải mẫu** để lấy bảng Excel gồm ISBN, tên sách, tác giả, mã danh mục, giá bán, tồn kho và giá vốn. Giữ ISBN ở dạng văn bản. Nhập từ 1 đến 1.000 đầu sách mới mỗi lần, không dùng công thức. Giá bán là số nguyên đồng dương. Nếu có tồn đầu kỳ, cần khai giá vốn. **Xem trước** hiển thị lỗi theo dòng. API kiểm tra lại khi xác nhận và chỉ ghi khi toàn bộ bảng hợp lệ. Nhập Excel dùng cho tồn đầu kỳ, không tạo khoản phải trả nhà cung cấp. Sách đã có trong kho được nhập thêm qua phiếu nhập. **Xuất Excel** tải danh mục hiện tại kèm tồn và giá vốn.
+
+**Cần nhập** hiển thị tối đa 200 đầu sách ưu tiên. Hệ thống ước lượng nhu cầu 14 ngày từ số cuốn đã bán trong 30 ngày gần nhất sau khi trừ sách trả, cộng dự trữ 5 cuốn rồi trừ tồn hiện tại. Sách còn tối đa 5 cuốn được đề xuất nhập ít nhất một cuốn. Nhà sách quyết định số lượng thực nhập.
+
+### Thu chi, công nợ và lãi ròng
+
+Admin mở **Tại quầy → Thu chi** để ghi thu khác, chi phí, thuế hoặc khoản đã trả nhà cung cấp. Nhập số tiền dương và nội dung chứng từ. Khi trả nhà cung cấp, chọn đúng phiếu nhập. Mỗi phiếu có thể được thanh toán nhiều lần trong phạm vi dư nợ. Hệ thống ghi sổ các giao dịch đã thực hiện bên ngoài, không tự chuyển tiền và không thay đổi két của ca bán.
+
+Khi nâng cấp, tất cả phiếu nhập cũ chưa có dữ liệu thanh toán được coi là còn nợ toàn bộ. Cần đối chiếu và ghi nhận các khoản đã thanh toán trước khi sử dụng số dư.
+
+Tại **Lãi ròng**, chọn kỳ tối đa 366 ngày theo giờ Việt Nam. Lãi ròng bằng lãi gộp tiền sách cộng phí giao thu của khách và thu khác, trừ chi phí và thuế đã ghi sổ. Thanh toán nhà cung cấp chỉ giảm dư nợ vì giá vốn đã được ghi nhận theo sách bán. Không nhập lại doanh số bán hàng vào thu khác. Khi còn dòng thiếu vốn, hệ thống chưa hiển thị lãi ròng. Cần nhập đủ các khoản như lương, thuê mặt bằng, phí vận chuyển và thuế để kết quả phản ánh hoạt động thực tế.
 
 ### Vận hành nhà sách
 
@@ -196,9 +222,9 @@ Admin tạo danh mục và cấp quyền Staff cho tài khoản đã đăng ký.
 
 ### Cài ứng dụng cho người dùng
 
-Chạy `Libero-1.3.0-x64.msi` bằng tài khoản có quyền cài đặt. Windows Installer đặt ứng dụng trong Program Files và tạo lối tắt Libero trong Start. Gỡ ứng dụng từ Settings → Apps. MSI chỉ cài máy khách. Có thể tạo MSI trên Windows bằng cách chạy `./package.ps1` rồi `./installer.ps1 -Version 1.3.0`. Khi phát hành bản nâng cấp, truyền cùng một giá trị `-Version` cho các bước đóng gói, tạo MSI, kiểm tra và ký. Cập nhật API trước khi cài ứng dụng khách để hiển thị đầy đủ hành trình đơn hàng và xử lý đơn hoàn. Kiểm tra SHA-256 của bộ cài với tệp `.msi.sha256` đi kèm.
+Chạy `Libero-1.4.0-x64.msi` bằng tài khoản có quyền cài đặt. Windows Installer đặt ứng dụng trong Program Files và tạo lối tắt Libero trong Start. Gỡ ứng dụng từ Settings → Apps. MSI chỉ cài máy khách. Có thể tạo MSI trên Windows bằng cách chạy `./package.ps1` rồi `./installer.ps1 -Version 1.4.0`. Khi phát hành bản nâng cấp, truyền cùng một giá trị `-Version` cho các bước đóng gói, tạo MSI, kiểm tra và ký. Cập nhật API trước khi cài ứng dụng khách để hiển thị đầy đủ hành trình đơn hàng và xử lý đơn hoàn. Kiểm tra SHA-256 của bộ cài với tệp `.msi.sha256` đi kèm.
 
-Nếu dùng bản di động, giải nén toàn bộ `Libero-1.3.0-win-x64-standalone.zip` rồi mở `Libero.exe`. Gói đã chứa .NET Desktop Runtime. Để tạo lại gói và mã SHA-256 trong thư mục `out`, chạy `./package.ps1` trên Windows có .NET 10 SDK.
+Nếu dùng bản di động, giải nén toàn bộ `Libero-1.4.0-win-x64-standalone.zip` rồi mở `Libero.exe`. Gói đã chứa .NET Desktop Runtime. Để tạo lại gói và mã SHA-256 trong thư mục `out`, chạy `./package.ps1` trên Windows có .NET 10 SDK.
 
 Mặc định ứng dụng gọi API cùng máy tại `http://localhost:5000`. Để dùng từ máy khác, cấu hình reverse proxy HTTPS trên máy chủ chuyển tiếp tới `127.0.0.1:5000`. Giữ cổng HTTP ở phạm vi máy chủ. Trên máy khách, thay địa chỉ ví dụ bằng tên miền thực rồi mở ứng dụng từ cùng cửa sổ PowerShell.
 
@@ -262,7 +288,7 @@ Cài Windows SDK có SignTool. Sau khi tạo MSI, dùng chứng thư Code Signin
 ./installer-tests.ps1 -Variant signed
 ```
 
-Phát hành tệp `out/Libero-1.3.0-x64-signed.msi` kèm mã SHA-256 sau khi xác minh chữ ký và dấu thời gian. Lệnh `./sign-msi.ps1 -TestOnly` tạo bản `-TEST.msi` bằng chứng thư tạm, không có dấu thời gian và không được Windows tin cậy. Chỉ dùng bản này để kiểm thử.
+Phát hành tệp `out/Libero-1.4.0-x64-signed.msi` kèm mã SHA-256 sau khi xác minh chữ ký và dấu thời gian. Lệnh `./sign-msi.ps1 -TestOnly` tạo bản `-TEST.msi` bằng chứng thư tạm, không có dấu thời gian và không được Windows tin cậy. Chỉ dùng bản này để kiểm thử.
 
 ### Chuẩn bị máy chủ
 
