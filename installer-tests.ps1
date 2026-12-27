@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([string]$Version = '1.4.0', [ValidateSet('unsigned','signed','TEST')][string]$Variant = 'unsigned')
+param([string]$Version = '1.5.0', [ValidateSet('unsigned','signed','TEST')][string]$Variant = 'unsigned')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $suffix = if ($Variant -eq 'unsigned') { '' } else { "-$Variant" }
