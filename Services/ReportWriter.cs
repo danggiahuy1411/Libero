@@ -33,28 +33,58 @@ public static class ReportWriter
     private static string Caption(SalesReport r) =>
         $"{r.From:dd/MM/yyyy} – {r.To:dd/MM/yyyy}   |   Số liệu lúc {r.GeneratedAt.AddHours(7):HH:mm dd/MM/yyyy} (UTC+7)";
 
-    public static void Write(SalesReport report, string path, bool pdf)
+    public static void Write(SalesReport report, string path, bool pdf) =>
+        Write(Tables(report), Caption(report), path, pdf);
+
+    public static void Write(FinanceReport report, string path, bool pdf) =>
+        Write(FinanceTables(report), $"{report.From:dd/MM/yyyy} – {report.To:dd/MM/yyyy}   |   Chốt số liệu {report.GeneratedAt.AddHours(7):HH:mm dd/MM/yyyy} (UTC+7)", path, pdf);
+
+    private static IEnumerable<Table> FinanceTables(FinanceReport r)
+    {
+        var s=r.Statement;
+        var m=s.Margin;
+        yield return new("Kết quả kinh doanh", ["Chỉ tiêu", "Giá trị"], new object[][]
+        {
+            ["Tiền sách sau giảm và hoàn (đ)",m.Sales],["Giá vốn đã biết (đ)",m.Cost],
+            ["Số cuốn thiếu giá vốn",m.MissingUnits],["Doanh số thiếu vốn (đ)",m.MissingSales],
+            ["Phí giao hàng (đ)",s.Freight],["Thu khác (đ)",s.Income],["Chi phí (đ)",s.Expenses],["Thuế (đ)",s.Tax],
+            ["Lãi ròng (đ)",s.Net.HasValue?(object)s.Net.Value:"Chưa đủ giá vốn"],
+            ["Đã trả nhà cung cấp trong kỳ (đ)",s.Settlements],["Dư nợ hiện tại (đ)",r.Debts.Sum(d=>d.Due)]
+        });
+        yield return new("Sổ thu chi",["Nội dung","Ngày","Khoản","Số tiền (đ)","Phiếu nhập"],
+            r.Ledger.Select(l=>new object[] { $"#{l.Id} · {l.Note}",l.At.AddHours(7).ToString("dd/MM/yyyy"),
+                l.Kind switch { "Income"=>"Thu khác","Expense"=>"Chi phí","Tax"=>"Thuế",_=>"Trả NCC" },l.Amount,l.Receipt?.ToString()??"—" }));
+        yield return new("Công nợ hiện tại",["Nhà cung cấp","Phiếu","Tổng (đ)","Đã trả (đ)","Còn nợ (đ)"],
+            r.Debts.Select(d=>new object[]{d.Supplier,d.Number,d.Amount,d.Paid,d.Due}));
+        yield return new("Ca mở trong kỳ",["Ca · Nhân viên · Ngày","Đầu ca","Bán hàng","Đếm két","Lệch"],
+            r.Shifts.Select(c=>new object[] { $"#{c.Id} · NV {c.OperatorId} · {c.Opened.AddHours(7):dd/MM/yyyy}",c.Opening,c.Sales,
+                c.Counted.HasValue?(object)c.Counted.Value:"Đang mở",c.Counted.HasValue?(object)(c.Counted.Value-c.Expected):"—" }));
+        yield return new("Đối soát hiện tại",["Hạng mục","Mã","Dự kiến","Ghi nhận"],
+            r.Issues.Select(c=>new object[] {c.Area,c.Id,c.Expected,c.Actual}));
+    }
+
+    private static void Write(IEnumerable<Table> tables,string caption,string path,bool pdf)
     {
         string temp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!,
             $"{Guid.NewGuid():N}" + (pdf ? ".pdf" : ".xlsx"));
         try
         {
-            if (pdf) Pdf(report, temp);
-            else Excel(report, temp);
+            if (pdf) Pdf(tables,caption,temp);
+            else Excel(tables,caption,temp);
             File.Move(temp, path, true);
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }
 
-    private static void Excel(SalesReport report, string path)
+    private static void Excel(IEnumerable<Table> tables,string caption,string path)
     {
         using var workbook = new XLWorkbook();
-        foreach (var table in Tables(report))
+        foreach (var table in tables)
         {
             var sheet = workbook.AddWorksheet(table.Name);
             int width = table.Columns.Length;
             sheet.Range(1, 1, 1, width).Merge().Value = "LIBERO   /   " + table.Name;
-            sheet.Range(2, 1, 2, width).Merge().Value = Caption(report);
+            sheet.Range(2, 1, 2, width).Merge().Value = caption;
             sheet.Row(1).Style.Font.SetBold().Font.SetFontSize(16);
             sheet.Row(1).Height = 28;
             for (int i = 0; i < width; i++)
@@ -88,13 +118,13 @@ public static class ReportWriter
         workbook.SaveAs(path);
     }
 
-    private static void Pdf(SalesReport report, string path)
+    private static void Pdf(IEnumerable<Table> tables,string caption,string path)
     {
         using var document = new PdfDocument();
         var title = new XFont("Segoe UI", 17, XFontStyleEx.Bold);
         var normal = new XFont("Segoe UI", 10);
         var ink = new XSolidBrush(XColor.FromArgb(71, 49, 35));
-        foreach (var table in Tables(report))
+        foreach (var table in tables)
         {
             var rows = table.Rows.ToList();
             if (rows.Count == 0) rows.Add(["Không phát sinh"]);
@@ -105,7 +135,7 @@ public static class ReportWriter
                 page.Orientation = PdfSharp.PageOrientation.Landscape;
                 using var g = XGraphics.FromPdfPage(page);
                 g.DrawString("LIBERO   /   " + table.Name, title, ink, 32, 36);
-                g.DrawString(Caption(report), normal, ink, 32, 58);
+                g.DrawString(caption, normal, ink, 32, 58);
                 g.DrawString($"Trang {document.PageCount}", normal, ink, 748, 36);
                 double first = table.Columns.Length > 4 ? 233 : 345;
                 double rest = (776 - first) / (table.Columns.Length - 1);

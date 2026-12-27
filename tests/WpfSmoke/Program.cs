@@ -58,6 +58,8 @@ internal sealed class Program : HttpMessageHandler
             "/api/commerce/offers" => Array.Empty<Promotion>(),
             "/api/commerce/reviews" => Array.Empty<Moderation>(),
             "/api/orders/quote" => new Pricing(24000,0,0,123,"Bạc"),
+            "/api/admin/members" => new[] { new MemberRow(1,"user","Minh","0900000000",null,true,Guid.NewGuid()) },
+            "/api/admin/members/1/history" => new MemberHistory(1,40000,4,[new MemberPurchase(7,DateTime.UtcNow,"Cash","Completed",40000,0)]),
             "/api/retail/access" => new Assignment(5,"staff",Capability.All),
             "/api/register/shifts" => new[] { new TillShift { Id=12, OperatorId=5, Opening=50000 } },
             "/api/retail/restock" => Array.Empty<Restock>(),
@@ -361,6 +363,20 @@ internal sealed class Program : HttpMessageHandler
                     ((TabItem)till.FindName("AccessTab")).Visibility==Visibility.Visible != admin ||
                     ((ListBox)till.FindName("Shifts")).Items.Count!=1 ||
                     !((Button)till.FindName("Pay")).IsEnabled) throw new Exception("Register role");
+                if (((TabItem)till.FindName("MembersTab")).Visibility==Visibility.Visible != admin)
+                    throw new Exception("Member role");
+                if (admin)
+                {
+                    ((TabControl)till.FindName("Tabs")).SelectedItem=till.FindName("MembersTab");
+                    ((ListBox)till.FindName("Members")).SelectedIndex=0;
+                    for (int i=0; i<150 && ((ListBox)till.FindName("MemberOrders")).Items.Count==0;i++)
+                    {
+                        till.Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
+                        Thread.Sleep(10);
+                    }
+                    if (((ListBox)till.FindName("MemberOrders")).Items.Count!=1 ||
+                        !((TextBlock)till.FindName("MemberStats")).Text.Contains("4 điểm")) throw new Exception("Member history");
+                }
                 till.Close();
             }
             if (IsbnCode.Normalize("0-306-40615-2")!="9780306406157" ||
@@ -375,6 +391,23 @@ internal sealed class Program : HttpMessageHandler
             }
             finally { File.Delete(sheetPath); }
             Console.WriteLine("PASS retail roles, ISBN check digits and workbook round trip");
+            var finance=new FinanceReport(date,date,DateTime.UtcNow,
+                new IncomeStatement(new Margin(120000,40000,0,0),0,0,20000,5000,10000),
+                [new LedgerLine(1,DateTime.UtcNow,"Tax",5000,"Thuế",null)], [new Debt(1,"A01","Vendor",40000,10000)],
+                [new TillShift { Id=1,Opening=0,Sales=120000,Counted=120000 }],[]);
+            var financePath=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+            try
+            {
+                ReportWriter.Write(finance,financePath+".xlsx",false);
+                ReportWriter.Write(finance,financePath+".pdf",true);
+                using var excel=new ClosedXML.Excel.XLWorkbook(financePath+".xlsx");
+                using var pdf=PdfSharp.Pdf.IO.PdfReader.Open(financePath+".pdf",PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+                if (excel.Worksheets.Count!=5 || excel.Worksheet(1).Cell("B13").GetValue<decimal>()!=55000 ||
+                    excel.Worksheet(1).Cell("B15").GetValue<decimal>()!=30000 || pdf.PageCount!=5)
+                    throw new Exception("Finance exports");
+                Console.WriteLine("PASS member lookup and financial statements in XLSX and PDF");
+            }
+            finally { File.Delete(financePath+".xlsx"); File.Delete(financePath+".pdf"); }
             var testBill = new Bill(1, DateTime.UtcNow, "Độc giả", "COD", 0, 0, 500000, 10000,
                 Enumerable.Range(1, 50).Select(i => new BillLine(i, "Đường về", 1, 10000, 0, 0)).ToList());
             var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pdf");

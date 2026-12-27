@@ -13,6 +13,16 @@ public sealed partial class ShoppingService
         return await response.Content.ReadFromJsonAsync<T>() ?? throw new HttpRequestException();
     }
 
+    public Task<MemberMatch> Match(string phone) => Post<MemberMatch>("api/register/member",phone);
+    public Task<List<MemberRow>> Members(string q,int? before) =>
+        Read<List<MemberRow>>($"api/admin/members?q={Uri.EscapeDataString(q)}&before={before}");
+    public Task<MemberHistory> History(int id,int? before=null) =>
+        Read<MemberHistory>($"api/admin/members/{id}/history?before={before}");
+    public Task EditMember(int id,MemberEdit value) => Send(HttpMethod.Put,$"api/admin/members/{id}",value);
+    public Task ChangeMember(MemberRow member) => Send(HttpMethod.Put,$"api/users/{member.Id}/access",
+        new ChangeAccess("Customer",!member.Active,member.Version));
+    public Task<FinanceReport> Financials(DateTime from,DateTime to) =>
+        Read<FinanceReport>($"api/finance/report?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
     public Task<Assignment> Access() => Read<Assignment>("api/retail/access");
     public Task<List<Assignment>> Operators() => Read<List<Assignment>>("api/finance/staff");
     public Task Grant(int id,Capability rights) => Send(HttpMethod.Put,$"api/finance/staff/{id}",rights);

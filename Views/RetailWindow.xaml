@@ -1,32 +1,44 @@
 <Window x:Class="Libero.Views.RetailWindow" Title="Libero · Tại quầy"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="1020" Height="710" MinWidth="850" MinHeight="580"
- WindowStartupLocation="CenterOwner" Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
- <DockPanel Margin="22" Name="Body">
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="1140" Height="750" MinWidth="950" MinHeight="620" PreviewKeyDown="Shortcut"
+ WindowStartupLocation="CenterOwner" Background="{DynamicResource BackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
+ <Window.Resources>
+  <Style x:Key="PanelCard" TargetType="Border">
+   <Setter Property="CornerRadius" Value="10"/>
+   <Setter Property="Padding" Value="14"/>
+   <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+   <Setter Property="BorderThickness" Value="1"/>
+  </Style>
+ </Window.Resources>
+ <Border Background="{DynamicResource BackgroundBrush}">
+ <DockPanel Margin="16" Name="Body">
   <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
    <Button DockPanel.Dock="Right" Click="Reload" Content="Tải lại"/>
    <TextBlock Text="Tại quầy" FontFamily="Georgia" FontWeight="Bold" FontSize="26" Margin="0,0,24,0"/>
    <TextBlock Name="ShiftLabel" VerticalAlignment="Center" TextWrapping="Wrap"/>
   </DockPanel>
   <TextBlock Name="Message" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" FontWeight="SemiBold"/>
-  <TabControl Name="Tabs">
+  <TabControl Name="Tabs" ItemContainerStyle="{StaticResource WorkspaceTab}" Background="{DynamicResource SurfaceBrush}">
    <TabItem Header="Bán hàng" Name="SaleTab">
     <DockPanel Margin="12">
      <StackPanel DockPanel.Dock="Top">
-      <TextBlock Text="Quét ISBN rồi nhấn Enter, hoặc tìm theo mã và tên sách"/>
+      <TextBlock Text="F2  Tìm hoặc quét ISBN    ·    F4  Số lượng    ·    F6  Tiền khách đưa    ·    F9  Thanh toán    ·    F5  Tải lại" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6"/>
       <DockPanel Margin="0,6,0,10">
        <Button DockPanel.Dock="Right" Content="Tìm sách" Click="Search" Margin="12,0,0,0"/>
        <TextBox Name="Query" KeyDown="Scan" MaxLength="200"/>
       </DockPanel>
       <DockPanel>
        <Button DockPanel.Dock="Right" Content="Thêm" Click="Add"/>
-       <TextBox DockPanel.Dock="Right" Name="Qty" Text="1" Width="58" Margin="8,0" ToolTip="Số lượng"/>
+       <TextBox DockPanel.Dock="Right" KeyDown="AddOnEnter" Name="Qty" Text="1" Width="58" Margin="8,0" ToolTip="Số lượng"/>
        <TextBlock DockPanel.Dock="Right" Text="Số lượng" VerticalAlignment="Center" Margin="12,0,0,0"/>
        <ComboBox Name="Books"/>
       </DockPanel>
      </StackPanel>
      <StackPanel DockPanel.Dock="Bottom">
       <DockPanel>
+       <Button DockPanel.Dock="Right" Click="Adjust" Tag="1" Content="+1" ToolTip="Tăng một cuốn"/>
+       <Button DockPanel.Dock="Right" Click="Adjust" Tag="-1" Content="−1" Margin="6,0" ToolTip="Giảm một cuốn"/>
        <Button DockPanel.Dock="Right" Content="Bỏ dòng" Click="Remove" Style="{StaticResource MaterialDesignFlatButton}"/>
        <TextBlock Name="Total" FontSize="22" FontWeight="Bold" Text="Tổng tiền 0 đ"/>
       </DockPanel>
@@ -36,11 +48,35 @@
        <TextBlock Name="ChangeDue" FontWeight="SemiBold" VerticalAlignment="Center"/>
       </WrapPanel>
       <WrapPanel Margin="0,12,0,0">
-       <Button Name="Pay" Content="Thu tiền mặt" Click="Sell"/>
+       <Button Name="Pay" Content="Thu tiền mặt · F9" Click="Sell"/>
        <Button Name="Print" Content="Xem và in phiếu" IsEnabled="False" Margin="12,0" Click="Bill" Style="{StaticResource AppOutlinedButtonStyle}"/>
       </WrapPanel>
      </StackPanel>
-     <ListBox Name="Basket" Margin="0,12"/>
+     <Grid Margin="0,12">
+     <ListBox Name="Basket" KeyDown="CartKey" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+      <ListBox.ItemTemplate>
+       <DataTemplate>
+        <DockPanel Margin="6,8">
+         <TextBlock DockPanel.Dock="Right" Text="{Binding Subtotal,StringFormat='{}{0:N0} đ'}" FontWeight="Bold" FontSize="16" Width="160" TextAlignment="Right"/>
+         <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" Width="180" TextAlignment="Right"/>
+         <TextBlock Text="{Binding Book.Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="15"/>
+        </DockPanel>
+       </DataTemplate>
+      </ListBox.ItemTemplate>
+     </ListBox>
+     <TextBlock Text="Quét ISBN và nhấn Enter để bắt đầu đơn mới" IsHitTestVisible="False"
+        HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}">
+      <TextBlock.Style>
+       <Style TargetType="TextBlock">
+        <Style.Triggers>
+         <DataTrigger Binding="{Binding HasItems, ElementName=Basket}" Value="True">
+          <Setter Property="Visibility" Value="Collapsed"/>
+         </DataTrigger>
+        </Style.Triggers>
+       </Style>
+      </TextBlock.Style>
+     </TextBlock>
+     </Grid>
     </DockPanel>
    </TabItem>
    <TabItem Header="Ca bán" Name="ShiftTab">
@@ -118,15 +154,72 @@
      <ListBox Name="Entries"/>
     </DockPanel>
    </TabItem>
-   <TabItem Header="Lãi ròng" Name="ProfitTab">
-    <StackPanel Margin="14">
+   <TabItem Header="Tài chính" Name="ProfitTab">
+    <DockPanel Margin="14">
+     <StackPanel DockPanel.Dock="Top">
      <WrapPanel>
       <DatePicker Width="180" Name="From"/><DatePicker Width="180" Name="To" Margin="10,0"/>
       <Button Content="Xem báo cáo" Click="Report"/>
+      <Button Name="ExcelReport" Content="Excel" Margin="10,0" IsEnabled="False" Click="SaveReport"/>
+      <Button Name="PdfReport" Content="PDF" IsEnabled="False" Click="SaveReport"/>
      </WrapPanel>
-     <TextBlock Name="Statement" TextWrapping="Wrap" FontSize="17" LineHeight="32" Margin="0,24"/>
+     <Border Style="{StaticResource PanelCard}" Margin="0,14">
+      <TextBlock Name="Statement" TextWrapping="Wrap" FontSize="16" LineHeight="28"/>
+     </Border>
      <TextBlock Text="Chi trả nhà cung cấp làm giảm công nợ. Giá vốn đã tính khi bán. Cần ghi đủ chi phí và thuế trong kỳ." TextWrapping="Wrap"/>
-    </StackPanel>
+     <TextBlock Name="Checks" Text="Đối soát toàn hệ thống tại thời điểm lập báo cáo" Margin="0,14,0,6" FontWeight="Bold"/>
+     </StackPanel>
+     <ListBox Name="Issues"/>
+    </DockPanel>
+   </TabItem>
+   <TabItem Header="Khách hàng" Name="MembersTab">
+    <Grid Margin="12">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+     <Border Style="{StaticResource PanelCard}" Margin="0,0,10,0">
+      <DockPanel>
+       <StackPanel DockPanel.Dock="Top">
+        <TextBlock Text="Tìm tên, mã, SĐT hoặc email" FontWeight="SemiBold"/>
+        <DockPanel Margin="0,6,0,10">
+         <Button DockPanel.Dock="Right" Click="SearchMembers" Content="Tìm"/>
+         <TextBox Name="MemberQuery" KeyDown="MemberKey" Margin="0,0,10,0" MaxLength="120"/>
+        </DockPanel>
+       </StackPanel>
+       <Button DockPanel.Dock="Bottom" Content="Tải thêm khách" Name="MoreMembers" Click="SearchMembers" Style="{StaticResource MaterialDesignFlatButton}"/>
+       <ListBox Name="Members" SelectionChanged="MemberSelected" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.ItemTemplate><DataTemplate>
+         <StackPanel Margin="4,6">
+          <TextBlock Text="{Binding Name}" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Foreground="{DynamicResource TextMutedBrush}"><Run Text="{Binding Username,Mode=OneWay}"/> · <Run Text="{Binding Phone,Mode=OneWay}"/></TextBlock>
+         </StackPanel>
+        </DataTemplate></ListBox.ItemTemplate>
+       </ListBox>
+      </DockPanel>
+     </Border>
+     <Border Grid.Column="1" Style="{StaticResource PanelCard}">
+      <DockPanel Name="Profile" IsEnabled="False">
+       <StackPanel DockPanel.Dock="Top">
+        <TextBlock Name="MemberLabel" FontFamily="Georgia" FontSize="19" FontWeight="Bold" Text="Chọn khách hàng"/>
+        <TextBlock Name="MemberEmail" Margin="0,6" TextWrapping="Wrap"/>
+        <WrapPanel>
+         <StackPanel Width="220"><TextBlock Text="Họ tên"/><TextBox Name="MemberName" MaxLength="100"/></StackPanel>
+         <StackPanel Width="160" Margin="14,0"><TextBlock Text="Số điện thoại"/><TextBox Name="MemberPhone" MaxLength="16"/></StackPanel>
+        </WrapPanel>
+        <WrapPanel Margin="0,10">
+         <Button Content="Lưu liên hệ" Click="SaveMember"/>
+         <Button Name="LockMember" Click="ToggleMember" Margin="10,0" Style="{StaticResource AppOutlinedButtonStyle}"/>
+        </WrapPanel>
+        <TextBlock Name="MemberStats" Margin="0,8" FontWeight="Bold" TextWrapping="Wrap"/>
+       </StackPanel>
+       <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+        <Button Content="Xem phiếu đã giao" Click="MemberBill"/>
+        <Button Content="Tải thêm đơn" Name="OlderOrders" Click="LoadHistory" Style="{StaticResource MaterialDesignFlatButton}"/>
+       </WrapPanel>
+       <ListBox Name="MemberOrders" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,5"/></DataTemplate></ListBox.ItemTemplate>
+       </ListBox>
+      </DockPanel>
+     </Border>
+    </Grid>
    </TabItem>
    <TabItem Header="Phân quyền" Name="AccessTab">
     <StackPanel Margin="14">
@@ -145,4 +238,5 @@
    </TabItem>
   </TabControl>
  </DockPanel>
+ </Border>
 </Window>

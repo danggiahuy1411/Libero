@@ -28,6 +28,8 @@ public partial class RetailWindow : Window
         To.SelectedDate=DateTime.UtcNow.AddHours(7).Date;
         From.SelectedDate=To.SelectedDate.Value.AddDays(1-To.SelectedDate.Value.Day);
         foreach (TabItem tab in Tabs.Items) tab.Visibility=Visibility.Collapsed;
+        From.SelectedDateChanged+=(_,_)=>InvalidateReport();
+        To.SelectedDateChanged+=(_,_)=>InvalidateReport();
         Loaded+=Reload;
     }
 
@@ -54,7 +56,7 @@ public partial class RetailWindow : Window
         CatalogTab.Visibility=Show(Capability.Catalog|Capability.Spreadsheet);
         Mapping.Visibility=Show(Capability.Catalog);
         Sheet.Visibility=Show(Capability.Spreadsheet);
-        AccessTab.Visibility=ProfitTab.Visibility=MoneyTab.Visibility=admin ? Visibility.Visible : Visibility.Collapsed;
+        MembersTab.Visibility=AccessTab.Visibility=ProfitTab.Visibility=MoneyTab.Visibility=admin ? Visibility.Visible : Visibility.Collapsed;
         var visible=Tabs.Items.OfType<TabItem>().Where(t=>t.Visibility==Visibility.Visible).ToList();
         if (Tabs.SelectedItem is not TabItem tab || !visible.Contains(tab)) Tabs.SelectedItem=visible.FirstOrDefault();
         if (visible.Count==0) Message.Text="Chưa được cấp quyền tại quầy.";
@@ -62,8 +64,10 @@ public partial class RetailWindow : Window
         if (RestockTab.Visibility==Visibility.Visible) Low.ItemsSource=await shop.Restock();
         if (admin)
         {
+            InvalidateReport();
             Staff.ItemsSource=await shop.Operators();
             await Ledger();
+            await LoadMembers(false);
         }
     });
 
@@ -113,13 +117,62 @@ public partial class RetailWindow : Window
         else Message.Text="Chọn đơn cần in.";
     });
 
+    private void Shortcut(object sender,KeyEventArgs e)
+    {
+        if (!Body.IsEnabled || e.IsRepeat || Keyboard.Modifiers!=ModifierKeys.None) return;
+        if (e.Key==Key.F5) { e.Handled=true; Reload(sender,e); return; }
+        if (Tabs.SelectedItem!=SaleTab) return;
+        switch (e.Key)
+        {
+            case Key.F2: Query.Focus(); Query.SelectAll(); break;
+            case Key.F4: Qty.Focus(); Qty.SelectAll(); break;
+            case Key.F6: Cash.Focus(); Cash.SelectAll(); break;
+            case Key.F9 when Pay.IsEnabled: Sell(sender,e); break;
+            default: return;
+        }
+        e.Handled=true;
+    }
+
+    private void AddOnEnter(object sender,KeyEventArgs e)
+    {
+        if (e.Key==Key.Enter) { Add(sender,e); e.Handled=true; }
+    }
+
+    private void Adjust(object sender,RoutedEventArgs e) => AdjustBy(int.Parse((string)((Button)sender).Tag));
+    private void AdjustBy(int change)
+    {
+        int index=Basket.SelectedIndex;
+        if (index<0) { Message.Text="Chọn dòng cần điều chỉnh."; return; }
+        var row=cart.Values.ElementAt(index);
+        if (row.Qty+change<1) Remove(this,new RoutedEventArgs());
+        else Insert(row.Book,change);
+    }
+
+    private void CartKey(object sender,KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.Delete: Remove(sender,e); break;
+            case Key.Add or Key.OemPlus: AdjustBy(1); break;
+            case Key.Subtract or Key.OemMinus: AdjustBy(-1); break;
+            default: return;
+        }
+        e.Handled=true;
+    }
+
     private async void Scan(object sender,KeyEventArgs e)
     {
         if (e.Key!=Key.Enter) return;
         e.Handled=true;
         await Run(async () =>
         {
-            if (IsbnCode.Normalize(Query.Text)==null) { Message.Text="ISBN không hợp lệ. Dùng Tìm sách để tìm theo tên hoặc mã."; return; }
+            if (IsbnCode.Normalize(Query.Text)==null)
+            {
+                Books.ItemsSource=await shop.FindBooks(Query.Text);
+                Books.SelectedIndex=Books.Items.Count>0?0:-1;
+                Message.Text=Books.Items.Count==0?"Không tìm thấy sách.":"Chọn sách và nhấn F4 để nhập số lượng.";
+                return;
+            }
             var results=await shop.FindBooks(Query.Text);
             if (results.Count==1) Insert(results[0],1);
             else Message.Text="Không tìm thấy ISBN.";
@@ -147,18 +200,22 @@ public partial class RetailWindow : Window
         if (count>book.Stock || count>100000) { Message.Text="Không đủ tồn hoặc vượt giới hạn."; return; }
         cart[book.Id]=(book,(int)count);
         Render();
+        Basket.SelectedIndex=cart.Keys.ToList().IndexOf(book.Id);
+        Basket.ScrollIntoView(Basket.SelectedItem);
     }
 
     private void Remove(object sender,RoutedEventArgs e)
     {
         if (Basket.SelectedIndex<0) return;
-        cart.Remove(cart.Keys.ElementAt(Basket.SelectedIndex));
+        int index=Basket.SelectedIndex;
+        cart.Remove(cart.Keys.ElementAt(index));
         Render();
+        Basket.SelectedIndex=Math.Min(index,cart.Count-1);
     }
 
     private void Render()
     {
-        Basket.ItemsSource=cart.Values.Select(v=>$"{v.Book.Title} · {v.Qty} × {v.Book.Price:N0} = {v.Qty*v.Book.Price:N0} đ").ToList();
+        Basket.ItemsSource=cart.Values.Select(v=>new { v.Book, Detail=$"{v.Qty} × {v.Book.Price:N0} đ", Subtotal=v.Qty*v.Book.Price }).ToList();
         Total.Text=$"Tổng tiền {Due:N0} đ";
         Message.Text="";
         Change();
@@ -175,12 +232,15 @@ public partial class RetailWindow : Window
         if (shift==null || cart.Count==0 || !long.TryParse(Cash.Text,out long cash) || cash<Due)
         { Message.Text="Kiểm tra ca, giỏ hàng và tiền khách đưa."; return; }
         var lines=cart.Values.Select(v=>new QuoteLine(v.Book.Id,v.Qty,v.Book.Price)).ToList();
-        if (!Confirm($"Thu {Due:N0} đ · Khách đưa {cash:N0} đ · Trả lại {cash-Due:N0} đ?")) return;
-        if (sale==null || sale.ShiftId!=shift.Id || sale.Cash!=cash || sale.Phone!=Phone.Text || !sale.Items.SequenceEqual(lines))
-            sale=new SaleRequest(Guid.NewGuid(),shift.Id,cash,lines,Phone.Text);
+        var member=string.IsNullOrWhiteSpace(Phone.Text)?null:await shop.Match(Phone.Text.Trim());
+        var buyer=member==null?"Khách lẻ":$"Thành viên #{member.Id} · {member.Name}";
+        if (!Confirm($"{buyer}\nThu {Due:N0} đ · Khách đưa {cash:N0} đ · Trả lại {cash-Due:N0} đ?")) return;
+        if (sale==null || sale.ShiftId!=shift.Id || sale.Cash!=cash || sale.Phone!=Phone.Text || sale.MemberId!=member?.Id || !sale.Items.SequenceEqual(lines))
+            sale=new SaleRequest(Guid.NewGuid(),shift.Id,cash,lines,Phone.Text,member?.Id);
         var result=await shop.Sell(sale);
         sale=null;
         last=result.Id;
+        InvalidateReport();
         Print.IsEnabled=true;
         cart.Clear();
         Cash.Clear();
@@ -253,6 +313,7 @@ public partial class RetailWindow : Window
         if (payment==null || payment.Amount!=amount || payment.Kind!=kind || payment.Note!=Reason.Text || payment.ReceiptId!=id)
             payment=new MoneyRequest(Guid.NewGuid(),kind,amount,Reason.Text,id);
         var entry=await shop.Record(payment);
+        InvalidateReport();
         payment=null;
         Amount.Clear();
         Reason.Clear();
@@ -264,12 +325,6 @@ public partial class RetailWindow : Window
     {
         var rows=await shop.Entries(Entries.Items.OfType<MoneyEntry>().LastOrDefault()?.Id);
         if (rows.Count>0) Entries.ItemsSource=rows; else Message.Text="Không còn bản ghi.";
-    });
-
-    private async void Report(object sender,RoutedEventArgs e) => await Run(async () =>
-    {
-        if (From.SelectedDate is DateTime start && To.SelectedDate is DateTime end)
-            Statement.Text=(await shop.Statement(start,end)).ToString();
     });
 
     private void Pick(object sender,SelectionChangedEventArgs e)

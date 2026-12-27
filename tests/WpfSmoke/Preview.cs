@@ -29,7 +29,7 @@ internal static class Preview
         window.ShowActivated = false;
         window.Show();
         var dir = Directory.CreateDirectory("obj/previews");
-        void Capture(string key)
+        void Capture(string key, Window? source=null)
         {
             for (var i = 0; i < 4; i++)
             {
@@ -37,7 +37,9 @@ internal static class Preview
                 window.UpdateLayout();
                 Thread.Sleep(30);
             }
-            var root = (FrameworkElement)window.Content;
+            source ??= window;
+            source.UpdateLayout();
+            var root = (FrameworkElement)source.Content;
             var background = (SolidColorBrush)Application.Current.FindResource("BackgroundBrush");
             if ((background.Color.R < 100) != key.StartsWith("dark-"))
                 throw new InvalidOperationException("Unexpected palette: " + key);
@@ -56,6 +58,18 @@ internal static class Preview
             window.Height = mode == "dark" ? 620 : 820;
             if (mode == "dark") nav.NavigateTo<LoginSignupViewModel>();
             Capture(mode + "-login");
+            var till=new RetailWindow(new ShoppingService(http),true) { Opacity=0,ShowInTaskbar=false,ShowActivated=false,
+                Width=mode=="light"?1140:950,Height=mode=="light"?750:620 };
+            till.Show();
+            var tabs=(System.Windows.Controls.TabControl)till.FindName("Tabs");
+            Capture(mode+"-SaleTab",till);
+            foreach (var tab in tabs.Items.OfType<System.Windows.Controls.TabItem>().Skip(1))
+            {
+                tabs.SelectedItem=tab;
+                if (tab.Name=="MembersTab") ((System.Windows.Controls.ListBox)till.FindName("Members")).SelectedIndex=0;
+                Capture(mode+"-"+tab.Name,till);
+            }
+            till.Close();
             foreach (var role in new[] { "Customer", "Staff", "Admin" })
             {
                 session.UserId = 10;
