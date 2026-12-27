@@ -7,6 +7,15 @@ namespace Libero.Services;
 
 public sealed class ShoppingService(HttpClient http)
 {
+    public Task<Bill> Invoice(int id) => Read<Bill>($"api/commerce/orders/{id}/bill");
+    public Task<List<Supplier>> Suppliers() => Read<List<Supplier>>("api/operations/suppliers");
+    public Task SaveSupplier(Supplier value) => Send(HttpMethod.Put,"api/operations/suppliers",value);
+    public Task Receive(Receive value) => Send(HttpMethod.Post,"api/operations/receipts",value);
+    public Task<List<StockChoice>> Stock(string query) => Read<List<StockChoice>>($"api/operations/stock?q={Uri.EscapeDataString(query)}");
+    public Task<Margin> Profit(DateTime from,DateTime to) => Read<Margin>($"api/operations/margin?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
+    public Task<List<ReceiptRow>> Receipts(long? before) => Read<List<ReceiptRow>>($"api/operations/receipts?before={before}");
+    public Task<List<AuditRow>> Audit(long? before) => Read<List<AuditRow>>($"api/operations/audit?before={before}");
+
     public Task<BookDto> Book(int id) => Read<BookDto>($"api/books/{id}");
     public Task<List<CartLine>> Cart() => Read<List<CartLine>>("api/cart");
     public Task<List<Purchase>> Orders() => Read<List<Purchase>>("api/orders");
@@ -25,6 +34,41 @@ public sealed class ShoppingService(HttpClient http)
         return await response.Content.ReadFromJsonAsync<int>();
     }
 
+    public Task Reorder(int id) => Send(HttpMethod.Post, $"api/orders/{id}/reorder");
+    public Task Favorite(int id, bool save) => Send(save ? HttpMethod.Put : HttpMethod.Delete, $"api/customer/favorites/{id}");
+    public Task<BookExtras> Extras(int id) => Read<BookExtras>($"api/customer/books/{id}");
+    public Task Review(int id, ReviewInput input) => Send(HttpMethod.Post, $"api/customer/books/{id}/reviews", input);
+    public Task<List<SavedAddress>> Addresses() => Read<List<SavedAddress>>("api/customer/addresses");
+    public async Task<int> SaveAddress(int? id, AddressInput input)
+    {
+        using var response = id.HasValue
+            ? await http.PutAsJsonAsync($"api/customer/addresses/{id}", input)
+            : await http.PostAsJsonAsync("api/customer/addresses", input);
+        await Check(response);
+        return await response.Content.ReadFromJsonAsync<int>();
+    }
+    public Task DeleteAddress(int id) => Send(HttpMethod.Delete, $"api/customer/addresses/{id}");
+
+    public Task<Pricing> Quote(string? code = null, bool express = false) =>
+        Read<Pricing>($"api/orders/quote?coupon={Uri.EscapeDataString(code ?? "")}&express={express}");
+
+    public record PaymentLink(string Url);
+    public async Task Pay(int id)
+    {
+        var link = await Read<PaymentLink>($"api/vnpay/{id}");
+        var uri = new Uri(link.Url);
+        if (uri.Scheme != "https" || uri.Host is not ("sandbox.vnpayment.vn" or "pay.vnpay.vn"))
+            throw new InvalidOperationException();
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+    }
+
+    public Task<List<ServiceCase>> Cases() => Read<List<ServiceCase>>("api/commerce/orders");
+    public Task<List<Promotion>> Offers() => Read<List<Promotion>>("api/commerce/offers");
+    public Task<List<Moderation>> Reviews() => Read<List<Moderation>>("api/commerce/reviews");
+    public Task Save(Promotion offer) => Send(HttpMethod.Put,"api/commerce/offers",offer);
+    public Task Moderate(Moderation review) => Send(HttpMethod.Put,$"api/commerce/reviews/{review.Id}/{!review.Hidden}");
+    public Task Process(int id, CaseAction action) => Send(HttpMethod.Post,$"api/commerce/orders/{id}",action);
+
     private async Task<T> Read<T>(string path)
     {
         using var response = await http.GetAsync(path);
@@ -32,10 +76,10 @@ public sealed class ShoppingService(HttpClient http)
         return await response.Content.ReadFromJsonAsync<T>() ?? throw new HttpRequestException();
     }
 
-    private async Task Send(HttpMethod method, string path, QuantityRequest? quantity = null)
+    private async Task Send(HttpMethod method, string path, object? body = null)
     {
         using var request = new HttpRequestMessage(method, path);
-        if (quantity != null) request.Content = JsonContent.Create(quantity);
+        if (body != null) request.Content = JsonContent.Create(body);
         using var response = await http.SendAsync(request);
         await Check(response);
     }

@@ -6,6 +6,12 @@ namespace Libero.Shared.DTOs
 {
     public class BookDto
     {
+        public bool IsFavorite { get; set; }
+        public long Sold { get; set; }
+        public int ReviewCount { get; set; }
+        public double Rating { get; set; }
+        public string Popularity => ReviewCount == 0 ? $"Đã bán {Sold:N0}" : $"★ {Rating:0.0} ({ReviewCount})   ·   Đã bán {Sold:N0}";
+        public string FavoriteLabel => IsFavorite ? "♥ Đã lưu" : "♡ Yêu thích";
         public int Id { get; set; }
         public int CategoryId { get; set; }
         public string Category { get; set; } = string.Empty;

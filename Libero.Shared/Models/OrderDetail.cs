@@ -29,6 +29,11 @@ namespace Libero.Shared.Models
         public string BookTitle { get; set; } = string.Empty;
 
         [Column(TypeName = "decimal(18, 2)")]
+        public decimal? UnitCost { get; set; }
+        public decimal AllocatedDiscount { get; set; }
+        public int Requested { get; set; }
+        public decimal RefundShare { get; set; }
+        public decimal? ReplacementCost { get; set; }
         public decimal UnitPrice { get; set; }
     }
 }

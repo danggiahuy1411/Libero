@@ -18,14 +18,18 @@ public partial class LoginSignupViewModel : BaseViewModel
     private readonly IUserSessionService _userSession;
     private readonly IAccountApiService _accountApiService;
 
+    private readonly HttpClient _http;
+    [RelayCommand] private void ForgotPassword() => new Libero.Views.EmailWindow(_http, true).ShowDialog();
+
     public LoginSignupViewModel(
         INavigationService navigationService,
         IUserSessionService userSession,
-        IAccountApiService accountApiService)
+        IAccountApiService accountApiService, HttpClient http)
     {
         _navigationService = navigationService;
         _userSession = userSession;
         _accountApiService = accountApiService;
+        _http = http;
 
         CheckOperatingStatus();
         _operatingTimer = new DispatcherTimer
@@ -55,7 +59,7 @@ public partial class LoginSignupViewModel : BaseViewModel
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Nhập số điện thoại")]
-    [MaxLength(20, ErrorMessage = "Số điện thoại không được vượt quá 20 ký tự")]
+    [RegularExpression(ShopRules.PhonePattern, ErrorMessage = ShopRules.PhoneMessage)]
     private string _regPhone = string.Empty;
 
     [ObservableProperty]

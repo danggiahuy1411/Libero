@@ -26,6 +26,18 @@ namespace Libero.Shared.Models
         [MaxLength(20)]
         public string PaymentMethod { get; set; } = "COD";
 
+        public decimal RefundAmount { get; set; }
+        public bool Damaged { get; set; }
+        public bool Express { get; set; }
+        public decimal ShippingFee { get; set; }
+        public decimal Discount { get; set; }
+        [MaxLength(20)] public string? Coupon { get; set; }
+        public string? PaymentRef { get; set; }
+        public string? TransactionNo { get; set; }
+        public string? CaseState { get; set; }
+        public string? CaseReason { get; set; }
+        public string? Evidence { get; set; }
+
         public DateTime OrderDate { get; set; } = DateTime.Now;
 
         [Required]
@@ -42,7 +54,7 @@ namespace Libero.Shared.Models
 
         [Required]
         [MaxLength(50)]
-        public string Status { get; set; } = "Pending"; // Pending, Confirmed, Shipping, Completed, Cancelled
+        public string Status { get; set; } = "Pending";
 
         [MaxLength(500)]
         public string? Note { get; set; }

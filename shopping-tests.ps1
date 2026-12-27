@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([switch]$WithWpf, [switch]$AuthOnly, [switch]$LoadTest)
+param([switch]$WithWpf, [switch]$AuthOnly, [switch]$LoadTest, [switch]$CatalogTest, [switch]$CustomerOnly)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $db = 'shoptest_' + [guid]::NewGuid().ToString('N')
@@ -41,6 +41,14 @@ try {
     $start.Environment['ASPNETCORE_ENVIRONMENT'] = 'Development'
     $start.Environment['ASPNETCORE_URLS'] = 'http://127.0.0.1:5189'
     $start.Environment['Logging__LogLevel__Default'] = 'Critical'
+    $start.Environment['Mail__Host'] = '127.0.0.1'
+    $start.Environment['Mail__Port'] = '11025'
+    if ($CustomerOnly) {
+        $testSecret = [guid]::NewGuid().ToString('N')
+        $start.Environment['Vnpay__Secret'] = $testSecret
+        $start.Environment['Vnpay__Merchant'] = 'TEST0001'
+        $start.Environment['Vnpay__ReturnUrl'] = 'https://example.test/return'
+    }
     $start.Environment['SeedDemo'] = 'true'
     $start.Environment['DemoPassword'] = $conf.DemoPassword
     $start.Environment['ConnectionStrings__DefaultConnection'] = "Host=127.0.0.1;Port=55432;Database=$db;Username=libero;Password=$($conf.POSTGRES_PASSWORD)"
@@ -52,6 +60,14 @@ try {
     }
     if ($api.HasExited -or $i -eq 60) { throw 'Test API unavailable' }
     Assert-Equal (Test-Api GET /health 200).status ready
+    if ($CatalogTest) {
+        & "$PSScriptRoot/tests/catalog-scale.ps1"
+        return
+    }
+    if ($CustomerOnly) {
+        & "$PSScriptRoot/tests/customer.ps1"
+        return
+    }
     if ($LoadTest) {
         & "$PSScriptRoot/tests/load.ps1"
         return
@@ -160,6 +176,9 @@ try {
 
     $cat = @(Test-Api GET staff/categories 200 $staff)[0].id
     $edit = @{title='New title';author='Author';price=45000;categoryId=$cat;isActive=$true}
+    $edit.price = 10000.49
+    Test-Api POST staff/books 400 $staff $edit
+    $edit.price = 45000
     $newId = Test-Api POST staff/books 200 $staff $edit
     function Get-TestBook { Test-Api GET staff/books 200 $staff | Where-Object id -eq $newId }
     $edit.revision = (Get-TestBook).revision
@@ -307,6 +326,66 @@ try {
             Remove-Item Env:LIBERO_TEST_SESSION
         }
     }
+    # Two failed attempts, a partial return, and two concurrent warehouse receipts.
+    Test-Api DELETE cart 204 $a
+    $before = Test-Api GET books/1 200 $a
+    Test-Api POST cart/1 204 $a @{quantity=2}
+    $payload.items = @(@{bookId=1;quantity=2;unitPrice=$before.price})
+    $returnId = Test-Api POST orders 201 $a $payload
+    $change = "staff/orders/$returnId/status"
+    function Get-EventId {
+        $row = Test-Api GET staff/orders 200 $staff | Where-Object { $_.order.id -eq $returnId }
+        return $row.history[-1].id
+    }
+    Test-Api POST $change 204 $staff @{from='Pending';to='Confirmed'}
+    Test-Api POST $change 204 $staff @{from='Confirmed';to='Shipping'}
+    $first = Get-EventId
+    Test-Api POST $change 400 $staff @{from='Shipping';to='DeliveryFailed'}
+    Test-Api POST $change 204 $staff @{from='Shipping';to='DeliveryFailed';reason='try again';eventId=$first}
+    Test-Api POST $change 204 $staff @{from='DeliveryFailed';to='Shipping';eventId=(Get-EventId)}
+    Test-Api POST $change 409 $staff @{from='Shipping';to='Completed';eventId=$first}
+    Test-Api POST $change 204 $staff @{from='Shipping';to='DeliveryFailed';reason='refused';eventId=(Get-EventId)}
+    Test-Api POST $change 204 $staff @{from='DeliveryFailed';to='Returning';eventId=(Get-EventId)}
+    Assert-Equal (Test-Api GET books/1 200 $a).stockQuantity ($before.stockQuantity-2)
+    $receipt = @{from='Returning';to='Returned';eventId=(Get-EventId);sellable=@{'1'=3}}
+    Test-Api POST $change 400 $staff $receipt
+    $receipt.sellable = @{'1'=1}
+    Test-Api POST $change 400 $staff $receipt
+    $receipt.reason = 'one damaged'
+    Test-Api POST $change 403 $a $receipt
+    $one = Send-Api POST $change $staff $receipt
+    $two = Send-Api POST $change $staff $receipt
+    Assert-Equal ((@([int]$one.Result.StatusCode,[int]$two.Result.StatusCode) | Sort-Object) -join ',') '204,409'
+    Assert-Equal (Test-Api GET books/1 200 $a).stockQuantity ($before.stockQuantity-1)
+    $returned = Test-Api GET "orders/$returnId" 200 $a
+    Assert-Equal $returned.history.Count 8
+    Assert-Equal $returned.history[-1].status Returned
+    Assert-Equal $returned.history[-1].reason $null
+    $after = Test-Api GET "admin/reports?from=$day&to=$day" 200 $admin
+    Assert-Equal $after.revenue $report.revenue
+    Assert-Equal $after.returned 1
+    Assert-Equal $after.completed 1
+
+    # A fully damaged delivery must close without adding a single sellable book.
+    Test-Api POST cart/1 204 $a @{quantity=1}
+    $payload.items[0].quantity = 1
+    $returnId = Test-Api POST orders 201 $a $payload
+    $change = "staff/orders/$returnId/status"
+    Test-Api POST $change 204 $staff @{from='Pending';to='Confirmed'}
+    Test-Api POST $change 204 $staff @{from='Confirmed';to='Shipping'}
+    Test-Api POST $change 204 $staff @{from='Shipping';to='DeliveryFailed';reason='damaged'}
+    Test-Api POST $change 204 $staff @{from='DeliveryFailed';to='Returning';eventId=(Get-EventId)}
+    $receipt.eventId = Get-EventId
+    $receipt.sellable = @{'1'=0}
+    Test-Api POST $change 204 $staff $receipt
+    Assert-Equal (Test-Api GET books/1 200 $a).stockQuantity ($before.stockQuantity-2)
+    $log = Test-Api GET staff/movements 200 $staff | Where-Object { $_.orderId -eq $returnId }
+    Assert-Equal $log[0].change 0
+    Assert-Equal $log[0].remaining ($before.stockQuantity-2)
+    $after = Test-Api GET "admin/reports?from=$day&to=$day" 200 $admin
+    Assert-Equal $after.returned 2
+    Assert-Equal $after.revenue $report.revenue
+
     # Fixed UTC timestamps straddling midnight in Vietnam, on the isolated test database only.
     $null = Invoke-TestSql 'UPDATE "OrderEvents" SET "CreatedAt" = ''2024-01-31 17:00:00+00'' WHERE "Status" = ''Completed'''
     $feb = Test-Api GET 'admin/reports?from=2024-02-01&to=2024-02-01' 200 $admin

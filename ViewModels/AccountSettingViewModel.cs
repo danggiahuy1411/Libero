@@ -20,10 +20,14 @@ public partial class AccountSettingViewModel : BaseViewModel
 
     private readonly INavigationService _navigation;
 
-    public AccountSettingViewModel(INavigationService navigation, IUserSessionService userSession, IAccountApiService accountApiService)
+    private readonly HttpClient _http;
+    [RelayCommand] private void VerifyEmail() => new Libero.Views.EmailWindow(_http, false).ShowDialog();
+
+    public AccountSettingViewModel(INavigationService navigation, IUserSessionService userSession, IAccountApiService accountApiService, HttpClient http)
     {
         _userSession = userSession;
         _accountApiService = accountApiService;
+        _http = http;
         _navigation = navigation;
 
         FullName = userSession.UserName ?? string.Empty;
@@ -52,7 +56,7 @@ public partial class AccountSettingViewModel : BaseViewModel
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Vui lòng nhập số điện thoại")]
-    [MaxLength(20, ErrorMessage = "Số điện thoại không được vượt quá 20 ký tự")]
+    [RegularExpression(ShopRules.PhonePattern, ErrorMessage = ShopRules.PhoneMessage)]
     private string phoneNumber = string.Empty;
 
     [ObservableProperty]

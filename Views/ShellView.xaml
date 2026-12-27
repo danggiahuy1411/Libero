@@ -38,6 +38,7 @@
                         <md:PackIcon Kind="Menu" Width="22" Height="22"/>
                     </ToggleButton>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="Dịch vụ" Style="{StaticResource MaterialDesignFlatButton}" Command="{Binding CommerceCommand}" ToolTip="Ưu đãi, thanh toán và đổi trả"/>
                         <Grid Width="54" Margin="0,0,12,0">
                             <ToggleButton Style="{StaticResource HeaderIcon}" ToolTip="Thông báo" IsChecked="{Binding Mail.IsOpen}" Width="40" Height="40"
                                           Foreground="{DynamicResource TextPrimaryBrush}">
@@ -87,6 +88,8 @@
                         <Button Command="{Binding ReadAllCommand}" IsEnabled="{Binding HasUnread}" Content="Đánh dấu đã đọc tất cả"/>
                         <Button Command="{Binding RefreshCommand}" Content="Tải lại" Margin="10,0"/>
                     </WrapPanel>
+                    <Button DockPanel.Dock="Bottom" Content="Xem thông báo cũ hơn" Command="{Binding OlderCommand}"
+                            Visibility="{Binding HasMore, Converter={StaticResource VisibleWhenTrue}}"/>
                     <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,12" Foreground="{DynamicResource TextMutedBrush}"/>
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding Items}">

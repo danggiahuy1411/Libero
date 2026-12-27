@@ -18,6 +18,7 @@ internal sealed class Program : HttpMessageHandler
 
     private static readonly BookDto Book = new() { Id = 1, Author = "Author", Title = "Test book", Price = 12000, StockQuantity = 4, IsActive = true };
 
+    public string DeliveryState { get; set; } = "Pending";
     public BookDto[]? Inventory { get; set; }
     public SalesReport? Report { get; set; }
     private int? lastQuantity;
@@ -36,9 +37,14 @@ internal sealed class Program : HttpMessageHandler
             "/api/staff/books" => new[] { new WarehouseBook(1, Book.Title, Book.Author, null, 1,
                 "Fiction", Book.Price, null, null, 4, true, Guid.NewGuid()) },
             "/api/staff/movements" => new[] { new Movement(1, DateTime.UtcNow, 1, Book.Title, 4, 4, "staff", "Received", null) },
-            "/api/staff/orders" => new[] { new StaffOrder(new Purchase(10, DateTime.UtcNow, "Pending",
+            "/api/staff/orders" => new[] { new StaffOrder(new Purchase(10, DateTime.UtcNow, DeliveryState,
                 24000, "Customer", "0901234567", "HCM", null, "COD", [new OrderLine(1, Book.Title, 2, Book.Price)]),
-                "buyer", null, [new StatusEntry(DateTime.UtcNow, "buyer", "Pending", null)]) },
+                "buyer", null, DeliveryState == "Pending"
+                    ? [new StatusEntry(DateTime.UtcNow, "buyer", "Pending", null)]
+                    : new[] { "Pending", "Confirmed", "Shipping", "DeliveryFailed", "Returning" }
+                        .Select((status, i) => new StatusEntry(DateTime.UtcNow.AddHours(i - 4), i == 0 ? "buyer" : "staff",
+                            status, status == "DeliveryFailed" ? "Khách từ chối nhận" : null, i + 1)).ToList()) },
+            "/api/books/search" => new CatalogPage(240, Inventory!.Skip(request.RequestUri.Query.Contains("page=1") ? 12 : 0).Take(12).ToList()),
             "/api/books" => Inventory ?? new[] { Book },
             "/api/notifications" => new Inbox(1, [new Notice(1, "Cập nhật đơn #10",
                 "Nhà sách đã xác nhận đơn hàng.", "order", false, DateTime.UtcNow)]),
@@ -47,6 +53,15 @@ internal sealed class Program : HttpMessageHandler
                 [new Taxon(1, "Văn học", 1)], [new ClassifiedBook(1, Book.Title, 1, [1], Guid.NewGuid())]),
             "/api/users" => new[] { new AdminUser(1, "demo.staff", "Nguyễn Hà My", "0901234567",
                 "staff@example.org", DateTime.UtcNow, "Staff", true, Guid.NewGuid()) },
+            "/api/customer/addresses" => new[] { new SavedAddress(1, "Nguyễn Hà My", "0901234567", "TP.HCM", true) },
+            "/api/commerce/orders" => new[] { new ServiceCase(10,"Completed",24000,"COD","Return","Test",null,null,0,0) },
+            "/api/commerce/offers" => Array.Empty<Promotion>(),
+            "/api/commerce/reviews" => Array.Empty<Moderation>(),
+            "/api/orders/quote" => new Pricing(24000,0,0,123,"Bạc"),
+            "/api/operations/suppliers" => new[] { new Supplier { Id=1,Name="ABC",Contact="test" } },
+            "/api/operations/stock" => new[] { new StockChoice(1,"Test",1,"Books",20,null) },
+            "/api/operations/receipts" => Array.Empty<ReceiptRow>(),
+            "/api/operations/audit" => Array.Empty<AuditRow>(),
             "/api/cart" => new[] { new CartLine(Book, 2) },
             "/api/orders" => new[] { new Purchase(10, DateTime.UtcNow, "Pending", 24000, "Customer",
                 "0901234567", "HCM", null, "COD", [new OrderLine(1, Book.Title, 2, Book.Price)]) },
@@ -90,6 +105,9 @@ internal sealed class Program : HttpMessageHandler
         {
             var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.InitializeComponent();
+            // Finish startup before the preview installs its non-persistent theme.
+            app.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            app.MainWindow?.Hide();
             using var handler = new Program();
             using var http = new HttpClient(handler) { BaseAddress = new Uri("http://localhost/") };
             var shop = new ShoppingService(http);
@@ -184,6 +202,7 @@ internal sealed class Program : HttpMessageHandler
                 handler.Inventory = System.Text.Json.JsonSerializer.Deserialize<BookDto[]>(File.ReadAllText("Libero.API/Data/books.json"))!;
                 int id = 0;
                 foreach (var b in handler.Inventory) { b.Id = ++id; b.Category = "Sách tổng hợp"; b.IsActive = true; }
+                handler.DeliveryState = "Returning";
                 Preview.Run(http);
                 window.Close();
                 app.Shutdown();
@@ -238,11 +257,36 @@ internal sealed class Program : HttpMessageHandler
             if (catalog.Books.Count != 0 || catalog.Message == "") throw new Exception("Empty search");
             catalog.ResetCommand.Execute(null);
             if (!catalog.CanNext || catalog.Books.Count != 12) throw new Exception("Reset filters");
+            catalog.Books[0].Sold = 3;
+            catalog.Books[1].Sold = 8;
+            catalog.Books[0].IsFavorite = true;
+            catalog.Sort = "Bán chạy";
+            if (catalog.Books.Count != 2 || catalog.Books[0].Sold != 8) throw new Exception("Best sellers");
+            catalog.FavoritesOnly = true;
+            if (catalog.Books.Single().Sold != 3) throw new Exception("Favorites");
+            catalog.ResetCommand.Execute(null);
+            handler.Inventory=Enumerable.Range(1,240).Select(i => new BookDto { Id=i,Title=$"Book {i}" }).ToArray();
+            var large=catalog.LoadBooksCommand.ExecuteAsync(null);
+            for(int i=0; i<200 && !large.IsCompleted; i++)
+            {
+                window.Dispatcher.Invoke(() => { },DispatcherPriority.ApplicationIdle);
+                Thread.Sleep(10);
+            }
+            if (!large.IsCompletedSuccessfully || !catalog.CanNext) throw new Exception("Large catalog");
+            catalog.NextCommand.Execute(null);
+            for(int i=0; i<200 && !catalog.CanBack; i++)
+            {
+                window.Dispatcher.Invoke(() => { },DispatcherPriority.ApplicationIdle);
+                Thread.Sleep(10);
+            }
+            if (catalog.Books[0].Id != 13) throw new Exception("Server paging");
+            Console.WriteLine("PASS large catalog paging");
             handler.Inventory = null;
             Console.WriteLine("PASS search, sort, price, availability, paging and reset");
             var cart = new CustomerCartViewModel(shop, new UserSessionService { Token = "test" });
             Render(cart, 6);
             if (cart.TotalPrice != 24000 || !cart.CanCheckout) throw new Exception("Cart totals");
+            if (cart.SelectedAddress?.Id != 1 || cart.Address != "TP.HCM") throw new Exception("Default address");
             var stale = new CartLine(Book, 7);
             cart.DecreaseQuantityCommand.Execute(stale);
             if (handler.lastQuantity != Book.StockQuantity) throw new Exception("Stock adjustment");
@@ -260,8 +304,56 @@ internal sealed class Program : HttpMessageHandler
             var orders = new StaffOrdersViewModel(staff);
             Render(orders, 3);
             if (orders.Selected?.Next != "Confirmed" || !orders.Selected.CanCancel) throw new Exception("Order controls");
+            var delivery = orders.Selected.Data;
+            var failed = new StaffOrderRow(delivery with { Order = delivery.Order with { Status = "DeliveryFailed" } });
+            if (failed.Next != "Shipping" || failed.Alternative != "Returning" || failed.CanCancel)
+                throw new Exception("Failed delivery actions");
+            handler.DeliveryState = "Returning";
+            var receipt = new StaffOrdersViewModel(staff);
+            Render(receipt, 2, "Kiểm hàng hoàn");
+            if (receipt.Selected?.Next != "Returned" || receipt.Selected.Checks.Single().Quantity != "")
+                throw new Exception("Return quantities must be entered explicitly");
+            receipt.AdvanceCommand.Execute(null);
+            if (!receipt.Message.Contains("Nhập số lượng")) throw new Exception("Uncounted return accepted");
+            receipt.Selected.Checks.Single().Quantity = "0";
+            receipt.AdvanceCommand.Execute(null);
+            if (!receipt.Message.Contains("lý do")) throw new Exception("Missing rejection reason accepted");
+            Console.WriteLine("PASS delivery retry, return receipt and damaged stock validation");
             orders.Filter = "Hoàn thành";
             if (orders.Rows.Any() || orders.Selected != null) throw new Exception("Order status filter");
+            foreach (var role in new[] { "Customer", "Staff", "Admin" })
+            {
+                var commerce = new CommerceWindow(shop, role) { Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
+                commerce.Show();
+                commerce.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                if (((TabItem)commerce.FindName("ModerationTab")).Visibility == Visibility.Visible != (role == "Admin") ||
+                    ((ListBox)commerce.FindName("Cases")).Items.Count != 1 ||
+                    ((Button)commerce.FindName("Refund")).Visibility == Visibility.Visible != (role == "Admin"))
+                    throw new Exception("Service permissions " + role);
+                commerce.Close();
+                Console.WriteLine("PASS commerce " + role);
+            }
+            foreach (bool admin in new[] { false, true })
+            {
+                var ops = new OperationsWindow(shop, admin) { Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
+                ops.Show();
+                ops.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                if (((TabItem)ops.FindName("AuditTab")).Visibility == Visibility.Visible != admin ||
+                    ((ComboBox)ops.FindName("Books")).Items.Count != 1) throw new Exception("Operations permissions");
+                ops.Close();
+            }
+            var testBill = new Bill(1, DateTime.UtcNow, "Độc giả", "COD", 0, 0, 500000, 10000,
+                Enumerable.Range(1, 50).Select(i => new BillLine(i, "Đường về", 1, 10000, 0, 0)).ToList());
+            var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pdf");
+            try
+            {
+                InvoiceWriter.Pdf(testBill, file);
+                using var invoice = PdfSharp.Pdf.IO.PdfReader.Open(file, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+                if (invoice.PageCount < 4 || !InvoiceWriter.Rows(testBill).Any(s => s.Contains($"{490000:N0}")))
+                    throw new Exception("Invoice totals or pages");
+                Console.WriteLine("PASS operations and multi-page sales invoice");
+            }
+            finally { File.Delete(file); }
             var detailsViewModel = new BookDetailsViewModel(Book, shop);
             var details = new BookDetailsView { DataContext = detailsViewModel };
             window.Content = details;

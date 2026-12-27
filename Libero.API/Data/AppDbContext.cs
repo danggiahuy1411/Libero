@@ -9,6 +9,14 @@ namespace Libero.API.Data
         {
 
         }
+        public DbSet<Libero.Shared.DTOs.Promotion> Promotions => Set<Libero.Shared.DTOs.Promotion>();
+        public DbSet<Libero.Shared.DTOs.Supplier> Suppliers => Set<Libero.Shared.DTOs.Supplier>();
+        public DbSet<Receipt> Receipts => Set<Receipt>();
+        public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+        public DbSet<Favorite> Favorites => Set<Favorite>();
+        public DbSet<BookReview> Reviews => Set<BookReview>();
+        public DbSet<DeliveryAddress> Addresses => Set<DeliveryAddress>();
+        public DbSet<OrderEmail> OrderEmails => Set<OrderEmail>();
         public DbSet<Role> Roles { get; set; }
         public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
         public DbSet<User> Users { get; set; }
@@ -25,8 +33,18 @@ namespace Libero.API.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<Order>().HasIndex(o => o.PaymentRef).IsUnique();
+            modelBuilder.Entity<Order>().HasIndex(o => o.TransactionNo).IsUnique();
+            modelBuilder.Entity<Receipt>().HasIndex(r => new { r.SupplierId, r.Number }).IsUnique();
+            modelBuilder.Entity<Book>().HasIndex(b => new { b.IsActive, b.CreatedAt, b.Id });
+            modelBuilder.Entity<BookReview>().HasIndex(r => new { r.BookId, r.Hidden, r.Id });
+            modelBuilder.Entity<OrderDetail>().HasIndex(d => new { d.BookId, d.OrderId });
+            modelBuilder.Entity<OrderEvent>().HasIndex(e => new { e.Status, e.CreatedAt, e.OrderId });
             base.OnModelCreating(modelBuilder);
 
+            modelBuilder.Entity<User>().HasIndex(u => u.VerifiedEmail).IsUnique();
+            modelBuilder.Entity<OrderEmail>().HasIndex(m => m.OrderId).IsUnique();
+            modelBuilder.Entity<DeliveryAddress>().HasIndex(a => a.UserId).IsUnique().HasFilter("\"IsDefault\"");
             modelBuilder.Entity<Book>().ToTable(t => t.HasCheckConstraint("CK_Books_Stock", "\"StockQuantity\" >= 0"));
             modelBuilder.Entity<OrderEvent>().HasOne(e => e.Actor).WithMany()
                 .HasForeignKey(e => e.ActorId).OnDelete(DeleteBehavior.Restrict);

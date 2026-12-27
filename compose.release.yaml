@@ -23,6 +23,15 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       LocalProxy: "true"
+      Vnpay__Merchant: ${LIBERO_VNPAY_MERCHANT:-}
+      Vnpay__Secret: ${LIBERO_VNPAY_SECRET:-}
+      Vnpay__ReturnUrl: ${LIBERO_VNPAY_RETURN_URL:-}
+      Vnpay__Live: ${LIBERO_VNPAY_LIVE:-false}
+      Mail__Host: ${LIBERO_SMTP_HOST:-}
+      Mail__Port: ${LIBERO_SMTP_PORT:-465}
+      Mail__User: ${LIBERO_SMTP_USER:-}
+      Mail__Password: ${LIBERO_SMTP_PASSWORD:-}
+      Mail__From: ${LIBERO_MAIL_FROM:-store@libero.test}
       ConnectionStrings__DefaultConnection: Host=db;Database=libero;Username=libero
       PGPASSWORD: ${LIBERO_DB_PASSWORD:?Set LIBERO_DB_PASSWORD}
       InitialAdminPassword: ${LIBERO_INITIAL_ADMIN_PASSWORD:-}

@@ -35,6 +35,7 @@ namespace Libero.Shared.Models
         [Column(TypeName = "decimal(18, 2)")]
         public decimal Price { get; set; }
 
+        public decimal? AverageCost { get; set; }
         [Required]
         public int StockQuantity { get; set; } = 0;
 

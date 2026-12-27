@@ -12,6 +12,14 @@ namespace Libero.ViewModels;
 
 public partial class ShellViewModel : BaseViewModel
 {
+    [RelayCommand]
+    private void Commerce()
+    {
+        Mail.IsOpen = false;
+        new Views.CommerceWindow(_serviceProvider.GetRequiredService<ShoppingService>(), _userSession.CurrentRole)
+            { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
+    }
+
     public InboxViewModel Mail { get; }
     public string PageTitle => NavigationItems.FirstOrDefault(i => i.PageKey == CurrentPageKey)?.Title ?? "Libero";
     partial void OnCurrentPageKeyChanged(string value) => OnPropertyChanged(nameof(PageTitle));

@@ -26,7 +26,8 @@ public sealed class WarehouseController(AppDbContext db) : ControllerBase
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Status, x => x.Count, ct);
         return new Overview(stock?.Titles ?? 0, stock?.Units ?? 0, stock?.Empty ?? 0, stock?.Low ?? 0,
-            counts.GetValueOrDefault("Pending"), counts.GetValueOrDefault("Confirmed"), counts.GetValueOrDefault("Shipping"));
+            counts.GetValueOrDefault("Pending"), counts.GetValueOrDefault("Confirmed"), counts.GetValueOrDefault("Shipping"),
+            counts.GetValueOrDefault("DeliveryFailed"), counts.GetValueOrDefault("Returning"));
     }
 
     [HttpGet("categories")]
@@ -46,7 +47,7 @@ public sealed class WarehouseController(AppDbContext db) : ControllerBase
 
     private async Task<IActionResult> Save(int? id, BookEdit body, CancellationToken ct)
     {
-        if (body.Price != decimal.Round(body.Price, 2) ||
+        if (!ShopRules.IsWholeVnd(body.Price) ||
             !await db.Categories.AnyAsync(c => c.Id == body.CategoryId, ct)) return BadRequest();
         if (!string.IsNullOrWhiteSpace(body.ImageUrl) &&
             (!Uri.TryCreate(body.ImageUrl.Trim(), UriKind.Absolute, out var url) || url.Scheme != "https"))

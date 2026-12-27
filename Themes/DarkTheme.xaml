@@ -2,12 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- Base Colors -->
-    <Color x:Key="PrimaryColor">#E6CDB0</Color>
+    <Color x:Key="PrimaryColor">#F0C99A</Color>
     <Color x:Key="AccentColor">#815739</Color>
-    <Color x:Key="GoldColor">#C49A5A</Color>
-    <Color x:Key="BackgroundColor">#241A15</Color>
-    <Color x:Key="SurfaceColor">#2E221C</Color>
-    <Color x:Key="TextPrimaryColor">#F1E7DB</Color>
+    <Color x:Key="GoldColor">#EDBE6C</Color>
+    <Color x:Key="BackgroundColor">#1C130F</Color>
+    <Color x:Key="SurfaceColor">#2D2019</Color>
+    <Color x:Key="TextPrimaryColor">#F8EDE0</Color>
     <Color x:Key="TextMutedColor">#B3A090</Color>
     <Color x:Key="BorderColor">#4A3A31</Color>
     <Color x:Key="SurfaceHoverColor">#382A22</Color>
@@ -53,7 +53,7 @@
     <LinearGradientBrush x:Key="CoverGradientBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#4A3428" Offset="0.0" />
         <GradientStop Color="#8A6247" Offset="0.65" />
-        <GradientStop Color="#C49A5A" Offset="1.0" />
+        <GradientStop Color="#EDBE6C" Offset="1.0" />
     </LinearGradientBrush>
 
     <!-- Card Shadow -->

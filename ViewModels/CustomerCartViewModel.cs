@@ -25,10 +25,14 @@ public partial class CustomerCartViewModel : BaseViewModel
     [ObservableProperty] private string address;
     [ObservableProperty] private string note = "";
 
+    [ObservableProperty] private string coupon = "";
+    [ObservableProperty] private bool express;
+    [ObservableProperty] private bool online;
+
     public decimal TotalPrice => CartItems.Sum(i => i.Subtotal);
     public int TotalQuantity => CartItems.Sum(i => i.Quantity);
     public bool CanCheckout => CartItems.Count > 0 &&
-        CartItems.All(i => i.Book.IsActive && i.Quantity <= i.Book.StockQuantity);
+        CartItems.All(i => i.Book.IsActive && ShopRules.IsWholeVnd(i.Book.Price) && i.Quantity <= i.Book.StockQuantity);
 
     public CustomerCartViewModel(ShoppingService shop, IUserSessionService session)
     {
@@ -38,8 +42,67 @@ public partial class CustomerCartViewModel : BaseViewModel
         receiverName = session.UserName;
         phone = session.PhoneNumber;
         address = session.Address;
-        _ = Reload();
+        _ = Initialize();
     }
+
+    [ObservableProperty] private List<SavedAddress> addresses = [];
+    [ObservableProperty] private SavedAddress? selectedAddress;
+    [ObservableProperty] private bool makeDefault;
+
+    partial void OnSelectedAddressChanged(SavedAddress? value)
+    {
+        MakeDefault = value?.IsDefault == true;
+        if (value == null) return;
+        ReceiverName = value.Receiver;
+        Phone = value.Phone;
+        Address = value.Address;
+    }
+
+    private async Task Initialize()
+    {
+        try
+        {
+            Addresses = await _shop.Addresses();
+            SelectedAddress = Addresses.FirstOrDefault(a => a.IsDefault);
+        }
+        catch (Exception) { Feedback.Show("Không tải được sổ địa chỉ. Bạn vẫn có thể nhập địa chỉ giao hàng."); }
+        await Reload();
+    }
+
+    [RelayCommand] private Task AddAddress() => Save(null);
+    [RelayCommand] private Task EditAddress() => SelectedAddress == null ? Task.CompletedTask : Save(SelectedAddress.Id);
+
+    private Task Save(int? id) => Run(async () =>
+    {
+        var input = new AddressInput(ReceiverName.Trim(), Phone.Trim(), Address.Trim(), MakeDefault);
+        if (!Validator.TryValidateObject(input, new ValidationContext(input), [], true))
+        {
+            Message = "Kiểm tra người nhận, địa chỉ và số điện thoại.";
+            return;
+        }
+        if (id != null && !Feedback.Confirm("Ghi đè địa chỉ đang chọn?", "Cập nhật địa chỉ")) return;
+        int savedId = await _shop.SaveAddress(id, input);
+        if (_token != _session.Token) return;
+        Addresses = await _shop.Addresses();
+        SelectedAddress = Addresses.Find(a => a.Id == savedId);
+        Message = "Đã lưu địa chỉ.";
+    });
+
+    [RelayCommand] private Task DeleteAddress() => Run(async () =>
+    {
+        if (SelectedAddress == null || !Feedback.Confirm("Xóa địa chỉ đang chọn?", "Sổ địa chỉ")) return;
+        await _shop.DeleteAddress(SelectedAddress.Id);
+        if (_token != _session.Token) return;
+        Addresses = await _shop.Addresses();
+        SelectedAddress = Addresses.FirstOrDefault();
+        if (SelectedAddress == null)
+        {
+            ReceiverName = _session.UserName;
+            Phone = _session.PhoneNumber;
+            Address = _session.Address;
+        }
+        Message = "Đã xóa địa chỉ.";
+    });
 
     private async Task Run(Func<Task> action)
     {
@@ -58,6 +121,7 @@ public partial class CustomerCartViewModel : BaseViewModel
             if (_token != _session.Token) return;
             CartItems = await _shop.Cart();
             Message = CartItems.Count == 0 ? "Giỏ hàng đang trống." :
+                CartItems.Any(i => !ShopRules.IsWholeVnd(i.Book.Price)) ? "Giá sách đang chờ cập nhật." :
                 CanCheckout ? "" : "Có sách ngừng bán hoặc không đủ tồn kho. Hãy giảm số lượng hoặc xóa sách.";
         }
         catch (Exception ex)
@@ -98,6 +162,8 @@ public partial class CustomerCartViewModel : BaseViewModel
         if (!CanCheckout) return;
         var request = new CheckoutRequest
         {
+            Coupon = string.IsNullOrWhiteSpace(Coupon) ? null : Coupon.Trim().ToUpperInvariant(),
+            Express = Express, Online = Online,
             ReceiverName = ReceiverName.Trim(),
             ShippingAddress = Address.Trim(),
             Phone = Phone.Trim().Replace(" ", ""),
@@ -110,12 +176,20 @@ public partial class CustomerCartViewModel : BaseViewModel
             return;
         }
 
+        var price = await _shop.Quote(request.Coupon, request.Express);
+        request.ExpectedTotal = price.Total;
         var summary = $"{request.ReceiverName} · {request.Phone}\n{request.ShippingAddress}\n\n" +
-            $"{TotalQuantity} cuốn · Thanh toán khi nhận hàng: {TotalPrice:N0} đ";
+            $"{TotalQuantity} cuốn · {(request.Online ? "VNPAY" : "COD")} · {(request.Express ? "Giao nhanh" : "Giao chuẩn")}\n{price}";
         if (!Feedback.Confirm(summary, "Xác nhận đặt hàng")) return;
         var id = await _shop.Checkout(request);
         CartItems = [];
-        Note = "";
+        Coupon = Note = "";
+        if (request.Online)
+        {
+            Message = $"Đơn #{id} đã tạo. Mở Dịch vụ để thanh toán trong 15 phút.";
+            if (_session.Token == _token) await _shop.Pay(id);
+            return;
+        }
         Message = $"Đã đặt đơn #{id}. Xem trạng thái trong mục Đơn mua.";
         if (_session.Token == _token) Feedback.Show(Message);
     });

@@ -65,7 +65,7 @@ public partial class AdminUsersViewModel : RemotePage
         password.Clear();
         if (!Validator.TryValidateObject(data, new ValidationContext(data), new List<ValidationResult>(), true)
             || string.IsNullOrWhiteSpace(data.Username) || string.IsNullOrWhiteSpace(data.FullName)
-            || data.Password.Length is < 8 or > 128 || !System.Text.RegularExpressions.Regex.IsMatch(data.Phone, @"^[+]?[0-9]{9,15}$"))
+            || data.Password.Length is < 8 or > 128 || !System.Text.RegularExpressions.Regex.IsMatch(data.Phone, ShopRules.PhonePattern))
         {
             Message = "Nhập tên, họ tên, điện thoại 9–15 chữ số và mật khẩu 8–128 ký tự.";
             return;

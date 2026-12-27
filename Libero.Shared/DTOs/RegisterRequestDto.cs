@@ -13,6 +13,6 @@ public class RegisterRequestDto
     public string Password { get; set; } = string.Empty;
 
     [Required]
-    [MaxLength(20)]
+    [RegularExpression(ShopRules.PhonePattern, ErrorMessage = ShopRules.PhoneMessage)]
     public string Phone { get; set; } = string.Empty;
 }

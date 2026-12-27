@@ -43,7 +43,7 @@ namespace Libero.API.Migrations
 
             migrationBuilder.Sql("""
                 UPDATE "OrderDetails" AS d SET "BookTitle" = b."Title"
-                FROM "Books" AS b WHERE b."Id" = d."BookId"
+                FROM "Books" AS b WHERE b."Id" = d."BookId";
                 """);
 
             migrationBuilder.AlterColumn<int>(

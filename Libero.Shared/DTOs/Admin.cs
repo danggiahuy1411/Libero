@@ -6,7 +6,7 @@ public record AdminUser(int Id, string Username, string FullName, string? Phone,
     DateTime CreatedAt, string RoleName, bool IsActive, Guid AccessVersion);
 
 public record CreateStaff([Required, MaxLength(50)] string Username,
-    [Required, MaxLength(100)] string FullName, [Required, RegularExpression(@"[+]?[0-9]{9,15}")] string Phone,
+    [Required, MaxLength(100)] string FullName, [Required, RegularExpression(ShopRules.PhonePattern)] string Phone,
     [Required, StringLength(128, MinimumLength = 8)] string Password);
 public record ChangeAccess([Required] string RoleName, bool IsActive, Guid AccessVersion);
 public record Taxon(int Id, string Name, int BookCount);
@@ -22,4 +22,4 @@ public record StockSummary(string Category, int Titles, long Units, int Low, int
 public record SalesReport(DateOnly From, DateOnly To, DateTime GeneratedAt, decimal Revenue,
     decimal PriorRevenue, int Completed, int Created, int Cancelled, int Customers, int Staff,
     int Admins, int Locked, List<SalesPoint> Trend, List<ProductSales> Products,
-    List<StaffSales> ByStaff, List<StockSummary> Stock, List<Activity> Recent);
+    List<StaffSales> ByStaff, List<StockSummary> Stock, List<Activity> Recent, int Returned = 0);
