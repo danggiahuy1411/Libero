@@ -2,10 +2,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Libero.Services;
 using Libero.Shared.DTOs;
-using Libero.Views;
 using System.Globalization;
 using System.Text;
-using System.Windows;
 
 namespace Libero.ViewModels;
 
@@ -88,11 +86,11 @@ public abstract partial class CatalogViewModel : BaseViewModel
         pending = request;
         try
         {
-            if (SearchKeyword.Length > 0) await Task.Delay(180,request.Token);
-            string query = $"q={Uri.EscapeDataString(SearchKeyword)}&field={Array.IndexOf(Fields,Field)}" +
-                $"&sort={Array.IndexOf(Sorts,Sort)}&price={Array.IndexOf(Prices,Price)}&available={Available}" +
+            if (SearchKeyword.Length > 0) await Task.Delay(180, request.Token);
+            string query = $"q={Uri.EscapeDataString(SearchKeyword)}&field={Array.IndexOf(Fields, Field)}" +
+                $"&sort={Array.IndexOf(Sorts, Sort)}&price={Array.IndexOf(Prices, Price)}&available={Available}" +
                 $"&favorites={FavoritesOnly}&home={Home}&page={index}";
-            var response = await service.Search(query,request.Token);
+            var response = await service.Search(query, request.Token);
             if (request.IsCancellationRequested) return;
             total = response.Total;
             all = response.Books;
@@ -118,8 +116,11 @@ public abstract partial class CatalogViewModel : BaseViewModel
         if (keyword.Length > 0)
             query = query.Where(b => Fold(Field switch
             {
-                "Tên sách" => b.Title, "Tác giả" => b.Author, "Nhà xuất bản" => b.Publisher,
-                "Danh mục" => b.Category, "Thể loại" => b.GenreText,
+                "Tên sách" => b.Title,
+                "Tác giả" => b.Author,
+                "Nhà xuất bản" => b.Publisher,
+                "Danh mục" => b.Category,
+                "Thể loại" => b.GenreText,
                 _ => $"{b.Title} {b.Author} {b.Publisher} {b.Category} {b.GenreText}"
             }).Contains(keyword));
         query = Sort switch
@@ -149,8 +150,8 @@ public abstract partial class CatalogViewModel : BaseViewModel
         else Display(index);
     }
 
-    [RelayCommand] private void Back() { if (CanBack) Navigate(page-1); }
-    [RelayCommand] private void Next() { if (CanNext) Navigate(page+1); }
+    [RelayCommand] private void Back() { if (CanBack) Navigate(page - 1); }
+    [RelayCommand] private void Next() { if (CanNext) Navigate(page + 1); }
     [RelayCommand]
     private void Reset()
     {
@@ -162,26 +163,25 @@ public abstract partial class CatalogViewModel : BaseViewModel
         SearchKeyword = "";
         Filter();
     }
+
     [RelayCommand]
     private async Task Details(BookDto book)
     {
         try
         {
-            while (true)
-            {
-                var details = await shopping.Book(book.Id);
-                var extras = await shopping.Extras(book.Id);
-                var dialog = new BookDetailsWindow { Owner = Application.Current.MainWindow, DataContext = details };
-                var related = all.Where(b => extras.Related.Contains(b.Id)).ToList();
-                foreach (var id in extras.Related.Except(related.Select(b => b.Id)).ToList())
-                    related.Add(await shopping.Book(id));
-                dialog.Configure(shopping, extras, related);
-                bool buy = dialog.ShowDialog() == true;
-                if (dialog.Reviewed) await LoadBooksAsync();
-                if (buy) await AddToCart(details);
-                if (dialog.NextBook == null) break;
-                book = dialog.NextBook;
-            }
+            var details = await shopping.Book(book.Id);
+            var extras = await shopping.Extras(book.Id);
+            var related = all.Where(b => extras.Related.Contains(b.Id)).ToList();
+            foreach (var id in extras.Related.Except(related.Select(b => b.Id)).ToList())
+                related.Add(await shopping.Book(id));
+
+            BookDetails = new BookDetailsViewModel(
+                details,
+                shopping,
+                extras,
+                related,
+                onOpenRelated: Details,
+                onReviewed: LoadBooksAsync);
         }
         catch (Exception ex) { Feedback.Show(ShoppingService.Error(ex)); }
     }

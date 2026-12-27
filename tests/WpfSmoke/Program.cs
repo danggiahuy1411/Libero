@@ -14,6 +14,8 @@ using Libero.Views;
 
 internal sealed class Program : HttpMessageHandler
 {
+    public sealed class TestPageViewModel : BaseViewModel { }
+
     private static readonly BookDto Book = new() { Id = 1, Author = "Author", Title = "Test book", Price = 12000, StockQuantity = 4, IsActive = true };
 
     public string DeliveryState { get; set; } = "Pending";
@@ -331,37 +333,58 @@ internal sealed class Program : HttpMessageHandler
                 commerce.Close();
                 Console.WriteLine("PASS commerce " + role);
             }
-            foreach (bool admin in new[]{false,true})
+            foreach (bool admin in new[] { false, true })
             {
-                var ops=new OperationsWindow(shop,admin) { Opacity=0,ShowInTaskbar=false,ShowActivated=false };
+                var ops = new OperationsWindow(shop, admin) { Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
                 ops.Show();
                 ops.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
                 if (((TabItem)ops.FindName("AuditTab")).Visibility == Visibility.Visible != admin ||
                     ((ComboBox)ops.FindName("Books")).Items.Count != 1) throw new Exception("Operations permissions");
                 ops.Close();
             }
-            var testBill=new Bill(1, DateTime.UtcNow, "Độc giả", "COD",0,0,500000,10000,
-                Enumerable.Range(1,50).Select(i => new BillLine(i,"Đường về",1,10000,0,0)).ToList());
-            var file=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".pdf");
+            var testBill = new Bill(1, DateTime.UtcNow, "Độc giả", "COD", 0, 0, 500000, 10000,
+                Enumerable.Range(1, 50).Select(i => new BillLine(i, "Đường về", 1, 10000, 0, 0)).ToList());
+            var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pdf");
             try
             {
-                InvoiceWriter.Pdf(testBill,file);
-                using var invoice=PdfSharp.Pdf.IO.PdfReader.Open(file,PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
-                if (invoice.PageCount < 4 || !InvoiceWriter.Rows(testBill).Any(s=>s.Contains($"{490000:N0}")))
+                InvoiceWriter.Pdf(testBill, file);
+                using var invoice = PdfSharp.Pdf.IO.PdfReader.Open(file, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+                if (invoice.PageCount < 4 || !InvoiceWriter.Rows(testBill).Any(s => s.Contains($"{490000:N0}")))
                     throw new Exception("Invoice totals or pages");
                 Console.WriteLine("PASS operations and multi-page sales invoice");
             }
             finally { File.Delete(file); }
-            var details = new BookDetailsWindow { DataContext = Book, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
-            details.Configure(shop, new BookExtras(true, [new ReaderReview(5, "Rất hay", DateTime.UtcNow)], [Book.Id]), [Book]);
-            details.Show();
+            var detailsViewModel = new BookDetailsViewModel(Book, shop);
+            var details = new BookDetailsView { DataContext = detailsViewModel };
+            window.Content = details;
             details.UpdateLayout();
             if (!Find<TextBlock>(details).Any(t => t.Text == Book.Title)) throw new Exception("Book title");
-            if (!Find<TextBlock>(details).Any(t => t.Text == "Rất hay") ||
-                !Find<ComboBox>(details).Any(c => c.SelectedIndex == 4) ||
-                !Find<Button>(details).Any(b => Equals(b.ToolTip, Book.Title))) throw new Exception("Book extras");
-            Console.WriteLine("PASS BookDetailsWindow");
-            details.Close();
+            if (details.ActualWidth < window.ActualWidth - 32) throw new Exception("BookDetailsView did not stretch to its host");
+            if (!detailsViewModel.AddToCartCommand.CanExecute(null)) throw new Exception("Book add command gate");
+            detailsViewModel.CloseCommand.Execute(null);
+            details.UpdateLayout();
+            if (details.Visibility != Visibility.Collapsed) throw new Exception("Book close command");
+            var pageViewModel = new TestPageViewModel();
+            var shellView = new ShellView { DataContext = new { CurrentPageViewModel = pageViewModel } };
+            window.Content = shellView;
+            shellView.UpdateLayout();
+            if (Find<BookDetailsView>(shellView).Any(view => view.IsVisible))
+                throw new Exception("BookDetails shown without selection");
+            pageViewModel.BookDetails = new BookDetailsViewModel(Book, shop);
+            shellView.UpdateLayout();
+            var popup = Find<BookDetailsView>(shellView).SingleOrDefault(view => view.IsVisible);
+            if (popup is null)
+                throw new Exception("BookDetails not shown after selection");
+            if (popup.ActualWidth < shellView.ActualWidth - 2 || popup.ActualHeight < shellView.ActualHeight - 2)
+                throw new Exception("BookDetails popup does not fill its host");
+            pageViewModel.BookDetails.CloseCommand.Execute(null);
+            shellView.UpdateLayout();
+            if (Find<BookDetailsView>(shellView).Any(view => view.IsVisible))
+                throw new Exception("BookDetails remained open after close");
+            var unavailableDetails = new BookDetailsViewModel(
+                new BookDto { IsActive = true, StockQuantity = 0 }, shop);
+            if (unavailableDetails.AddToCartCommand.CanExecute(null)) throw new Exception("Book stock command gate");
+            Console.WriteLine("PASS BookDetailsView");
             var confirm = new ConfirmWindow("Xác nhận", "Kiểm tra số lượng trước khi lưu")
                 { Owner = window, Opacity = 0, ShowInTaskbar = false, ShowActivated = false };
             confirm.Show();
