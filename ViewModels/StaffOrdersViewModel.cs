@@ -24,7 +24,8 @@ public record StaffOrderRow(StaffOrder Data)
     public static string[] StatusFilters => ["Tất cả", "Chờ xác nhận", "Đã xác nhận", "Đang giao",
         "Giao thất bại", "Đang hoàn về", "Đã nhận hoàn", "Hoàn thành", "Đã hủy"];
     public List<ReturnCheck> Checks { get; } = Data.Order.Items.Select(i => new ReturnCheck(i)).ToList();
-    public string Payment => Order.PaymentMethod == "VNPAY"
+    public string Payment => Order.PaymentMethod=="Cash" ? $"Tiền mặt tại quầy · {Order.TotalPrice:N0} đ" :
+        Order.PaymentMethod == "VNPAY"
         ? $"VNPAY · {(Order.PaidOnline ? "Đã thu" : "Chưa thu")} · {Order.TotalPrice:N0} đ · Không thu COD"
         : Order.Status switch
     {

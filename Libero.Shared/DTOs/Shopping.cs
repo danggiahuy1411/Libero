@@ -34,7 +34,7 @@ public record Purchase(int Id, DateTime OrderDate, string Status, decimal TotalP
 {
     public bool Express { get; init; }
     public bool PaidOnline { get; init; }
-    public string Delivery => Express ? "Giao nhanh" : "Giao tiêu chuẩn";
+    public string Delivery => PaymentMethod=="Cash" ? "Nhận tại quầy" : Express ? "Giao nhanh" : "Giao tiêu chuẩn";
     public List<OrderStep> History { get; init; } = [];
 }
 public record OrderStep(DateTime CreatedAt, string Status, string? Reason);

@@ -20,6 +20,16 @@ public partial class ShellViewModel : BaseViewModel
             { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
     }
 
+    public bool HasRetail => _userSession.CurrentRole is "Admin" or "Staff";
+    [RelayCommand]
+    private void Retail()
+    {
+        if (!HasRetail) return;
+        Mail.IsOpen = false;
+        new Views.RetailWindow(_serviceProvider.GetRequiredService<ShoppingService>(),_userSession.CurrentRole=="Admin")
+            { Owner=System.Windows.Application.Current.MainWindow }.ShowDialog();
+    }
+
     public InboxViewModel Mail { get; }
     public string PageTitle => NavigationItems.FirstOrDefault(i => i.PageKey == CurrentPageKey)?.Title ?? "Libero";
     partial void OnCurrentPageKeyChanged(string value) => OnPropertyChanged(nameof(PageTitle));

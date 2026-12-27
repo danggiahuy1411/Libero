@@ -11,7 +11,8 @@ public static class InvoiceWriter
     public static IEnumerable<string> Rows(Bill bill)
     {
         yield return $"LIBERO    /    PHIẾU BÁN HÀNG    #{bill.Id}";
-        yield return $"Đặt ngày {bill.Date.ToUniversalTime().AddHours(7):dd/MM/yyyy HH:mm}   ·   {bill.Method}";
+        var method=bill.Method=="Cash" ? $"Tiền mặt · Ca #{bill.ShiftId}" : bill.Method;
+        yield return $"Đặt ngày {bill.Date.ToUniversalTime().AddHours(7):dd/MM/yyyy HH:mm}   ·   {method}";
         yield return $"Khách hàng   {bill.Buyer}";
         foreach (var l in bill.Lines)
         {
@@ -20,6 +21,8 @@ public static class InvoiceWriter
         }
         yield return $"Đã giảm {bill.Discount:N0} đ    ·    Giao hàng {bill.Shipping:N0} đ";
         yield return $"Đã thanh toán {bill.Total:N0} đ    ·    Đã hoàn {bill.Refunded:N0} đ";
+        if (bill.CashTendered is decimal cash)
+            yield return $"Khách đưa {cash:N0} đ    ·    Trả lại {cash-bill.Total:N0} đ";
         yield return $"Thực thu   {bill.Total-bill.Refunded:N0} đ";
         yield return "Phiếu bán hàng nội bộ, không thay thế hóa đơn thuế.";
     }

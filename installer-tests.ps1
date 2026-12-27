@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([string]$Version = '1.3.0', [ValidateSet('unsigned','signed','TEST')][string]$Variant = 'unsigned')
+param([string]$Version = '1.5.0', [ValidateSet('unsigned','signed','TEST')][string]$Variant = 'unsigned')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $suffix = if ($Variant -eq 'unsigned') { '' } else { "-$Variant" }
@@ -13,6 +13,10 @@ $exe = Get-ChildItem $work -Recurse -File -Filter Libero.exe
 if ($exe.Count -ne 1) { throw 'Expected one executable' }
 $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path "out/Libero-$Version-win-x64-standalone.zip").Path)
 try {
+    $payload = @(Get-ChildItem $exe.DirectoryName -File -Recurse -Force)
+    $files = @($zip.Entries | Where-Object Name)
+    if ($payload.Count -ne $files.Count) { throw 'Unexpected MSI payload count' }
+    if ($exe.VersionInfo.FileVersion -ne "$Version.0") { throw 'Executable version mismatch' }
     foreach ($entry in $zip.Entries) {
         if (!$entry.Name) { continue }
         $stream = $entry.Open()

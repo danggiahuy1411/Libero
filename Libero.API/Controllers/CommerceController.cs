@@ -51,6 +51,7 @@ public sealed class CommerceController(AppDbContext db) : ControllerBase
         return changed == 0 ? NotFound() : NoContent();
     }
 
+    [StaffAccess(Capability.Orders)]
     [HttpGet("orders")]
     public async Task<List<ServiceCase>> Cases(CancellationToken ct)
     {
@@ -66,20 +67,26 @@ public sealed class CommerceController(AppDbContext db) : ControllerBase
             { Refund = o.RefundAmount > 0 ? o.RefundAmount : o.CaseState == "RefundDue" || o.CaseState == "Refunded" ? o.TotalPrice : 0 }).ToListAsync(ct);
     }
 
+    [StaffAccess(Capability.Orders | Capability.Register)]
     [HttpGet("orders/{id:int}/bill")]
     public async Task<ActionResult<Bill>> Invoice(int id, CancellationToken ct)
     {
         var actor = Actor;
         bool own = User.IsInRole("Customer");
-        var bill = await db.Orders.Where(o => o.Id == id && (!own || o.CustomerId == actor) && o.Status == "Completed")
+        var counterOnly=User.IsInRole("Staff") && !await db.Users.AnyAsync(u=>u.Id==actor &&
+            (u.Rights & Capability.Orders)!=0,ct);
+        var bill = await db.Orders.Where(o => o.Id == id && (!own || o.CustomerId == actor) && o.Status == "Completed" &&
+            (!counterOnly || o.ProcessedByStaffId==actor && o.ShiftId!=null))
             .Select(o => new Bill(o.Id,o.OrderDate,o.ReceiverName ?? "",o.PaymentMethod,o.ShippingFee,o.Discount,
                 o.TotalPrice,o.CaseState == "Refunded" ? o.TotalPrice : o.CaseState == "PartialRefund" ? o.RefundAmount : 0,
                 o.OrderDetails.OrderBy(d => d.BookId).Select(d =>
-                    new BillLine(d.BookId,d.BookTitle,d.Quantity,d.UnitPrice,d.AllocatedDiscount,d.Requested)).ToList()))
+                    new BillLine(d.BookId,d.BookTitle,d.Quantity,d.UnitPrice,d.AllocatedDiscount,d.Requested)).ToList())
+                { CashTendered=o.CashTendered,ShiftId=o.ShiftId })
             .SingleOrDefaultAsync(ct);
         return bill == null ? NotFound() : bill;
     }
 
+    [StaffAccess(Capability.Orders)]
     [HttpPost("orders/{id:int}")]
     public async Task<IActionResult> Process(int id, CaseAction input, CancellationToken ct)
     {
@@ -151,7 +158,7 @@ public sealed class CommerceController(AppDbContext db) : ControllerBase
         if (!customer) order.Evidence += $" [{Actor} {DateTime.UtcNow:u} {input.Action}] {note}";
         if (order.CaseState == "RefundDue")
             await db.NotifyRole("Admin","order",$"Cần hoàn tiền #{id}",$"{order.RefundAmount:N0} đ",ct);
-        db.Notify(order.CustomerId,"order",$"Đổi trả #{id}",order.CaseState switch
+        if (order.CustomerId is int recipient) db.Notify(recipient,"order",$"Đổi trả #{id}",order.CaseState switch
         {
             "Rejected" => $"Từ chối: {note}", "RefundDue" => "Đã nhận sách, đang chờ hoàn tiền.",
             "Refunded" or "PartialRefund" => $"Đã ghi nhận hoàn {order.RefundAmount:N0} đ.", "Exchanged" => "Đã xuất sách đổi.",

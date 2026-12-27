@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Libero.API.Controllers;
 
 [ApiController, Authorize(Roles = "Staff,Admin")]
+[StaffAccess(Capability.Orders)]
 [Route("api/staff/orders")]
 public sealed class StaffOrdersController(AppDbContext db) : ControllerBase
 {
@@ -20,7 +21,7 @@ public sealed class StaffOrdersController(AppDbContext db) : ControllerBase
                     o.ShippingAddress, o.Note, o.PaymentMethod,
                     o.OrderDetails.OrderBy(d => d.BookId).Select(d =>
                         new OrderLine(d.BookId, d.BookTitle, d.Quantity, d.UnitPrice)).ToList()) { Express = o.Express, PaidOnline = o.TransactionNo != null },
-                o.Customer.Username, o.ProcessedByStaff == null ? null : o.ProcessedByStaff.Username,
+                o.Customer == null ? "Khách lẻ" : o.Customer.Username, o.ProcessedByStaff == null ? null : o.ProcessedByStaff.Username,
                 db.OrderEvents.Where(e => e.OrderId == o.Id).OrderBy(e => e.Id)
                     .Select(e => new StatusEntry(e.CreatedAt, e.Actor.Username, e.Status, e.Reason, e.Id)).ToList()))
             .ToListAsync(ct);
@@ -102,7 +103,7 @@ public sealed class StaffOrdersController(AppDbContext db) : ControllerBase
             message += " Đơn VNPAY đang chờ hoàn tiền.";
             await db.NotifyRole("Admin", "order", $"Cần hoàn tiền #{id}", "Kiểm tra giao dịch VNPAY trong Dịch vụ.", ct);
         }
-        db.Notify(recipient, "order", $"Cập nhật đơn #{id}", message);
+        if (recipient != null) db.Notify(recipient.Value, "order", $"Cập nhật đơn #{id}", message);
         db.OrderEvents.Add(new OrderEvent
         {
             OrderId = id, ActorId = staffId, Status = request.To, Reason = request.Reason?.Trim()

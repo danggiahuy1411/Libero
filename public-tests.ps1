@@ -39,7 +39,10 @@ try {
     $port = (Invoke-Lab port gateway 443).Split(':')[-1]
     Invoke-Lab cp gateway:/data/caddy/pki/authorities/local/root.crt "$folder/ca.crt"
     # The test-only CA has no online revocation service. Still check the CA and hostname.
-    $result = curl.exe --ssl-revoke-best-effort --fail --silent --show-error --noproxy '*' --cacert "$folder/ca.crt" "https://localhost:$port/health"
+    $curl = if ($IsWindows) { 'curl.exe' } else { 'curl' }
+    $tlsOptions = @()
+    if ($IsWindows) { $tlsOptions += '--ssl-revoke-best-effort' }
+    $result = & $curl @tlsOptions --fail --silent --show-error --noproxy '*' --cacert "$folder/ca.crt" "https://localhost:$port/health"
     if ($LASTEXITCODE -or ($result | ConvertFrom-Json).status -ne 'ready') { throw 'TLS check failed' }
     Write-Host 'PASS HTTPS using isolated CA'
     $dump = @(Invoke-Lab exec -T backup ls /backups)[0]

@@ -69,6 +69,10 @@ public sealed class UsersController(AppDbContext db, IPasswordHasher<User> hashe
         if (user.AccessVersion != data.AccessVersion) return Conflict("Quyền đã thay đổi. Hãy tải lại.");
         if (user.Role.RoleName == data.RoleName && user.IsActive == data.IsActive) return NoContent();
 
+        await Db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(813,{id})",ct);
+        if (await Db.Shifts.AnyAsync(s=>s.OperatorId==id && s.Closed==null,ct))
+            return Conflict("Hãy chốt ca trước khi khóa hoặc đổi vai trò.");
+        if (user.Role.RoleName != data.RoleName) user.Rights=Capability.Legacy;
         Audit($"{user.Username}: {user.Role.RoleName} → {data.RoleName}, {(data.IsActive ? "hoạt động" : "đã khóa")}");
         user.RoleId = await Db.Roles.Where(r => r.RoleName == data.RoleName).Select(r => r.Id).SingleAsync(ct);
         user.IsActive = data.IsActive;

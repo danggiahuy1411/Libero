@@ -12,6 +12,7 @@ public sealed class OperationsController(AppDbContext db) : ControllerBase
 {
     private int Actor => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
+    [StaffAccess(Capability.Purchasing)]
     [HttpGet("suppliers")]
     public Task<List<Supplier>> Suppliers() => db.Suppliers.OrderBy(s => s.Name).ToListAsync();
 
@@ -28,6 +29,7 @@ public sealed class OperationsController(AppDbContext db) : ControllerBase
         return Ok(supplier.Id);
     }
 
+    [StaffAccess(Capability.Purchasing)]
     [HttpGet("stock")]
     public Task<List<StockChoice>> Search(string? q, CancellationToken ct)
     {
@@ -38,6 +40,7 @@ public sealed class OperationsController(AppDbContext db) : ControllerBase
             b.Category.CategoryName,b.StockQuantity,b.AverageCost)).ToListAsync(ct);
     }
 
+    [StaffAccess(Capability.Purchasing)]
     [HttpPost("receipts")]
     public async Task<IActionResult> Receive(Receive input, CancellationToken ct)
     {
@@ -73,6 +76,7 @@ public sealed class OperationsController(AppDbContext db) : ControllerBase
         return Ok(receipt.Id);
     }
 
+    [StaffAccess(Capability.Purchasing)]
     [HttpGet("receipts")]
     public Task<List<Receipt>> Receipts(int? before, CancellationToken ct) => db.Receipts
         .Where(r => before == null || r.Id < before).OrderByDescending(r => r.Id).Take(50).ToListAsync(ct);
@@ -87,6 +91,11 @@ public sealed class OperationsController(AppDbContext db) : ControllerBase
         if (from.Year < 2000 || to.Year >= 9999 || from > to || to.DayNumber-from.DayNumber > 365) return BadRequest();
         var start = from.ToDateTime(TimeOnly.MinValue,DateTimeKind.Utc).AddHours(-7);
         var end = start.AddDays(to.DayNumber-from.DayNumber+1);
+        return await Gross(db,start,end,ct);
+    }
+
+    internal static async Task<Margin> Gross(AppDbContext db, DateTime start, DateTime end, CancellationToken ct)
+    {
         var lines = db.OrderDetails.Where(d => db.OrderEvents.Any(e => e.OrderId == d.OrderId &&
             e.Status == "Completed" && e.CreatedAt >= start && e.CreatedAt < end))
             .Select(d => new {

@@ -9,6 +9,7 @@ namespace Libero.Shared.Models
     {
         [Key]
         public int Id { get; set; }
+        public Libero.Shared.DTOs.Capability Rights { get; set; } = Libero.Shared.DTOs.Capability.Legacy;
 
         [Required]
         public int RoleId { get; set; }
