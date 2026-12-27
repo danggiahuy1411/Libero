@@ -82,6 +82,15 @@ public sealed class RegisterController(AppDbContext db) : ControllerBase
         return books.OrderBy(b=>b.Id).Take(40).Select(b=>new CounterBook(b.Id,b.Isbn,b.Title,b.Price,b.StockQuantity)).ToListAsync(ct);
     }
 
+    [HttpPost("member")]
+    public async Task<ActionResult<MemberMatch>> Member([FromBody]string phone,CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(phone)) return BadRequest();
+        var member=await db.Users.Where(u=>u.Phone==phone.Trim() && u.IsActive && u.Role.RoleName=="Customer")
+            .Select(u=>new MemberMatch(u.Id,u.FullName)).SingleOrDefaultAsync(ct);
+        return member==null ? Conflict("Không tìm thấy thành viên.") : member;
+    }
+
     [HttpPost("sell")]
     public async Task<IActionResult> Sell(SaleRequest input,CancellationToken ct)
     {
@@ -89,11 +98,13 @@ public sealed class RegisterController(AppDbContext db) : ControllerBase
             input.Items.DistinctBy(i=>i.BookId).Count()!=input.Items.Count) return BadRequest();
         await using var tx=await db.Database.BeginTransactionAsync(ct);
         await Lock(Actor,ct);
+        // The unique sale token is shared by all registers, not scoped to a shift.
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(815,{input.Token.GetHashCode()})",ct);
         var previous=await db.Orders.Include(o=>o.OrderDetails).SingleOrDefaultAsync(o=>o.CounterToken==input.Token,ct);
         if (previous!=null)
         {
             if (previous.ProcessedByStaffId!=Actor || previous.ShiftId!=input.ShiftId || previous.CashTendered!=input.Cash ||
-                previous.Phone!=(input.Phone?.Trim() ?? "") ||
+                input.MemberId!=null && previous.CustomerId!=input.MemberId || previous.Phone!=(input.Phone?.Trim() ?? "") ||
                 !previous.OrderDetails.OrderBy(d=>d.BookId).Select(d=>new QuoteLine(d.BookId,d.Quantity,d.UnitPrice))
                     .SequenceEqual(input.Items.OrderBy(i=>i.BookId))) return Conflict("Mã giao dịch đã dùng.");
             return Ok(new SaleResult(previous.Id,previous.TotalPrice,input.Cash-previous.TotalPrice));
@@ -103,6 +114,7 @@ public sealed class RegisterController(AppDbContext db) : ControllerBase
         var phone=input.Phone?.Trim() ?? "";
         var buyer=phone=="" ? null : await db.Users.Where(u=>u.Phone==phone && u.IsActive && u.Role.RoleName=="Customer")
             .Select(u=>new { u.Id,u.FullName }).FirstOrDefaultAsync(ct);
+        if (input.MemberId!=null && buyer?.Id!=input.MemberId) return Conflict("Thành viên đã thay đổi. Kiểm tra lại.");
         if (phone!="" && buyer==null) return Conflict("Không tìm thấy khách hàng. Để trống số điện thoại nếu bán lẻ.");
         var lines=input.Items.ToDictionary(i=>i.BookId);
         var books=await db.LockBooks(lines.Keys.ToArray(),ct);

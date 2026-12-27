@@ -74,12 +74,35 @@ public sealed class FinanceController(AppDbContext db) : ControllerBase
         var start=from.ToDateTime(TimeOnly.MinValue,DateTimeKind.Utc).AddHours(-7);
         var end=start.AddDays(to.DayNumber-from.DayNumber+1);
         await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,ct);
+        var result=await Calculate(start,end,ct);
+        await tx.CommitAsync(ct);
+        return result;
+    }
+
+    [HttpGet("report")]
+    public async Task<ActionResult<FinanceReport>> Report(DateOnly from,DateOnly to,CancellationToken ct)
+    {
+        if (from.Year<2000 || to.Year>=9999 || from>to || to.DayNumber-from.DayNumber>365) return BadRequest();
+        var start=from.ToDateTime(TimeOnly.MinValue,DateTimeKind.Utc).AddHours(-7);
+        var end=start.AddDays(to.DayNumber-from.DayNumber+1);
+        await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,ct);
+        var at=DateTime.UtcNow;
+        var statement=await Calculate(start,end,ct);
+        var ledger=await db.Money.Where(m=>m.CreatedAt>=start && m.CreatedAt<end).OrderBy(m=>m.Id)
+            .Select(m=>new LedgerLine(m.Id,m.CreatedAt,m.Kind,m.Amount,m.Note,m.ReceiptId)).ToListAsync(ct);
+        var shifts=await db.Shifts.Where(s=>s.Opened>=start && s.Opened<end).OrderBy(s=>s.Id).ToListAsync(ct);
+        var report=new FinanceReport(from,to,at,statement,ledger,await Debts(ct),shifts,await Reconciliation.Check(db,ct));
+        await tx.CommitAsync(ct);
+        return report;
+    }
+
+    private async Task<IncomeStatement> Calculate(DateTime start,DateTime end,CancellationToken ct)
+    {
         var margin=await OperationsController.Gross(db,start,end,ct);
         var freight=await db.OrderEvents.Where(e=>e.Status=="Completed" && e.Order.CaseState!="Refunded" &&
             e.CreatedAt>=start && e.CreatedAt<end).SumAsync(e=>e.Order.ShippingFee,ct);
         var amounts=await db.Money.Where(m=>m.CreatedAt>=start && m.CreatedAt<end)
             .GroupBy(m=>m.Kind).Select(g=>new { g.Key,Total=g.Sum(m=>m.Amount) }).ToDictionaryAsync(x=>x.Key,x=>x.Total,ct);
-        await tx.CommitAsync(ct);
         return new IncomeStatement(margin,freight,amounts.GetValueOrDefault("Income"),amounts.GetValueOrDefault("Expense"),
             amounts.GetValueOrDefault("Tax"),amounts.GetValueOrDefault("Supplier"));
     }

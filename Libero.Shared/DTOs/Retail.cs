@@ -30,7 +30,7 @@ public record CounterBook(int Id,string? Isbn,string Title,decimal Price,int Sto
     public override string ToString() => $"#{Id} · {Isbn} · {Title} · {Price:N0} đ · Tồn {Stock}";
 }
 public record SaleRequest(Guid Token,int ShiftId, decimal Cash, [Required,MinLength(1),MaxLength(200)] List<QuoteLine> Items,
-    [MaxLength(20)] string? Phone=null);
+    [MaxLength(20)] string? Phone=null,int? MemberId=null);
 public record SaleResult(int Id,decimal Total,decimal Change)
 {
     public override string ToString() => $"Đơn #{Id} · Thu {Total:N0} đ · Trả lại {Change:N0} đ";

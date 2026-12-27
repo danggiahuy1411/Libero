@@ -103,3 +103,4 @@ Test-Api GET "orders/$($linked.id)" 404 $buyer
 Assert-Equal (Test-Api POST "register/$($memberShift.id)/close" 200 $staff @{amount=79000;note='counted shortage'}).counted 79000
 Write-Host 'PASS concurrent supplier settlement and member counter sale'
 Write-Host 'PASS retail'
+& "$PSScriptRoot/stability.ps1"
