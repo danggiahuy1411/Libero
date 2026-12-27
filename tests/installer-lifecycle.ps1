@@ -6,7 +6,8 @@ if (!$IsWindows -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_
     throw 'Run only on a disposable GitHub-hosted Windows runner'
 }
 $root = Split-Path $PSScriptRoot
-$current = "$root/out/Libero-1.5.0-x64.msi"
+$current = (Get-Item -LiteralPath "$root/out/Libero-1.5.0-x64.msi").FullName
+$Previous = (Get-Item -LiteralPath $Previous).FullName
 $exe = "$env:ProgramFiles\Libero\Libero.exe"
 $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) Libero.lnk
 function Get-LiberoRegistration {
@@ -21,8 +22,12 @@ foreach ($path in $Previous,$current) {
 }
 function Invoke-MsiStep($step,$action,$path,$expected=0) {
     $log = "$root\obj\$step.log"
+    Write-Host "Running $step on $path"
     $p = Start-Process msiexec.exe -ArgumentList "$action ""$path"" /qn /norestart /L*v ""$log""" -PassThru -Wait -WindowStyle Hidden
-    if ($p.ExitCode -ne $expected) { throw "$step returned $($p.ExitCode)" }
+    if ($p.ExitCode -ne $expected) {
+        if (Test-Path $log) { Get-Content $log -Tail 15 | Write-Host }
+        throw "$step returned $($p.ExitCode)"
+    }
     Write-Host "PASS $step"
 }
 function Assert-Client($version) {
@@ -31,6 +36,7 @@ function Assert-Client($version) {
         if ($apps.Count -or (Test-Path $exe) -or (Test-Path $shortcut)) { throw 'Incomplete removal' }
         return
     }
+    Write-Host "Registration $($apps.DisplayVersion), binary $((Get-Item $exe).VersionInfo.FileVersion), shortcut $(Test-Path $shortcut)"
     if ($apps.Count -ne 1 -or $apps[0].DisplayVersion -ne $version -or
         (Get-Item $exe).VersionInfo.FileVersion -ne "$version.0" -or !(Test-Path $shortcut)) {
         throw "Invalid installation for $version"
