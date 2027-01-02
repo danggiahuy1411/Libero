@@ -7,6 +7,8 @@ namespace Libero.Services;
 
 public sealed partial class ShoppingService(HttpClient http)
 {
+    public static event Action? CartChanged;
+    public static event Action<int>? CartCountChanged;
     public Task<Bill> Invoice(int id) => Read<Bill>($"api/commerce/orders/{id}/bill");
     public Task<List<Supplier>> Suppliers() => Read<List<Supplier>>("api/operations/suppliers");
     public Task SaveSupplier(Supplier value) => Send(HttpMethod.Put,"api/operations/suppliers",value);
@@ -17,24 +19,52 @@ public sealed partial class ShoppingService(HttpClient http)
     public Task<List<AuditRow>> Audit(long? before) => Read<List<AuditRow>>($"api/operations/audit?before={before}");
 
     public Task<BookDto> Book(int id) => Read<BookDto>($"api/books/{id}");
-    public Task<List<CartLine>> Cart() => Read<List<CartLine>>("api/cart");
+    public async Task<List<CartLine>> Cart()
+    {
+        var lines = await Read<List<CartLine>>("api/cart");
+        CartCountChanged?.Invoke(lines.Sum(i => i.Quantity));
+        return lines;
+    }
     public Task<List<Purchase>> Orders() => Read<List<Purchase>>("api/orders");
 
-    public Task Add(int id) => Send(HttpMethod.Post, $"api/cart/{id}", new QuantityRequest(1));
-    public Task Set(int id, int quantity) => quantity == 0 ? Remove(id)
-        : Send(HttpMethod.Put, $"api/cart/{id}", new QuantityRequest(quantity));
-    public Task Remove(int id) => Send(HttpMethod.Delete, $"api/cart/{id}");
-    public Task Clear() => Send(HttpMethod.Delete, "api/cart");
+    public async Task Add(int id)
+    {
+        await Send(HttpMethod.Post, $"api/cart/{id}", new QuantityRequest(1));
+        CartChanged?.Invoke();
+    }
+    public async Task Set(int id, int quantity)
+    {
+        if (quantity == 0) { await Remove(id); return; }
+        await Send(HttpMethod.Put, $"api/cart/{id}", new QuantityRequest(quantity));
+        CartChanged?.Invoke();
+    }
+    public async Task Remove(int id)
+    {
+        await Send(HttpMethod.Delete, $"api/cart/{id}");
+        CartChanged?.Invoke();
+    }
+    public async Task Clear()
+    {
+        await Send(HttpMethod.Delete, "api/cart");
+        CartCountChanged?.Invoke(0);
+    }
     public Task Cancel(int id) => Send(HttpMethod.Post, $"api/orders/{id}/cancel");
 
     public async Task<int> Checkout(CheckoutRequest request)
     {
         using var response = await http.PostAsJsonAsync("api/orders", request);
         await Check(response);
-        return await response.Content.ReadFromJsonAsync<int>();
+        var id = await response.Content.ReadFromJsonAsync<int>();
+        CartCountChanged?.Invoke(0);
+        return id;
     }
 
-    public Task Reorder(int id) => Send(HttpMethod.Post, $"api/orders/{id}/reorder");
+    public async Task Reorder(int id)
+    {
+        await Send(HttpMethod.Post, $"api/orders/{id}/reorder");
+        CartChanged?.Invoke();
+    }
+
     public Task Favorite(int id, bool save) => Send(save ? HttpMethod.Put : HttpMethod.Delete, $"api/customer/favorites/{id}");
     public Task<BookExtras> Extras(int id) => Read<BookExtras>($"api/customer/books/{id}");
     public Task Review(int id, ReviewInput input) => Send(HttpMethod.Post, $"api/customer/books/{id}/reviews", input);

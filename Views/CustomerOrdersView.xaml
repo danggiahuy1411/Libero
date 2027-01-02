@@ -30,22 +30,76 @@
                                 <TextBlock Text="{Binding Order.TotalPrice, StringFormat='Tổng tiền · {0:#,##0.##} đ'}" FontSize="18" Margin="0,10"/>
                                 <Expander Header="Chi tiết đơn hàng" HorizontalContentAlignment="Stretch">
                                     <StackPanel Margin="6,12">
-                                        <ItemsControl ItemsSource="{Binding Order.Items}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <StackPanel Margin="0,6">
-                                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
-                                                        <WrapPanel>
-                                                            <TextBlock Text="{Binding Quantity, StringFormat={}{0} × }"/>
-                                                            <TextBlock Text="{Binding UnitPrice, StringFormat='{}{0:#,##0.##} đ'}"/>
-                                                            <TextBlock Text="{Binding Subtotal, StringFormat=' · {0:#,##0.##} đ'}" Margin="8,0"/>
-                                                        </WrapPanel>
-                                                    </StackPanel>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <Separator Margin="0,12"/>
-                                        <TextBlock Text="{Binding Order.ReceiverName}" FontWeight="Bold"/>
+                                    <Border BorderBrush="{DynamicResource LineBorderBrush}"
+                                            BorderThickness="0,1,0,0"/>
+                                        <ItemsControl ItemsSource="{Binding DisplayItems}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource LineBorderBrush}"
+                                                        BorderThickness="0,0,0,1"
+                                                        Padding="0,10">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <!-- Ảnh bìa sách bên trái -->
+                                                        <Border Grid.Column="0"
+                                                                Width="54" Height="76"
+                                                                CornerRadius="6"
+                                                                Margin="0,0,14,0"
+                                                                Background="{DynamicResource SurfaceHoverBrush}"
+                                                                BorderBrush="{DynamicResource LineBorderBrush}"
+                                                                BorderThickness="1"
+                                                                ClipToBounds="True"
+                                                                VerticalAlignment="Top">
+                                                            <controls:BookCover DataContext="{Binding Cover}"/>
+                                                        </Border>
+
+                                                        <!-- Tên sách, tác giả và số lượng -->
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Top" Margin="0,0,16,0">
+                                                            <TextBlock Text="{Binding Title}"
+                                                                    FontSize="14.5"
+                                                                    FontWeight="SemiBold"
+                                                                    Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                    TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding Author, StringFormat='Tác giả: {0}'}"
+                                                                    FontSize="12.5"
+                                                                    Foreground="{DynamicResource TextMutedBrush}"
+                                                                    TextTrimming="CharacterEllipsis"
+                                                                    Margin="0,4,0,0"
+                                                                    Visibility="{Binding HasAuthor, Converter={StaticResource VisibleWhenTrue}}"/>
+                                                            <TextBlock Text="{Binding Quantity, StringFormat='x{0}'}"
+                                                                    FontSize="13"
+                                                                    FontWeight="Medium"
+                                                                    Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                    Margin="0,6,0,0"/>
+                                                        </StackPanel>
+
+                                                        <!-- Giá bên phải (hiện đơn giá nhỏ phía trên khi mua từ 2 cuốn) -->
+                                                        <StackPanel Grid.Column="2"
+                                                                    VerticalAlignment="Center"
+                                                                    HorizontalAlignment="Right">
+                                                            <TextBlock Text="{Binding UnitPrice, StringFormat='{}{0:#,##0.##} đ/cuốn'}"
+                                                                    FontSize="12"
+                                                                    Foreground="{DynamicResource TextMutedBrush}"
+                                                                    HorizontalAlignment="Right"
+                                                                    Margin="0,0,0,2"
+                                                                    Visibility="{Binding HasMultiple, Converter={StaticResource VisibleWhenTrue}}"/>
+                                                            <TextBlock Text="{Binding Subtotal, StringFormat='{}{0:#,##0.##} đ'}"
+                                                                    FontSize="14.5"
+                                                                    FontWeight="SemiBold"
+                                                                    Foreground="{DynamicResource AccentGoldBrush}"
+                                                                    HorizontalAlignment="Right"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{Binding Order.ReceiverName}" FontWeight="Bold" Margin="0,12,0,0"/>
                                         <TextBlock Text="{Binding Order.Phone}"/>
                                         <TextBlock Text="{Binding Order.ShippingAddress}" TextWrapping="Wrap"/>
                                         <TextBlock Text="Hành trình đơn hàng" FontWeight="Bold" Margin="0,12,0,4"/>

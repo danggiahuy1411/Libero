@@ -21,12 +21,17 @@ public partial class ShellView : UserControl
         {
             Resize();
             Feedback.Toast += ShowToast;
+            ShoppingService.CartChanged += OnCartChanged;
+            ShoppingService.CartCountChanged += OnCartCountChanged;
             poll.Start();
             Sync();
+            SyncCart();
         };
         Unloaded += (_, _) =>
         {
             Feedback.Toast -= ShowToast;
+            ShoppingService.CartChanged -= OnCartChanged;
+            ShoppingService.CartCountChanged -= OnCartCountChanged;
             poll.Stop();
             dismiss.Stop();
         };
@@ -34,7 +39,11 @@ public partial class ShellView : UserControl
         {
             compact = null;
             Resize();
-            if (IsLoaded) Sync();
+            if (IsLoaded)
+            {
+                Sync();
+                SyncCart();
+            }
         };
         SizeChanged += (_, _) => Resize();
     }
@@ -50,6 +59,17 @@ public partial class ShellView : UserControl
     private void Sync()
     {
         if (DataContext is ShellViewModel vm) _ = vm.Mail.Sync();
+    }
+
+    private void SyncCart()
+    {
+        if (DataContext is ShellViewModel vm) _ = vm.SyncCartAsync();
+    }
+
+    private void OnCartChanged() => SyncCart();
+    private void OnCartCountChanged(int count)
+    {
+        if (DataContext is ShellViewModel vm) vm.SetCartCount(count);
     }
 
     private void ShowToast(string message)

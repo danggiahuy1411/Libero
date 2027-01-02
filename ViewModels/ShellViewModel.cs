@@ -7,6 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Net.Http;
+using System.Threading;
 
 namespace Libero.ViewModels;
 
@@ -38,6 +40,17 @@ public partial class ShellViewModel : BaseViewModel
     private readonly IServiceProvider _serviceProvider;
     private readonly IUserSessionService _userSession;
 
+    private readonly ShoppingService _shopping;
+    private readonly string? _sessionToken;
+    private readonly SemaphoreSlim _cartGate = new(1);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCartItems), nameof(CartBadgeText))]
+    private int cartCount;
+
+    public bool HasCartItems => CartCount > 0;
+    public string CartBadgeText => CartCount > 99 ? "99+" : CartCount.ToString();
+
     [ObservableProperty]
     private bool isNavCollapsed;
 
@@ -65,6 +78,8 @@ public partial class ShellViewModel : BaseViewModel
         _serviceProvider = serviceProvider;
         Mail = serviceProvider.GetRequiredService<InboxViewModel>();
         _userSession = userSession;
+        _shopping = serviceProvider.GetRequiredService<ShoppingService>();
+        _sessionToken = userSession.Token;
 
         UserName = userSession.UserName;
         UserInitials = userSession.UserInitials;
@@ -182,4 +197,39 @@ public partial class ShellViewModel : BaseViewModel
 
     [RelayCommand]
     private Task Logout() => _navigationService.LogoutAsync();
+    public void SetCartCount(int count)
+    {
+        if (_userSession.Token != _sessionToken || _userSession.CurrentRole != "Customer")
+        {
+            CartCount = 0;
+            return;
+        }
+        CartCount = Math.Max(0, count);
+    }
+
+    public async Task SyncCartAsync()
+    {
+        if (_userSession.CurrentRole != "Customer") return;
+        if (string.IsNullOrEmpty(_sessionToken) || _userSession.Token != _sessionToken)
+        {
+            CartCount = 0;
+            return;
+        }
+
+        await _cartGate.WaitAsync();
+        try
+        {
+            if (_userSession.Token != _sessionToken) return;
+            var items = await _shopping.Cart();
+            SetCartCount(items.Sum(i => i.Quantity));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            // Giữ nguyên số hiện tại nếu mất kết nối tạm thời
+        }
+        finally
+        {
+            _cartGate.Release();
+        }
+    }
 }
